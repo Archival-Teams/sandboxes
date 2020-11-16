@@ -43,6 +43,8 @@ BOOLEAN Session_IsForceDisabled(ULONG SessionId);
 
 void Session_MonitorPut(USHORT type, const WCHAR *name, HANDLE pid);
 
+void Session_MonitorPutEx(USHORT type, const WCHAR** strings, HANDLE pid);
+
 
 //---------------------------------------------------------------------------
 // Variables
