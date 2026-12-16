@@ -84,7 +84,7 @@ const WCHAR* GetBoxDisplayName(const WCHAR* boxName, WCHAR* buffer,
 
 extern WCHAR *DoRunDialog(HINSTANCE hInstance);
 extern WCHAR *DoBoxDialog(void);
-extern bool DoAboutDialog(bool bReminder = false);
+extern bool DoAboutDialog();
 extern BOOL ResolveDirectory(WCHAR *PathW);
 extern WCHAR *DoStartMenu(void);
 extern BOOL WriteStartMenuResult(const WCHAR *MapName, const WCHAR *Command);
@@ -280,11 +280,6 @@ BOOL Validate_Box_Name(void)
     //
 
     if (! disable_force_on_this_program) {
-
-        if (display_start_menu != 2) {
-            if (!DoAboutDialog(true))
-                return die(EXIT_FAILURE);
-        }
 
         if (_wcsicmp(BoxName, L"__ask__") == 0 ||
             _wcsicmp(BoxName, L"current") == 0) {

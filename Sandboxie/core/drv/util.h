@@ -110,12 +110,6 @@ BOOLEAN MyIsCallerSigned(void);
 
 
 //
-// Validate supporter certificate
-//
-
-NTSTATUS MyValidateCertificate(void);
-
-//
 // misc helpers
 //
 

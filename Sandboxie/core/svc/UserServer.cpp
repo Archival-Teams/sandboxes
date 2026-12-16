@@ -34,7 +34,6 @@
 #include <wtsapi32.h>
 #include <shellapi.h>
 #include "misc.h"
-#include "core/drv/verify.h"
 
 #define PATTERN XPATTERN
 extern "C" {

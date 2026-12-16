@@ -1275,17 +1275,13 @@ _FX BOOLEAN Process_NotifyProcess_Create(
         BOX* breakout_box = NULL;
 
         if (box && Process_IsBreakoutProcess(box, ImagePath)) {
-            if(!Verify_CertInfo.active)
-                Log_Msg_Process(MSG_6004, box->name, L"BreakoutProcess", box->session_id, CallerId);
-            else {
-                UNICODE_STRING image_uni;
-                RtlInitUnicodeString(&image_uni, ImagePath);
-                if (!Box_IsBoxedPath(box, file, &image_uni)) {
+            UNICODE_STRING image_uni;
+            RtlInitUnicodeString(&image_uni, ImagePath);
+            if (!Box_IsBoxedPath(box, file, &image_uni)) {
 
-                    check_forced_program = TRUE; // the breakout process of one box may be the forced process of another
-                    breakout_box = box;
-                    box = NULL;
-                }
+                check_forced_program = TRUE; // the breakout process of one box may be the forced process of another
+                breakout_box = box;
+                box = NULL;
             }
         }
 #endif

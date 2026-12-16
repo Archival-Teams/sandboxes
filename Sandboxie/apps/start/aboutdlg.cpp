@@ -37,7 +37,6 @@
 #include "core/drv/api_defs.h"
 #include <time.h>
 #include "core/svc/InteractiveWire.h"
-#include "core/drv/verify.h"
 
 
 
@@ -71,15 +70,6 @@ static HICON hProgramIcon;
 static HBITMAP hLogoBitmap;
 
 static BOOL initialized = FALSE;
-
-static BOOL g_bReminder = FALSE;
-
-static int btnActions[3] = { 0, 0, 0 };
-
-static UINT_PTR timer_id = 0;
-static int btnCountDown = 5;
-
-static int Days = 0;
 
 extern BOOLEAN layout_rtl;
 
@@ -161,31 +151,15 @@ INT_PTR AboutDialogProc(
             //
 
             WCHAR* info = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, 2048);
-            if (g_bReminder) 
-            {
-                WCHAR sDays[10];
-                swprintf(sDays, L"%d", Days);
-                wcscpy(info, SScopedStr(SbieDll_FormatMessage1(MSG_6010, sDays)).c_str);
+            wcscpy(info, SScopedStr(SbieDll_FormatMessage1(MSG_3302, _T(MY_VERSION_STRING))).c_str);
+            wcscat(info, L"\r\n\r\n");
+            wcscat(info, _T(MY_COPYRIGHT_STRING));
+            wcscat(info, L"\r\n");
+            wcscat(info, _T(MY_COPYRIGHT_STRING_OLD));
 
-                for (int s = rand() % 3, i = 0; i < 3; i++)
-                    btnActions[i] = (s + i) % 3;
-
-                SetDlgItemText(hwnd, ID_BUTTON_2, SScopedStr(SbieDll_FormatMessage0(MSG_6011)).c_str);
-
-                timer_id = SetTimer(hwnd, 'wait', 1000, NULL);
-            }
-            else
-            {
-                wcscpy(info, SScopedStr(SbieDll_FormatMessage1(MSG_3302, _T(MY_VERSION_STRING))).c_str);
-                wcscat(info, L"\r\n\r\n");
-                wcscat(info, _T(MY_COPYRIGHT_STRING));
-                wcscat(info, L"\r\n");
-                wcscat(info, _T(MY_COPYRIGHT_STRING_OLD));
-
-                ShowWindow(GetDlgItem(hwnd, ID_BUTTON_1), SW_HIDE);
-                SetDlgItemText(hwnd, ID_BUTTON_2, SScopedStr(SbieDll_FormatMessage0(MSG_3001)).c_str);
-                ShowWindow(GetDlgItem(hwnd, ID_BUTTON_3), SW_HIDE);
-            }
+            ShowWindow(GetDlgItem(hwnd, ID_BUTTON_1), SW_HIDE);
+            SetDlgItemText(hwnd, ID_BUTTON_2, SScopedStr(SbieDll_FormatMessage0(MSG_3001)).c_str);
+            ShowWindow(GetDlgItem(hwnd, ID_BUTTON_3), SW_HIDE);
 
             SetDlgItemText(hwnd, ID_ABOUT_INFO, info);
             HeapFree(GetProcessHeap(), 0, info);
@@ -200,65 +174,12 @@ INT_PTR AboutDialogProc(
         }
 
         //
-        // handle timer
-        //
-
-        case WM_TIMER:
-        {
-            if (wParam != 'wait')
-                break;
-
-            if (btnCountDown >= 0) 
-            {
-                if (btnCountDown-- > 0) 
-                {
-                    WCHAR wait[10];
-                    swprintf(wait, L"%d", btnCountDown + 1);
-                    SetDlgItemText(hwnd, ID_BUTTON_2, wait);
-                }
-                else 
-                {
-                    int ButtonIDs[] = { ID_BUTTON_1, ID_BUTTON_2, ID_BUTTON_3 };
-                    for (int i = 0; i < 3; i++) {
-                        switch (btnActions[i]) {
-                        case 0: SetDlgItemText(hwnd, ButtonIDs[i], SScopedStr(SbieDll_FormatMessage0(MSG_6013)).c_str); break;
-                        case 1: SetDlgItemText(hwnd, ButtonIDs[i], SScopedStr(SbieDll_FormatMessage0(MSG_6012)).c_str); break;
-                        case 2: SetDlgItemText(hwnd, ButtonIDs[i], SScopedStr(SbieDll_FormatMessage0(MSG_6014)).c_str); break;
-                        }
-                    }
-
-                    if(timer_id)
-                        KillTimer(NULL, timer_id);
-                }
-            }
-            break;
-        }
-
-        //
         // handle buttons
         //
 
         case WM_COMMAND:
 
-            int Actions = 0;
-            if (LOWORD(wParam) == ID_BUTTON_1) {
-                Actions = btnActions[0];
-            } else if (LOWORD(wParam) == ID_BUTTON_2) {
-                Actions = btnActions[1];
-            } else if (LOWORD(wParam) == ID_BUTTON_3) {
-                Actions = btnActions[2];
-            } /*else if (LOWORD(wParam) == IDCANCEL) {
-
-                EndDialog(hwnd, IDOK);
-
-            } */
-
-            if (Actions == 1)
-                EndDialog(hwnd, IDOK);
-            else if (Actions == 2)
-                ShellExecute(NULL , NULL, L"https://sandboxie-plus.com/go.php?to=sbie-get-cert", NULL, NULL, SW_SHOWNORMAL);
-            else
-                EndDialog(hwnd, IDCANCEL);
+            EndDialog(hwnd, IDCANCEL);
 
             break;
     }
@@ -272,94 +193,11 @@ INT_PTR AboutDialogProc(
 //---------------------------------------------------------------------------
 
 
-bool DoAboutDialog(bool bReminder)
+bool DoAboutDialog()
 {
     HINSTANCE hInstance = GetModuleHandle(NULL);
     INITCOMMONCONTROLSEX icc;
     INT_PTR r;
-
-    srand(GetTickCount());
-
-    g_bReminder = bReminder;
-
-    if (g_bReminder) {
-
-        __declspec(align(8)) SCertInfo CertInfo = { 0 };
-        SbieApi_QueryDrvInfo(-1, &CertInfo, sizeof(CertInfo));
-        if (CertInfo.active)
-            return true;
-
-        time_t InstallDate = 0;
-        SbieApi_Call(API_GET_SECURE_PARAM, 3, L"InstallationDate", (ULONG_PTR)&InstallDate, sizeof(InstallDate));
-
-        time_t CurrentTime;
-        time(&CurrentTime);
-
-        if (InstallDate == 0 || InstallDate > CurrentTime) {
-            InstallDate = CurrentTime;
-            SbieApi_Call(API_SET_SECURE_PARAM, 3, L"InstallationDate", (ULONG_PTR)&InstallDate, sizeof(InstallDate));
-        }
-
-        Days = (int)((CurrentTime - InstallDate) / (24 * 3600));
-
-        if (!SbieApi_QueryConfBool(L"GlobalSettings", L"AlwaysShowReminder", FALSE)) {
-
-            if (Days < 40)
-                return true;
-
-		    int Interval = 30 * 24; // in hours
-
-		    USHORT ReminderShedule[2 * 11] = {
-		    //  days,	itnerval,	
-			    730,	     12,
-			    365,	 1 * 24,
-			    182,	 5 * 24,
-			    30,		30 * 24,
-			    0
-		    };
-		    USHORT CurReminderRevision = 1;
-
-		    USHORT ReminderRevision = 0;
-            SbieApi_Call(API_GET_SECURE_PARAM, 3, L"ReminderRevision", (ULONG_PTR)&ReminderRevision, sizeof(ReminderRevision));
-		    if (ReminderRevision < CurReminderRevision) {
-                SbieApi_Call(API_SET_SECURE_PARAM, 3, L"ReminderShedule", (ULONG_PTR)&ReminderShedule, sizeof(ReminderShedule));
-                SbieApi_Call(API_SET_SECURE_PARAM, 3, L"ReminderRevision", (ULONG_PTR)&ReminderRevision, sizeof(ReminderRevision));
-		    }
-		    else if (ReminderRevision > CurReminderRevision)
-                SbieApi_Call(API_GET_SECURE_PARAM, 3, L"ReminderShedule", (ULONG_PTR)&ReminderShedule, sizeof(ReminderShedule));
-
-            for (USHORT* Cur = ReminderShedule; (ULONG_PTR)Cur < (ULONG_PTR)ReminderShedule + sizeof(ReminderShedule) && *Cur != 0; Cur += 2) {
-				if (Days > Cur[0]) {
-					if (Cur[1] < Interval) Interval = Cur[1];
-					break;
-				}
-			}
-
-			time_t LastReminder = 0;
-            SbieApi_Call(API_GET_SECURE_PARAM, 3, L"LastReminder", (ULONG_PTR)&LastReminder, sizeof(LastReminder));
-			if (LastReminder > 0 && LastReminder < CurrentTime) {
-				if (CurrentTime - LastReminder < (time_t(Interval) * 3600))
-					return true;
-			}
-
-            if ((rand() % 5) != 0)
-                return true;
-        }
-
-        ULONG req = -1;
-        ULONG* rpl;
-	    rpl = (ULONG*)SbieDll_CallServerQueue(INTERACTIVE_QUEUE_NAME, &req, sizeof(req), sizeof(*rpl));
-	    if (rpl)
-	    {
-            ULONG status = rpl[0];
-            ULONG retval = rpl[1];
-		    SbieDll_FreeMem(rpl);
-
-            return !!retval;
-	    }
-
-	    SbieApi_Call(API_SET_SECURE_PARAM, 3, L"LastReminder", (ULONG_PTR)&CurrentTime, sizeof(CurrentTime));
-    }
 
     if (! initialized) {
 

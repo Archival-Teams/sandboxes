@@ -607,8 +607,6 @@ _FX NTSTATUS Api_LogMessage(PROCESS *proc, ULONG64 *parms)
         msgid = MSG_1314;
     else if (msgid == 1307)
         msgid = MSG_1307;
-    else if (msgid == 6004 || msgid == 6008 || msgid == 6009)
-        msgid = msgid - 6001 + MSG_6001;
     else
         msgid = MSG_2301; // unknown message
 
@@ -1226,24 +1224,6 @@ _FX NTSTATUS Api_QueryDriverInfo(PROCESS* proc, ULONG64* parms)
                 FeatureFlags |= SBIE_FEATURE_FLAG_WIN32K_HOOK;
 #endif
 
-            if (Verify_CertInfo.active)
-                FeatureFlags |= SBIE_FEATURE_FLAG_CERTIFIED;
-
-            if (Verify_CertInfo.opt_sec) {
-                FeatureFlags |= SBIE_FEATURE_FLAG_SECURITY_MODE;
-                FeatureFlags |= SBIE_FEATURE_FLAG_PRIVACY_MODE;
-                FeatureFlags |= SBIE_FEATURE_FLAG_COMPARTMENTS;
-            }
-
-            if (Verify_CertInfo.opt_enc)
-                FeatureFlags |= SBIE_FEATURE_FLAG_ENCRYPTION;
-
-            if (Verify_CertInfo.opt_net)
-                FeatureFlags |= SBIE_FEATURE_FLAG_NET_PROXY;
-
-            if (Verify_CertInfo.type == eCertDeveloper)
-                FeatureFlags |= SBIE_FEATURE_FLAG_NO_SIG;
-
             if (Dyndata_Active) {
 
                 FeatureFlags |= SBIE_FEATURE_FLAG_DYNDATA_OK;
@@ -1257,29 +1237,6 @@ _FX NTSTATUS Api_QueryDriverInfo(PROCESS* proc, ULONG64* parms)
 #endif
 
             *data = FeatureFlags;
-        }
-        else if (args->info_class.val == -1) {
-
-            ProbeForWrite(args->info_data.val, args->info_len.val, sizeof(ULONG));
-
-            if (args->info_len.val >= sizeof(ULONGLONG))
-                *((ULONGLONG*)args->info_data.val) = Verify_CertInfo.State;
-            else if (args->info_len.val == sizeof(ULONG))
-                *((ULONG*)args->info_data.val) = (ULONG)(Verify_CertInfo.State & 0xFFFFFFFF); // drop optional data
-            else
-                status = STATUS_BUFFER_TOO_SMALL;
-        }
-        else if (args->info_class.val == -2) {
-
-            if (args->info_len.val >= 37 * sizeof(wchar_t)) {
-                wchar_t* hwid = args->info_data.val;
-                ProbeForWrite(hwid, args->info_len.val, sizeof(wchar_t));
-
-                extern wchar_t g_uuid_str[40];
-                wmemcpy(hwid, g_uuid_str, 37);
-            }
-            else
-                status = STATUS_BUFFER_TOO_SMALL;
         }
         else
             status = STATUS_INVALID_INFO_CLASS;
