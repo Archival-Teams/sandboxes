@@ -609,10 +609,8 @@ _FX NTSTATUS Syscall_Api_Invoke32(PROCESS* proc, ULONG64* parms)
     // see Thread_SaveMuiState
     //
 
-    if(!proc->is_locked_down || entry->approved) {
-        Thread_SaveMuiState(proc, &mui_state);
-        Thread_SetThreadToken(proc);        // may set proc->terminated // does nothing if !proc->primary_token
-    }
+    Thread_SaveMuiState(proc, &mui_state);
+    Thread_SetThreadToken(proc);        // may set proc->terminated // does nothing if !proc->primary_token
 
 //    if (proc->terminated) {
 //

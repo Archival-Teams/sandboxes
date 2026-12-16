@@ -571,15 +571,6 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
     static const WCHAR *_WritePath = L"WriteFilePath";
 
 #ifndef USE_TEMPLATE_PATHS
-#ifdef USE_MATCH_PATH_EX
-    static const WCHAR *normalpaths[] = {
-        L"%SystemRoot%\\*",
-        L"%SbieHome%\\*",
-        L"%ProgramFiles%\\*",
-        L"%ProgramFiles% (x86)\\*",
-        NULL
-    };
-#endif
     static const WCHAR *openpipes[] = {
         L"\\Device\\NamedPipe\\",               // named pipe root
         L"\\Device\\MailSlot\\",                // mail slot root
@@ -670,30 +661,12 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
         L"\\device\\*pipe\\netlogon",
         NULL
     };
-    static const WCHAR* approved_devices[] = {
-        L"\\Device\\NamedPipe\\*",
-        L"\\Device\\CNG",
-        L"\\Device\\ConDrv\\*",
-        L"\\Device\\DeviceApi*",
-        L"\\Device\\DfsClient",
-        L"\\Device\\KsecDD",
-        L"\\Device\\MountPointManager",
-        L"\\Device\\Ndis",
-        L"\\Device\\PcwDrv",
-        L"\\Device\\SrpDevice", // Smart App Control
-        NULL
-    };
 #endif
-    static const WCHAR* drive_devices[] = {
-        L"\\Device\\Floppy*\\*",
-        L"\\Device\\CdRom*\\*",
-        L"\\Device\\HarddiskVolume*\\*",
-        L"\\Device\\Harddisk*\\*",
-        NULL
-    };
 
     BOOLEAN ok;
+#ifndef USE_TEMPLATE_PATHS
     ULONG i;
+#endif
 
 #ifdef USE_MATCH_PATH_EX
 
@@ -706,13 +679,6 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
 #ifdef USE_TEMPLATE_PATHS
     if (ok)
         ok = Process_GetTemplatePaths(proc, normal_file_paths, _NormalPath);
-#else
-    if (ok && proc->use_privacy_mode) {
-        for (i = 0; normalpaths[i] && ok; ++i) {
-            ok = Process_AddPath(
-                proc, normal_file_paths, NULL, TRUE, normalpaths[i], FALSE);
-        }
-    }
 #endif
 
     if (! ok) {
@@ -841,13 +807,6 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
     if (ok)
         ok = Process_GetTemplatePaths(proc, write_file_paths, _WritePath);
 #endif
-
-    if (ok && proc->use_privacy_mode) { // in privacy mode all drive paths are set to "write"
-        for (i = 0; drive_devices[i] && ok; ++i) {
-            ok = Process_AddPath(proc, write_file_paths, NULL, 
-                                    TRUE, drive_devices[i], FALSE);
-        }
-    }
 #else
     ok = Process_GetPaths2(
             proc, write_file_paths, closed_file_paths,
@@ -909,48 +868,6 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
 #endif
         }
     }
-
-#ifdef USE_MATCH_PATH_EX
-
-    //
-    // setup access restrictions to \Device\
-    //
-
-    if (ok && proc->restrict_devices) {
-
-        //
-        // many 3rd party drivers are a great attack vector to gain execution in the kernel, 
-        // so we close all typical endpoints except a selected few.
-        //
-
-#ifndef USE_TEMPLATE_PATHS
-        ok = Process_AddPath(proc, closed_file_paths, NULL, FALSE, File_Device, TRUE);
-
-        if (ok) {
-            for (i = 0; approved_devices[i] && ok; ++i) {
-                ok = Process_AddPath(
-                    proc, normal_file_paths, NULL, FALSE, approved_devices[i], FALSE);
-            }
-        }
-#endif
-
-        if (ok && !proc->use_privacy_mode) { // when not in privacy mode we need to set drive paths to "normal"
-            for (i = 0; drive_devices[i] && ok; ++i) {
-                ok = Process_AddPath(
-                    proc, normal_file_paths, NULL, FALSE, drive_devices[i], FALSE);
-            }
-        }
-
-        if (ok && !proc->file_block_network_files) {
-            ok = Process_AddPath(
-                proc, normal_file_paths, NULL, FALSE, File_Redirector, TRUE);
-            if (ok) {
-                ok = Process_AddPath(
-                    proc, normal_file_paths, NULL, FALSE, File_Mup, TRUE);
-            }
-        }
-    }
-#endif
 
     if (! ok) {
         Log_MsgP1(MSG_INIT_PATHS, Driver_Empty, proc->pid);
@@ -1422,7 +1339,7 @@ _FX NTSTATUS File_Generic_MyParseProc(
         // is_write = ((mp_flags & TRUE_PATH_MASK) == TRUE_PATH_CLOSED_FLAG) && ((mp_flags & COPY_PATH_MASK) == COPY_PATH_OPEN_FLAG); 
         // is_open = ((mp_flags & TRUE_PATH_MASK) == TRUE_PATH_OPEN_FLAG);
         // is_closed = ((mp_flags & TRUE_PATH_MASK) == 0)
-        if (proc->use_rule_specificity || ((!write_access || !((mp_flags & TRUE_PATH_WRITE_FLAG) != 0)) && !((mp_flags & TRUE_PATH_MASK) == 0))) {
+        if (((!write_access || !((mp_flags & TRUE_PATH_WRITE_FLAG) != 0)) && !((mp_flags & TRUE_PATH_MASK) == 0))) {
 #else
         if ((! is_open) && (! is_closed)) {
 #endif
@@ -1482,8 +1399,7 @@ _FX NTSTATUS File_Generic_MyParseProc(
                         // if this is not a attribute or sync request update the permissions for the network path
                         //
 
-                        if (proc->use_rule_specificity || 
-                            (MyContext->OriginalDesiredAccess != FILE_READ_ATTRIBUTES) &&
+                        if ((MyContext->OriginalDesiredAccess != FILE_READ_ATTRIBUTES) &&
                             (MyContext->OriginalDesiredAccess != SYNCHRONIZE))
                         {
                             mp_flags = Process_MatchPathEx(proc, path2, len1, L'n',

@@ -430,7 +430,6 @@ ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckObjec
 void SbieDll_GetReadablePaths(WCHAR path_code, LIST **lists);
 void SbieDll_ReleaseFilePathLock();
 
-BOOLEAN SbieDll_HasReadableSubPath(WCHAR path_code, const WCHAR* TruePath);
 
 
 //---------------------------------------------------------------------------
@@ -556,8 +555,6 @@ NTSTATUS Key_OpenOrCreateIfBoxed(
 void Key_DeleteValueFromCLSID(
     const WCHAR *Xxxid, const WCHAR *Guid, const WCHAR *ValueName);
 
-void Key_CreateBaseKeys();
-void File_CreateBaseFolders();
 
 //---------------------------------------------------------------------------
 // Functions (sxs)

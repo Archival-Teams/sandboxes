@@ -245,15 +245,6 @@ _FX BOOLEAN Key_InitProcess(PROCESS *proc)
     static const WCHAR *_WritePath = L"WriteKeyPath";
 
 #ifndef USE_TEMPLATE_PATHS
-#ifdef USE_MATCH_PATH_EX
-    static const WCHAR *normalpaths[] = {
-        NULL
-    };
-    static const WCHAR *writepaths[] = {
-        L"\\REGISTRY\\USER\\*",
-        NULL
-    };
-#endif
     static const WCHAR *openkeys[] = {
         // Application Hives
         // https://docs.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regloadappkeya
@@ -277,13 +268,6 @@ _FX BOOLEAN Key_InitProcess(PROCESS *proc)
 #ifdef USE_TEMPLATE_PATHS
     if (ok) 
         ok = Process_GetTemplatePaths(proc, &proc->normal_key_paths, _NormalPath);
-#else
-    if (ok && proc->use_privacy_mode) {
-        for (i = 0; normalpaths[i] && ok; ++i) {
-            ok = Process_AddPath(proc, &proc->normal_key_paths, NULL, 
-                                    TRUE, normalpaths[i], FALSE);
-        }
-    }
 #endif
 
     if (!ok) {
@@ -369,13 +353,6 @@ _FX BOOLEAN Key_InitProcess(PROCESS *proc)
 #ifdef USE_TEMPLATE_PATHS
     if (ok)
         ok = Process_GetTemplatePaths(proc, &proc->write_key_paths, _WritePath);
-#else
-    if (ok && proc->use_privacy_mode) {
-        for (i = 0; writepaths[i] && ok; ++i) {
-            ok = Process_AddPath(proc, &proc->write_key_paths, NULL, 
-                                    TRUE, writepaths[i], FALSE);
-        }
-    }
 #endif
 
 #else

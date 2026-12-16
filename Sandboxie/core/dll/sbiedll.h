@@ -262,8 +262,7 @@ SBIEDLL_EXPORT  ULONG_PTR Scm_HookControlService(VOID* hook);
 
 
 #ifdef USE_MATCH_PATH_EX
-//SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(BOOLEAN use_rule_specificity, BOOLEAN use_privacy_mode, const WCHAR* path, void* normal_list, void* open_list, void* closed_list, void* write_list, void* read_list);
-SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(BOOLEAN use_rule_specificity, const WCHAR* path, void* normal_list, void* open_list, void* closed_list, void* write_list, void* read_list);
+SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(const WCHAR* path, void* normal_list, void* open_list, void* closed_list, void* write_list, void* read_list);
 #else
 SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(const WCHAR* path, void* open_list, void* closed_list, void* write_list);
 #endif

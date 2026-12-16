@@ -583,11 +583,6 @@ finish:
 bool CheckDropRights(const WCHAR *BoxName, const WCHAR *ExeName)
 {
     // Allow setting of DropAdminRights to suppress UAC prompts / elevation from the sandboxed realm
-    // NOTE: use the SBIE_FLAG_APP_COMPARTMENT !!!!
-    //if (SbieApi_QueryConfBool(BoxName, L"NoSecurityIsolation", FALSE))
-    //    return false; // if we are not swapping the token we can not drop admin rights so keep this consistent
-    if (SbieApi_QueryConfBool(BoxName, L"UseSecurityMode", FALSE))
-        return true;
     if (SbieDll_GetSettingsForName_bool(BoxName, ExeName, L"DropAdminRights", FALSE))
         return true;
     return false;

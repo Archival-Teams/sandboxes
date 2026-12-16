@@ -87,18 +87,6 @@ _FX BOOLEAN Process_IsSameBox(
     } else if (proc2 && (! proc2->terminated) && (! proc2->untouchable)) {
 
         //
-        // when host image protection is enabled, sandboxed processes 
-        // are protected form being written to by other sandboxed processes even from the same box
-        // 
-        // Note: this restriction will prevent images located in the sandbox from
-        // starting not images located on the host
-        //
-
-        if (!proc2->image_from_box && proc2->protect_host_images && proc->image_from_box)
-            ok = FALSE;
-        else
-
-        //
         // write access is only permitted within the same sandbox
         // and same session
         //
@@ -583,12 +571,6 @@ BOOLEAN Process_GetTemplatePaths(PROCESS *proc, LIST *list, const WCHAR *setting
 
     ok = Process_GetPaths(proc, list, L"TemplateDefaultPaths", setting_name, FALSE);
 
-    if (ok && proc->restrict_devices)
-        ok = Process_GetPaths(proc, list, L"TemplateSModPaths", setting_name, FALSE);
-
-    if (ok && proc->use_privacy_mode)
-        ok = Process_GetPaths(proc, list, L"TemplatePModPaths", setting_name, FALSE);
-
     if (ok && proc->bAppCompartment)
         ok = Process_GetPaths(proc, list, L"TemplateAppCPaths", setting_name, FALSE);
 
@@ -993,7 +975,6 @@ _FX ULONG Process_MatchPathEx(
 
         mp_flags = TRUE_PATH_CLOSED_FLAG | COPY_PATH_CLOSED_FLAG;
     }
-    //else if (!proc->use_privacy_mode || path_code == L'i') {
     else {
 
         //
@@ -1003,20 +984,6 @@ _FX ULONG Process_MatchPathEx(
 
         mp_flags = TRUE_PATH_READ_FLAG | COPY_PATH_OPEN_FLAG; // normal mode
     }
-    //else {
-    //
-    //    //
-    //    // in privacy mode we only have read access to selected generic locations,
-    //    // and read access to user data must be explicityl grated,
-    //    // also all writes are redirected to the sandbox
-    //    //
-    //    // Note: as of 5.60.1 all locations are locked down explicitly while the root mode remains normal
-    //    //
-    //    // To enable privacy enhanced mode add UsePrivacyMode=y 
-    //    //
-    //
-    //    mp_flags = TRUE_PATH_CLOSED_FLAG | COPY_PATH_OPEN_FLAG; // write path mode
-    //}
 
     //
     // closed path list, in non specific mode has the higher priority
@@ -1025,7 +992,7 @@ _FX ULONG Process_MatchPathEx(
 
     if (Pattern_MatchPathListEx(path_lwr, path_len, closed_list, &level, &match_len, &flags, &wildc, patsrc)) {
         mp_flags = TRUE_PATH_CLOSED_FLAG | COPY_PATH_CLOSED_FLAG;
-        if (!proc->use_rule_specificity) goto finish;
+        goto finish;
     }
     
     //
@@ -1035,7 +1002,7 @@ _FX ULONG Process_MatchPathEx(
     
     if (Pattern_MatchPathListEx(path_lwr, path_len, write_list, &level, &match_len, &flags, &wildc, patsrc)) {
         mp_flags = TRUE_PATH_CLOSED_FLAG | COPY_PATH_OPEN_FLAG;
-        if (!proc->use_rule_specificity) goto finish;
+        goto finish;
     }
     
     //
@@ -1045,7 +1012,7 @@ _FX ULONG Process_MatchPathEx(
     
     if (Pattern_MatchPathListEx(path_lwr, path_len, read_list, &level, &match_len, &flags, &wildc, patsrc)) {
         mp_flags = TRUE_PATH_READ_FLAG | COPY_PATH_READ_FLAG;
-        if (!proc->use_rule_specificity) goto finish;
+        goto finish;
     }
     
     //

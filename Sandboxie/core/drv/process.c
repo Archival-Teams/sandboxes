@@ -793,7 +793,7 @@ _FX PROCESS *Process_Create(
     // initialize box options
     //
 
-    proc->bAppCompartment = Conf_Get_Boolean(proc->box->name, L"NoSecurityIsolation", 0, FALSE);
+    proc->bAppCompartment = FALSE;
 
     //
     // by default, Close[...]=!<program>,path includes all boxed images
@@ -809,62 +809,7 @@ _FX PROCESS *Process_Create(
 
     proc->dont_open_for_boxed = !proc->bAppCompartment && Conf_Get_Boolean(proc->box->name, L"DontOpenForBoxed", 0, TRUE); 
 
-    //
-    // Sandboxie attempts to protect per process rules by allowing them only for host binaries
-    // this however has an obvious weakness, as those processes can still load boxed DLL's
-    // with this option we can prevent that
-    //
-
-    proc->protect_host_images = !proc->bAppCompartment && Conf_Get_Boolean(proc->box->name, L"ProtectHostImages", 0, FALSE); 
-
-    //
-    // privacy mode requirers Rule Specificity
-    //
-
-    proc->use_security_mode = Conf_Get_Boolean(proc->box->name, L"UseSecurityMode", 0, FALSE);
-    proc->is_locked_down = proc->use_security_mode || Conf_Get_Boolean(proc->box->name, L"SysCallLockDown", 0, FALSE);
     proc->open_all_nt = Conf_Get_Boolean(proc->box->name, L"OpenAllSysCalls", 0, FALSE);
-#ifdef USE_MATCH_PATH_EX
-    proc->restrict_devices = proc->use_security_mode || Conf_Get_Boolean(proc->box->name, L"RestrictDevices", 0, FALSE);
-
-    proc->use_privacy_mode = Conf_Get_Boolean(proc->box->name, L"UsePrivacyMode", 0, FALSE); 
-    proc->use_rule_specificity = proc->restrict_devices || proc->use_privacy_mode || Conf_Get_Boolean(proc->box->name, L"UseRuleSpecificity", 0, FALSE); 
-#endif
-
-    //
-    // check certificate
-    //
-
-    if (!(Verify_CertInfo.active && Verify_CertInfo.opt_sec) && !proc->image_sbie) {
-
-        const WCHAR* exclusive_setting = NULL;
-        if (proc->use_security_mode)
-            exclusive_setting = L"UseSecurityMode";
-        else if (proc->is_locked_down)
-            exclusive_setting = L"SysCallLockDown";
-        else if (proc->restrict_devices)
-            exclusive_setting = L"RestrictDevices";
-        else
-#ifdef USE_MATCH_PATH_EX
-        if (proc->use_rule_specificity)
-            exclusive_setting = L"UseRuleSpecificity";
-        else if (proc->use_privacy_mode)
-            exclusive_setting = L"UsePrivacyMode";
-        else
-#endif
-        if (proc->bAppCompartment)
-            exclusive_setting = L"NoSecurityIsolation";
-        else if (proc->protect_host_images)
-            exclusive_setting = L"ProtectHostImages";
-
-        if (exclusive_setting) {
-
-            Log_Msg_Process(MSG_6004, proc->box->name, exclusive_setting, box->session_id, proc->pid);
-
-            // allow the process to run for a sort while to allow the features to be evaluated
-            Process_ScheduleKill(proc, 5*60*1000); // 5 minutes
-        }
-    }
 
     //
     // If we don't have valid Dyndata, we force NoSecurityIsolation=y on all boxes
@@ -876,7 +821,6 @@ _FX PROCESS *Process_Create(
         proc->bAppCompartment = TRUE;
 		proc->always_close_for_boxed = FALSE;
 		proc->dont_open_for_boxed = FALSE;
-		proc->protect_host_images = FALSE;
 
         WCHAR info[12];
         RtlStringCbPrintfW(info, sizeof(info), L"%d", Driver_OsBuild);
@@ -1171,7 +1115,6 @@ _FX BOOLEAN Process_NotifyProcess_Create(
     const WCHAR *ImagePath;
     BOOLEAN parent_was_start_exe = FALSE;
     BOOLEAN parent_had_rights_dropped = FALSE;
-    BOOLEAN parent_was_image_from_box = FALSE;
     BOOLEAN process_is_forced = FALSE;
     BOOLEAN add_process_to_job = FALSE;
 	BOOLEAN create_terminated = FALSE;
@@ -1295,9 +1238,6 @@ _FX BOOLEAN Process_NotifyProcess_Create(
 
                     if (parent_proc->rights_dropped)
                         parent_had_rights_dropped = TRUE;
-
-                    if (parent_proc->image_from_box)
-                        parent_was_image_from_box = TRUE;
 
                 } else
                     create_terminated = TRUE;
@@ -1461,16 +1401,6 @@ _FX BOOLEAN Process_NotifyProcess_Create(
 		
             create_terminated = TRUE;
 		}
-        else if (!new_proc->image_from_box && new_proc->protect_host_images && parent_was_image_from_box) {
-
-            create_terminated = TRUE;
-
-            Process_SetTerminated(new_proc, 14);
-            new_proc = NULL;
-
-            ExReleaseResourceLite(Process_ListLock);
-            KeLowerIrql(irql);
-        }
         Box_Free(box);
 
         if (new_proc) {
@@ -1835,27 +1765,8 @@ _FX void Process_SetTerminated(PROCESS *proc, ULONG reason)
 _FX NTSTATUS Process_CreateUserProcess(
     PROCESS *proc, SYSCALL_ENTRY *syscall_entry, ULONG_PTR *user_args)
 {
-    THREAD* thrd = NULL;
-    KIRQL irql;
+    UNREFERENCED_PARAMETER(proc);
 
-    if (proc->protect_host_images) 
-    {
-        KeRaiseIrql(APC_LEVEL, &irql);
-        ExAcquireResourceExclusiveLite(proc->threads_lock, TRUE);
-		
-		thrd = Thread_GetOrCreate(proc, NULL, TRUE);
-        if (thrd)
-            thrd->create_process_in_progress = TRUE;
-
-        ExReleaseResourceLite(proc->threads_lock);
-        KeLowerIrql(irql);	
-    }
-
-    NTSTATUS status = Syscall_Invoke(syscall_entry, user_args);
-
-    if (thrd)
-        thrd->create_process_in_progress = FALSE;
-
-    return status;
+    return Syscall_Invoke(syscall_entry, user_args);
 }
 

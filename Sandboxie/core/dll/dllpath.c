@@ -443,11 +443,7 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
         return 0;
 
 #ifdef USE_MATCH_PATH_EX
-    BOOLEAN use_rule_specificity = (path_code == L'f' || path_code == L'k' || path_code == L'i') && (Dll_ProcessFlags & SBIE_FLAG_RULE_SPECIFICITY) != 0;
-    //BOOLEAN use_privacy_mode = (path_code == L'f' || path_code == L'k') && (Dll_ProcessFlags & SBIE_FLAG_PRIVACY_MODE) != 0;
-
-    //mp_flags = SbieDll_MatchPathImpl(use_rule_specificity, use_privacy_mode, path, normal_list, open_list, closed_list, write_list, read_list);
-    mp_flags = SbieDll_MatchPathImpl(use_rule_specificity, path, normal_list, open_list, closed_list, write_list, read_list);
+    mp_flags = SbieDll_MatchPathImpl(path, normal_list, open_list, closed_list, write_list, read_list);
 #else
     mp_flags = SbieDll_MatchPathImpl(path, open_list, closed_list, write_list);
 #endif
@@ -502,8 +498,7 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
 
 
 #ifdef USE_MATCH_PATH_EX
-//_FX ULONG SbieDll_MatchPathImpl(BOOLEAN use_rule_specificity, BOOLEAN use_privacy_mode, const WCHAR* path, LIST* normal_list, LIST* open_list, LIST* closed_list, LIST* write_list, LIST* read_list)
-_FX ULONG SbieDll_MatchPathImpl(BOOLEAN use_rule_specificity, const WCHAR* path, LIST* normal_list, LIST* open_list, LIST* closed_list, LIST* write_list, LIST* read_list)
+_FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* normal_list, LIST* open_list, LIST* closed_list, LIST* write_list, LIST* read_list)
 #else
 _FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed_list, LIST* write_list)
 #endif
@@ -541,10 +536,6 @@ _FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed
     flags = 0;
     wildc = -1; // lower is better
     match_len = 0;
-    //if (use_privacy_mode)
-    //    mp_flags = PATH_WRITE_FLAG; // write path mode
-    //else 
-    //    mp_flags = 0; // normal mode
 
     //
     // ClosedXxxPath
@@ -552,7 +543,7 @@ _FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed
 
     if (Pattern_MatchPathListEx(path_lwr, path_len, closed_list, &level, &match_len, &flags, &wildc, NULL)) { //patsrc)) {
         mp_flags = PATH_CLOSED_FLAG;
-        if (!use_rule_specificity) goto finish;
+        goto finish;
     }
     
     //
@@ -561,7 +552,7 @@ _FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed
     
     if (Pattern_MatchPathListEx(path_lwr, path_len, write_list, &level, &match_len, &flags, &wildc, NULL)) { //patsrc)) {
         mp_flags = PATH_WRITE_FLAG;
-        if (!use_rule_specificity) goto finish;
+        goto finish;
     }
     
     //
@@ -570,7 +561,7 @@ _FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed
     
     if (Pattern_MatchPathListEx(path_lwr, path_len, read_list, &level, &match_len, &flags, &wildc, NULL)) { //patsrc)) {
         mp_flags = PATH_READ_FLAG;
-        if (!use_rule_specificity) goto finish;
+        goto finish;
     }
     
     //
@@ -756,44 +747,4 @@ _FX void Dll_RefreshPathList(void)
     }
 
     LeaveCriticalSection(&Dll_FilePathListCritSec);
-}
-
-
-//---------------------------------------------------------------------------
-// SbieDll_IsParentReadable
-//---------------------------------------------------------------------------
-
-
-_FX BOOLEAN SbieDll_HasReadableSubPath(WCHAR path_code, const WCHAR* TruePath)
-{
-    BOOLEAN FoundReadable = FALSE;
-
-    LIST* lists[4];
-    SbieDll_GetReadablePaths(path_code, lists);
-
-    ULONG TruePathLen = wcslen(TruePath);
-    if (TruePathLen > 1 && TruePath[TruePathLen - 1] == L'\\')
-        TruePathLen--; // never take last \ into account
-
-    for (int i=0; lists[i] != NULL; i++) {
-
-        PATTERN* pat = List_Head(lists[i]);
-        while (pat) {
-
-            const WCHAR* patstr = Pattern_Source(pat);
-
-            if (_wcsnicmp(TruePath, patstr, TruePathLen) == 0 && patstr[TruePathLen] == L'\\'){
-
-                FoundReadable = TRUE;
-                break;
-            }
-
-            pat = List_Next(pat);
-        }
-    }
-
-    if (path_code == L'f')
-        SbieDll_ReleaseFilePathLock();
-
-    return FoundReadable;
 }

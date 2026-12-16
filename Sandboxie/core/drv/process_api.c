@@ -405,10 +405,6 @@ _FX NTSTATUS Process_Api_QueryInfo(PROCESS *proc, ULONG64 *parms)
                 if (Syscall_MaxIndex32 != 0)
                     flags |= SBIE_FLAG_WIN32K_HOOKABLE;
 
-                if (proc->use_rule_specificity)
-                    flags |= SBIE_FLAG_RULE_SPECIFICITY;
-                if (proc->use_privacy_mode)
-                    flags |= SBIE_FLAG_PRIVACY_MODE;
                 if (proc->bAppCompartment)
                     flags |= SBIE_FLAG_APP_COMPARTMENT;
             }

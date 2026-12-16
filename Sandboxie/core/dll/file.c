@@ -3793,17 +3793,7 @@ ReparseLoop:
 
         if (PATH_IS_WRITE(mp_flags)) {
 
-            BOOLEAN use_rule_specificity = (Dll_ProcessFlags & SBIE_FLAG_RULE_SPECIFICITY) != 0;
-
-            if (use_rule_specificity && SbieDll_HasReadableSubPath(L'f', OriginalPath ? OriginalPath : TruePath)){
-
-                //
-                // When using Rule specificity we need to create some dummy directories 
-                //
-
-                File_CreateBoxedPath(OriginalPath ? OriginalPath : TruePath);
-            }
-            else if (OriginalPath) {
+            if (OriginalPath) {
 
                 status = File_GetFileType(&objattrs, FALSE, &FileType, NULL);
                 if (status == STATUS_NOT_A_DIRECTORY)
@@ -6094,17 +6084,7 @@ _FX NTSTATUS File_NtQueryFullAttributesFileImpl(
 
     if (PATH_IS_WRITE(mp_flags)) {
 
-        BOOLEAN use_rule_specificity = (Dll_ProcessFlags & SBIE_FLAG_RULE_SPECIFICITY) != 0;
-
-        if (use_rule_specificity && SbieDll_HasReadableSubPath(L'f', OriginalPath ? OriginalPath : TruePath)){
-
-            //
-            // When using Rule specificity we need to create some dummy directories 
-            //
-
-            File_CreateBoxedPath(OriginalPath ? OriginalPath : TruePath);
-        }
-        else if (OriginalPath) {
+        if (OriginalPath) {
             ; // try TruePath which points by now to the snapshot location
         }
         else {
@@ -6704,17 +6684,7 @@ _FX NTSTATUS File_NtQueryInformationByName(
 
         if (PATH_IS_WRITE(mp_flags)) {
 
-            BOOLEAN use_rule_specificity = (Dll_ProcessFlags & SBIE_FLAG_RULE_SPECIFICITY) != 0;
-
-            if (use_rule_specificity && SbieDll_HasReadableSubPath(L'f', OriginalPath ? OriginalPath : TruePath)){
-
-                //
-                // When using Rule specificity we need to create some dummy directories 
-                //
-
-                File_CreateBoxedPath(OriginalPath ? OriginalPath : TruePath);
-            }
-            else if (OriginalPath) {
+            if (OriginalPath) {
                 ; // try TruePath which points by now to the snapshot location
             }
             else {

@@ -458,17 +458,6 @@ _FX NTSTATUS Key_OpenForMerge(
         //
 
         status = STATUS_SUCCESS;
-
-        BOOLEAN use_rule_specificity = (Dll_ProcessFlags & SBIE_FLAG_RULE_SPECIFICITY) != 0;
-
-        //
-        // if rule specificity is enabled we may not have access to this true path
-        // but still have access to some sub paths, in this case instead of listing the
-        // true directory we parse the rule list and construct a cached dummy directory
-        //
-
-        if (use_rule_specificity)
-            Key_MergeCache(NULL, &info.LastWriteTime, OriginalPath ? OriginalPath : TruePath, out_TrueMerge);
     }
 
     if (! NT_SUCCESS(status)) {

@@ -77,12 +77,6 @@ _FX BOOLEAN CustomizeSandbox(void)
     // customize sandbox if we need to
     //
 
-    if ((Dll_ProcessFlags & SBIE_FLAG_PRIVACY_MODE) != 0) {
-
-        //Key_CreateBaseKeys();
-        File_CreateBaseFolders();
-    }
-
     if (GetSetCustomLevel(0) != '2') {
 
         Custom_CreateRegLinks();

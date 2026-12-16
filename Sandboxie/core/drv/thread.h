@@ -58,7 +58,6 @@ struct _THREAD {
     BOOLEAN token_CopyOnOpen;
     BOOLEAN token_EffectiveOnly;
     SECURITY_IMPERSONATION_LEVEL token_ImpersonationLevel;
-    BOOLEAN create_process_in_progress;
 };
 
 typedef struct _THREAD_MUI_STATE {
