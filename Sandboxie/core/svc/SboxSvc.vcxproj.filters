@@ -81,9 +81,6 @@
     <ClCompile Include="UserServer.cpp">
       <Filter>UserProxy</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\common\rc4.c">
-      <Filter>common</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\common\str_util.c">
       <Filter>common</Filter>
     </ClCompile>

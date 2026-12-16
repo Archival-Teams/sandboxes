@@ -31,10 +31,7 @@
 #include "common/map.h"
 #include "common/str_util.h"
 #include "wsa_defs.h"
-#include "core/svc/sbieiniwire.h"
-#include "common/base64.c"
 #include "core/drv/api_defs.h"
-#include "core/drv/verify.h"
 #include "common/rbtree.h"
 #define _WINSOCK2API_
 #include <IPTypes.h>
@@ -63,17 +60,12 @@
 // Types
 //---------------------------------------------------------------------------
 
-typedef struct NETPROXY_RULE NETPROXY_RULE;
 
 //---------------------------------------------------------------------------
 // Functions
 //---------------------------------------------------------------------------
 
 static void WSA_InitNetFwRules();
-
-static BOOLEAN WSA_ParseNetProxy(NETPROXY_RULE* proxy, const WCHAR* RuleStr);
-
-static BOOLEAN WSA_InitNetProxy();
 
 static BOOLEAN WSA_InitBindIP();
 
@@ -82,8 +74,6 @@ static BOOLEAN WSA_GetStrictBindIP();
 static BOOLEAN WSA_IsBindIPValid();
 
 static BOOLEAN WSA_RefreshBindIPState();
-
-BOOLEAN WSA_InitNetDnsFilter(HMODULE module);
 
 static int WSA_IsBlockedTraffic(const short *addr, int addrlen, int protocol);
 
@@ -105,27 +95,6 @@ static int WSA_WSAIoctl(
     LPWSAOVERLAPPED                    lpOverlapped,
     LPWSAOVERLAPPED_COMPLETION_ROUTINE lpCompletionRoutine);
 
-static int WSA_ioctlsocket(
-    SOCKET  s,
-    long    cmd,
-    ULONG*  argp);
-
-static int WSA_WSAAsyncSelect(
-    SOCKET  s,
-    HWND    hWnd,
-    UINT    wMsg,
-    long    lEvent);
-
-static int WSA_WSAEventSelect(
-    SOCKET  s,
-    void*   hEventObject,
-    long    lNetworkEvents);
-
-static int WSA_WSAEnumNetworkEvents(
-    SOCKET  s,
-    void*   hEventObject,
-    LPWSANETWORKEVENTS lpNetworkEvents);
-
 static int WSA_WSANSPIoctl(
     HANDLE          hLookup,
     DWORD           dwControlCode,
@@ -135,12 +104,6 @@ static int WSA_WSANSPIoctl(
     DWORD           cbOutBuffer,
     LPDWORD         lpcbBytesReturned,
     LPWSACOMPLETION lpCompletion);
-
-static int WSA_GetAddrInfoW(
-    PCWSTR pNodeName,
-    PCWSTR pServiceName,
-    const ADDRINFOW* pHints,
-    PADDRINFOW* ppResult);
 
 static void WSA_FreeAddrInfoW(
     PADDRINFOW      pAddrInfo);
@@ -250,13 +213,6 @@ static int WSA_closesocket(SOCKET s);
 static int WSA_IsLocalLoop(const short* addr, int addrlen);
 
 
-BOOLEAN socks5_handshake(SOCKET s, BOOLEAN auth, WCHAR login[256], WCHAR pass[256]);
-
-char socks5_request(SOCKET s, const SOCKADDR* addr);
-
-USHORT start_socks5_relay(const SOCKADDR* addr, const SOCKADDR* proxy, BOOLEAN auth, WCHAR login[256], WCHAR pass[256]);
-
-
 //---------------------------------------------------------------------------
 
 static P_WSAStartup         __sys_WSAStartup        = NULL;
@@ -270,69 +226,31 @@ static P_WSAIoctl           __sys_WSAIoctl          = NULL;
 static P_WSAGetLastError    __sys_WSAGetLastError   = NULL;
 static P_WSASetLastError    __sys_WSASetLastError   = NULL;
 
-static P_ioctlsocket        __sys_ioctlsocket       = NULL;
-static P_WSAAsyncSelect     __sys_WSAAsyncSelect    = NULL;
-static P_WSAEventSelect     __sys_WSAEventSelect    = NULL;
-
-       P_select             __sys_select            = NULL;
-
-static P_WSAEnumNetworkEvents __sys_WSAEnumNetworkEvents = NULL;
-
 static P_WSANSPIoctl        __sys_WSANSPIoctl       = NULL;
 
 static P_WSASocketW         __sys_WSASocketW        = NULL;
 
        P_bind               __sys_bind              = NULL;
 
-       P_getsockname        __sys_getsockname       = NULL;
-
-       P_WSAFDIsSet         __sys_WSAFDIsSet        = NULL;
-
        P_connect            __sys_connect           = NULL;
 static P_WSAConnect         __sys_WSAConnect        = NULL;
 static P_ConnectEx          __sys_ConnectEx         = NULL;
 
-       P_listen             __sys_listen            = NULL;
-
-       P_accept             __sys_accept            = NULL;
 /*static P_WSAAccept          __sys_WSAAccept         = NULL;
 static P_AcceptEx           __sys_AcceptEx          = NULL;*/
 
-       P_recv               __sys_recv              = NULL;
-
-       P_send               __sys_send              = NULL;
 static P_sendto             __sys_sendto            = NULL;
 static P_WSASendTo          __sys_WSASendTo         = NULL;
 
 static P_recvfrom           __sys_recvfrom          = NULL;
 static P_WSARecvFrom        __sys_WSARecvFrom       = NULL;
 
-static P_shutdown           __sys_shutdown          = NULL;
-
        P_closesocket        __sys_closesocket       = NULL;
 
-static P_GetAddrInfoW       __sys_GetAddrInfoW      = NULL;
-
-static P_FreeAddrInfoW      __sys_FreeAddrInfoW     = NULL;
-
-       P_inet_ntop          __sys_inet_ntop         = NULL;
 
 //---------------------------------------------------------------------------
 // Variables
 //---------------------------------------------------------------------------
-
-struct NETPROXY_RULE {
-    int used;
-
-    SOCKADDR_IN     WSA_ProxyAddr;
-    SOCKADDR_IN6_LH WSA_ProxyAddr6;
-
-    BOOLEAN auth;
-    WCHAR   login[256];
-    WCHAR   pass[256];
-
-    rbtree_t ip_map;
-};
 
 extern POOL*            Dll_Pool;
 
@@ -344,14 +262,6 @@ static BOOLEAN          WSA_WFPisBlocking     = FALSE;
 static BOOLEAN          WSA_TraceFlag         = FALSE;
 
 static BOOLEAN          WSA_StartupDone       = FALSE;
-static BOOLEAN          WSA_ProxyEnabled      = FALSE;
-static BOOLEAN          WSA_ProxyThread       = FALSE;
-static BOOLEAN          WSA_ProxyHack         = FALSE;
-static NETPROXY_RULE*   WSA_Proxy4            = NULL;
-static NETPROXY_RULE*   WSA_Proxy6            = NULL;
-#ifdef PROXY_RESOLVE_HOST_NAMES
-       HASH_MAP         DNS_LookupMap;
-#endif
 
 static BOOLEAN          WSA_BindIP            = FALSE;
 static SOCKADDR_IN      WSA_BindIP4           = {0};
@@ -368,19 +278,6 @@ static BOOLEAN          WSA_UseBindAdapter   = FALSE;  // TRUE = BindAdapter, FA
 typedef struct _WSA_SOCK {
 
     USHORT af;
-
-    ULONG NonBlocking;
-
-    BOOLEAN ConnectedSet;
-
-    // WSAAsyncSelect
-    HWND    hWnd;
-    UINT    wMsg;
-    long    lEvent;
-
-    // WSAEventSelect
-    void*   hEventObject;
-    long    lNetworkEvents;
 
     // Binding
     BOOLEAN Bound;
@@ -442,22 +339,6 @@ _FX int WSA_WSAStartup(
 	WSA_isBlockLocalLoop = SbieApi_QueryConfBool(NULL, L"BlockLocalLoop", FALSE);
 
     //
-    // Initialize network proxy
-    //
-
-    if (WSA_InitNetProxy()) {
-
-        WSA_ProxyEnabled = TRUE;
-
-        __declspec(align(8)) SCertInfo CertInfo = { 0 }; // experimental not yet for public
-        if (NT_SUCCESS(SbieApi_QueryDrvInfo(-1, &CertInfo, sizeof(CertInfo))) && (CertInfo.type == eCertDeveloper || CERT_IS_TYPE(CertInfo, eCertEternal)))
-            WSA_ProxyThread = SbieApi_QueryConfBool(NULL, L"UseProxyThreads", FALSE);
-
-        if (!WSA_ProxyThread)
-            WSA_ProxyHack = TRUE;
-    }
-
-    //
     // Initialize bind
     //
 
@@ -470,7 +351,7 @@ _FX int WSA_WSAStartup(
     // Init helper map if needed
     //
 
-    if (WSA_ProxyHack || WSA_BindIP) {
+    if (WSA_BindIP) {
 
         map_init(&WSA_SockMap, Dll_Pool);
     }
@@ -529,103 +410,6 @@ _FX int WSA_WSAIoctl(
     }
 
     return rv;
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_ioctlsocket
-//---------------------------------------------------------------------------
-
-
-_FX int WSA_ioctlsocket(
-    SOCKET  s,
-    long    cmd,
-    ULONG*  argp)
-{
-    //
-    // Note: on 64 bit windows this function just calls WSAIoctl
-    // on 32 bit windows it does its own thing
-    // for now we will only monitor ioctlsocket
-    //
-
-    if (WSA_ProxyHack && (cmd == FIONBIO) && argp) 
-        WSA_GetSock(s, TRUE)->NonBlocking = *argp;
-
-    return __sys_ioctlsocket(s, cmd, argp);
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_WSAAsyncSelect
-//---------------------------------------------------------------------------
-
-
-_FX int WSA_WSAAsyncSelect(
-    SOCKET  s,
-    HWND    hWnd,
-    UINT    wMsg,
-    long    lEvent)
-{
-    if (WSA_ProxyHack) {
-        WSA_SOCK* pSock = WSA_GetSock(s, TRUE);
-
-        pSock->hWnd = hWnd;
-        pSock->wMsg = wMsg;
-        pSock->lEvent = lEvent;
-
-        pSock->NonBlocking = TRUE;
-    }
-
-    return __sys_WSAAsyncSelect(s, hWnd, wMsg, lEvent);
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_WSAEventSelect
-//---------------------------------------------------------------------------
-
-
-_FX int WSA_WSAEventSelect(
-    SOCKET  s,
-    void*   hEventObject,
-    long    lNetworkEvents)
-{
-    if (WSA_ProxyHack) {
-        WSA_SOCK* pSock = WSA_GetSock(s, TRUE);
-
-        pSock->hEventObject = hEventObject;
-        pSock->lNetworkEvents = lNetworkEvents;
-
-        pSock->NonBlocking = TRUE;
-    }
-
-    return __sys_WSAEventSelect(s, hEventObject, lNetworkEvents);
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_WSAEnumNetworkEvents
-//---------------------------------------------------------------------------
-
-
-_FX int WSA_WSAEnumNetworkEvents(
-    SOCKET  s,
-    void*   hEventObject,
-    LPWSANETWORKEVENTS lpNetworkEvents)
-{
-    int ret = __sys_WSAEnumNetworkEvents(s, hEventObject, lpNetworkEvents);
-
-    if (WSA_ProxyHack) {
-        WSA_SOCK* pSock = WSA_GetSock(s, TRUE);
-
-        if (pSock->ConnectedSet) {
-            lpNetworkEvents->lNetworkEvents |= FD_CONNECT;
-            lpNetworkEvents->iErrorCode[FD_CONNECT_BIT] = 0;
-            pSock->ConnectedSet = FALSE;
-        }
-    }
-
-    return ret;
 }
 
 
@@ -720,7 +504,7 @@ static SOCKET WSA_WSASocketW(
 
     SOCKET s = __sys_WSASocketW(af, type, protocol, lpProtocolInfo, g, dwFlags);
 
-    if (WSA_ProxyHack || WSA_BindIP)
+    if (WSA_BindIP)
         WSA_GetSock(s, TRUE)->af = af;
 
     return s;
@@ -1222,172 +1006,6 @@ _FX int WSA_IsBlockedTraffic(const short *addr, int addrlen, int protocol)
 
 
 //---------------------------------------------------------------------------
-// WSA_BypassProxy
-//---------------------------------------------------------------------------
-
-#define NETFW_MATCH_NONE	0
-
-ULONG NetFw_MatchAddress(rbtree_t* ip_map, IP_ADDRESS* ip);
-
-_FX BOOLEAN WSA_BypassProxyImpl(NETPROXY_RULE* WSA_Proxy, const short* addr, int addrlen)
-{
-    if (!WSA_Proxy)
-        return FALSE;
-
-    // check if there are any IPs specified for which we should bypass the proxy
-    if (WSA_Proxy->ip_map.count > 0) {
-        IP_ADDRESS ip;
-        if (WSA_GetIP(addr, addrlen, &ip)) {
-            if (NetFw_MatchAddress(&WSA_Proxy->ip_map, &ip) != NETFW_MATCH_NONE)
-                return TRUE;
-        }
-    }
-
-    return FALSE;
-}
-
-_FX BOOLEAN WSA_BypassProxy(const short *addr, int addrlen)
-{
-    const SOCKADDR* name = (SOCKADDR*)addr;
-    if (name->sa_family == AF_INET) {
-        if (WSA_BypassProxyImpl(WSA_Proxy4, addr, addrlen))
-            return TRUE;
-    } else if (name->sa_family == AF_INET6) {
-        if (WSA_BypassProxyImpl(WSA_Proxy6, addr, addrlen))
-            return TRUE;
-    }
-    return FALSE;
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_GetProxy
-//---------------------------------------------------------------------------
-
-
-_FX BOOLEAN WSA_GetProxy(const short *addr, int addrlen, void** proxy, int* proxylen, NETPROXY_RULE** pWSA_Proxy)
-{
-    //
-    // First try finding an available proxy of the same IP type
-    // if non is matching take ipv6 when prsent else ipv4
-    //
-
-    const SOCKADDR* name = (SOCKADDR*)addr;
-    if (name->sa_family == AF_INET && WSA_Proxy4) {
-        if (WSA_ProxyThread) {
-            *pWSA_Proxy = NULL; // indicate thread mode
-
-            USHORT port = start_socks5_relay(addr, &WSA_Proxy4->WSA_ProxyAddr, WSA_Proxy4->auth, WSA_Proxy4->login, WSA_Proxy4->pass);
-            if (!port)
-                return FALSE;
-
-            *proxy = (void*)addr;
-            *proxylen = addrlen;
-
-            SOCKADDR_IN* v4 = *proxy;
-            v4->sin_addr.S_un.S_addr = _ntohl(0x7F000001); // 127.0.0.1
-            v4->sin_port = port;
-        }
-        else {
-            *pWSA_Proxy = WSA_Proxy4;
-            *proxy = &WSA_Proxy4->WSA_ProxyAddr;
-            *proxylen = sizeof(SOCKADDR_IN);
-        }
-    }
-    else if (name->sa_family == AF_INET6 && WSA_Proxy6) {
-        if (WSA_ProxyThread) {
-            *pWSA_Proxy = NULL; // indicate thread mode
-
-            USHORT port = start_socks5_relay(addr, &WSA_Proxy6->WSA_ProxyAddr, WSA_Proxy6->auth, WSA_Proxy6->login, WSA_Proxy6->pass);
-            if (!port)
-                return FALSE;
-
-            *proxy = (void*)addr;
-            *proxylen = addrlen;
-
-            SOCKADDR_IN6_LH* v6 = *proxy;
-            v6->sin6_addr = (struct in6_addr){{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}}; // ::1
-            v6->sin6_port = port;
-        }
-        else {
-            *pWSA_Proxy = WSA_Proxy6;
-            *proxy = &WSA_Proxy6->WSA_ProxyAddr6;
-            *proxylen = sizeof(SOCKADDR_IN6_LH);
-        }
-    } 
-    else 
-        return FALSE; // no proxy found
-    return TRUE;
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_begin_connect
-//---------------------------------------------------------------------------
-
-
-_FX void WSA_begin_connect(WSA_SOCK* pSock, SOCKET s)
-{
-    if (pSock->lEvent)
-        __sys_WSAAsyncSelect(s, pSock->hWnd, 0, 0);
-
-    if (pSock->lNetworkEvents)
-        __sys_WSAEventSelect(s, NULL, 0);
-
-    if (pSock->NonBlocking) {
-        ULONG nb = FALSE;
-        __sys_ioctlsocket(s, FIONBIO, &nb);
-    }
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_end_connect
-//---------------------------------------------------------------------------
-
-
-_FX int WSA_end_connect(WSA_SOCK* pSock, SOCKET s, int ret)
-{
-    int err = __sys_WSAGetLastError();
-
-    if (pSock->NonBlocking) {
-        ULONG nb = pSock->NonBlocking;
-        __sys_ioctlsocket(s, FIONBIO, &nb);
-    }
-
-    if ((pSock->lNetworkEvents & FD_CONNECT) != 0) {
-        pSock->lNetworkEvents &= ~FD_CONNECT;
-
-        SetEvent(pSock->hEventObject);
-
-        ret = -1;
-        err = WSAEWOULDBLOCK;
-    }
-    if(pSock->lNetworkEvents)
-        __sys_WSAEventSelect(s, pSock->hEventObject, pSock->lNetworkEvents);
-
-    if ((pSock->lEvent & FD_CONNECT) != 0) {
-        pSock->lEvent &= ~FD_CONNECT;
-        
-        static P_PostMessage __sys_PostMessageW = NULL;
-        if(__sys_PostMessageW == NULL)
-            __sys_PostMessageW = Ldr_GetProcAddrNew(DllName_user32, L"PostMessageW","PostMessageW");
-        __sys_PostMessageW(pSock->hWnd, pSock->wMsg, s, FD_CONNECT);
-
-        ret = -1;
-        err = WSAEWOULDBLOCK;
-    }   
-    if (pSock->lEvent)
-        __sys_WSAAsyncSelect(s, pSock->hWnd, pSock->wMsg, pSock->lEvent);
-
-    pSock->ConnectedSet = TRUE;
-
-    __sys_WSASetLastError(err);
-    return ret;
-}
-
-
-//---------------------------------------------------------------------------
 // WSA_connect
 //---------------------------------------------------------------------------
 
@@ -1424,40 +1042,6 @@ _FX int WSA_connect(
             }
         }
         // If adapter unavailable but StrictBindIP=n, continue without binding
-        // This allows proxy to work as fallback when VPN is down
-    }
-
-    void* proxy;
-    int proxylen;
-    NETPROXY_RULE* WSA_Proxy;
-
-    if (WSA_ProxyEnabled && name && namelen >= sizeof(USHORT) &&
-        is_inet((const struct sockaddr*)name) &&
-        !is_localhost(name) && !WSA_BypassProxy(name, namelen)) {
-
-        int ret = SOCKET_ERROR;
-
-        if (WSA_GetProxy(name, namelen, &proxy, &proxylen, &WSA_Proxy)) {
-
-            WSA_SOCK* pSock = WSA_GetSock(s, FALSE);
-            if (WSA_ProxyHack && pSock) WSA_begin_connect(pSock, s);
-
-            ret = __sys_connect(s, proxy, proxylen);
-            if (WSA_Proxy && ret == SOCKS_SUCCESS) {
-
-                if (!socks5_handshake(s, WSA_Proxy->auth, WSA_Proxy->login, WSA_Proxy->pass) || socks5_request(s, name) != SOCKS_SUCCESS)
-                    ret = SOCKET_ERROR;
-
-                if (ret != SOCKS_SUCCESS)
-                    __sys_shutdown(s, SD_BOTH);
-            }
-
-            if (WSA_ProxyHack && pSock) ret = WSA_end_connect(pSock, s, ret);
-        }
-        else
-            __sys_WSASetLastError(WSAECONNREFUSED);
-
-        return ret;
     }
 
     AF_UNIX_RESULT af_unix_result = WSA_HandleAfUnix(
@@ -1511,40 +1095,6 @@ _FX int WSA_WSAConnect(
             }
         }
         // If adapter unavailable but StrictBindIP=n, continue without binding
-        // This allows proxy to work as fallback when VPN is down
-    }
-
-    void* proxy;
-    int proxylen;
-    NETPROXY_RULE* WSA_Proxy;
-
-    if (WSA_ProxyEnabled && name && namelen >= sizeof(USHORT) &&
-        is_inet((const struct sockaddr*)name) &&
-        !is_localhost(name) && !WSA_BypassProxy(name, namelen)) {
-
-        int ret = SOCKET_ERROR;
-
-        if (WSA_GetProxy(name, namelen, &proxy, &proxylen, &WSA_Proxy)) {
-
-            WSA_SOCK* pSock = WSA_GetSock(s, FALSE);
-            if (WSA_ProxyHack && pSock) WSA_begin_connect(pSock, s);
-
-            ret = __sys_WSAConnect(s, proxy, proxylen, lpCallerData, lpCalleeData, lpSQOS, lpGQOS);
-            if (WSA_Proxy && ret == SOCKS_SUCCESS) {
-
-                if (!socks5_handshake(s, WSA_Proxy->auth, WSA_Proxy->login, WSA_Proxy->pass) || socks5_request(s, name) != SOCKS_SUCCESS)
-                    ret = SOCKET_ERROR;
-
-                if (ret != SOCKS_SUCCESS)
-                    __sys_shutdown(s, SD_BOTH);
-            }
-
-            if (WSA_ProxyHack && pSock) ret = WSA_end_connect(pSock, s, ret);
-        }
-        else
-            __sys_WSASetLastError(WSAECONNREFUSED);
-
-        return ret;
     }
 
     AF_UNIX_RESULT af_unix_result = WSA_HandleAfUnix(
@@ -1598,56 +1148,6 @@ _FX int WSA_ConnectEx(
             }
         }
         // If adapter unavailable but StrictBindIP=n, continue without binding
-        // This allows proxy to work as fallback when VPN is down
-    }
-
-    void* proxy;
-    int proxylen;
-    NETPROXY_RULE* WSA_Proxy;
-
-    if (WSA_ProxyEnabled && name && namelen >= sizeof(USHORT) &&
-        is_inet((const struct sockaddr*)name) &&
-        !is_localhost(name) && !WSA_BypassProxy(name, namelen)) {
-
-        int ret = SOCKET_ERROR;
-
-        if (WSA_GetProxy(name, namelen, &proxy, &proxylen, &WSA_Proxy)) {
-
-            WSA_SOCK* pSock = WSA_GetSock(s, FALSE);
-            if (WSA_ProxyHack && pSock) WSA_begin_connect(pSock, s);
-
-            if (WSA_Proxy) {
-
-                ret = __sys_connect(s, proxy, proxylen);
-                if (ret == SOCKS_SUCCESS) {
-
-                    if (!socks5_handshake(s, WSA_Proxy->auth, WSA_Proxy->login, WSA_Proxy->pass) || socks5_request(s, name) != SOCKS_SUCCESS)
-                        ret = SOCKET_ERROR;
-
-                    if (ret == 0 && lpSendBuffer) {
-                        ret = __sys_send(s, (const char*)lpSendBuffer, dwSendDataLength, 0);
-                        if (ret != SOCKET_ERROR) {
-                            *lpdwBytesSent = ret;
-                            ret = SOCKS_SUCCESS;
-                        }
-                    }
-
-                    if (ret != SOCKS_SUCCESS)
-                        __sys_shutdown(s, SD_BOTH);
-                }
-            } 
-            else {
-
-                if (__sys_ConnectEx(s, proxy, proxylen, lpSendBuffer, dwSendDataLength, lpdwBytesSent, lpOverlapped))
-                    ret = SOCKS_SUCCESS;
-            }
-
-            if (WSA_ProxyHack && pSock) ret = WSA_end_connect(pSock, s, ret);
-        }
-        else
-            __sys_WSASetLastError(WSAECONNREFUSED);
-
-        return ret == SOCKS_SUCCESS;
     }
 
     AF_UNIX_RESULT af_unix_result = WSA_HandleAfUnix(
@@ -1930,7 +1430,7 @@ _FX int WSA_WSARecvFrom(
 
 _FX int WSA_closesocket(SOCKET s)
 {
-    if (WSA_ProxyHack || WSA_BindIP)
+    if (WSA_BindIP)
         map_remove(&WSA_SockMap, (void*)s);
     return __sys_closesocket(s);
 }
@@ -1967,292 +1467,6 @@ _FX void WSA_InitNetFwRules()
 
         NetFw_AddRule(&WSA_FwList, rule);
     }
-}
-
-
-//---------------------------------------------------------------------------
-// WSA_ParseNetProxy
-//---------------------------------------------------------------------------
-
-void NetFw_RuleAddIpRange(rbtree_t* tree, IP_ADDRESS* IpBegin, IP_ADDRESS* IpEnd, POOL* pool);
-
-const WCHAR* wcsnchr(const WCHAR* str, size_t max, WCHAR ch);
-
-static BOOLEAN WSA_DecryptProxyPassword(WCHAR password[256], const WCHAR* encoded, ULONG encoded_len)
-{
-    WCHAR* encoded_copy = NULL;
-    SBIE_INI_RC4_CRYPT_REQ* req = NULL;
-    SBIE_INI_RC4_CRYPT_RPL* rpl = NULL;
-    BOOLEAN ok = FALSE;
-
-    if (encoded_len == 0 || (encoded_len % 4) != 0)
-        goto cleanup;
-
-    for (ULONG i = 0; i < encoded_len; ++i) {
-        WCHAR ch = encoded[i];
-        if (ch == L'=') {
-            if (i < encoded_len - 2 || (i == encoded_len - 2 && encoded[i + 1] != L'='))
-                goto cleanup;
-        }
-        else if (!((ch >= L'0' && ch <= L'9') ||
-                   (ch >= L'A' && ch <= L'Z') ||
-                   (ch >= L'a' && ch <= L'z') || ch == L'+' || ch == L'/')) {
-            goto cleanup;
-        }
-    }
-
-    encoded_copy = Dll_Alloc(((SIZE_T)encoded_len + 1) * sizeof(WCHAR));
-    if (!encoded_copy)
-        goto cleanup;
-    wmemcpy(encoded_copy, encoded, encoded_len);
-    encoded_copy[encoded_len] = L'\0';
-
-    SIZE_T decoded_len = b64_decoded_size(encoded_copy);
-    if (decoded_len == 0 || decoded_len > 255 * sizeof(WCHAR) ||
-            (decoded_len % sizeof(WCHAR)) != 0)
-        goto cleanup;
-
-    ULONG req_len = sizeof(SBIE_INI_RC4_CRYPT_REQ) + (ULONG)decoded_len;
-    req = Dll_Alloc(req_len);
-    if (!req)
-        goto cleanup;
-    memset(req, 0, req_len);
-
-    req->h.length = req_len;
-    req->h.msgid = MSGID_SBIE_INI_RC4_CRYPT;
-    req->value_len = (ULONG)decoded_len;
-    if (!b64_decode(encoded_copy, req->value, decoded_len))
-        goto cleanup;
-
-    rpl = (SBIE_INI_RC4_CRYPT_RPL*)SbieDll_CallServer(&req->h);
-    if (!rpl || !NT_SUCCESS(rpl->h.status) ||
-            rpl->h.length < sizeof(SBIE_INI_RC4_CRYPT_RPL) ||
-            rpl->value_len > rpl->h.length - sizeof(SBIE_INI_RC4_CRYPT_RPL) ||
-            rpl->value_len != decoded_len ||
-            (rpl->value_len % sizeof(WCHAR)) != 0)
-        goto cleanup;
-
-    ULONG password_len = rpl->value_len / sizeof(WCHAR);
-    if (password_len > 255)
-        goto cleanup;
-
-    wmemcpy(password, rpl->value, password_len);
-    password[password_len] = L'\0';
-    ok = TRUE;
-
-cleanup:
-    if (rpl)
-        Dll_Free(rpl);
-    if (req)
-        Dll_Free(req);
-    if (encoded_copy)
-        Dll_Free(encoded_copy);
-    return ok;
-}
-
-BOOLEAN WSA_ParseNetProxy(NETPROXY_RULE* proxy, const WCHAR* found_value)
-{
-    // NetworkUseProxy=explorer.exe,Address=198.98.55.77;Port=40000;Auth=No;Login=l2sxbnjqR5JJAAoCnA;Password=12OxyLTW9nma5HbNjC
-    // NetworkUseProxy=*,Address=abcd:0123:ffff:1d5c;Port=24;Auth=No
-
-    WCHAR* addr_value;
-    ULONG addr_len;
-    if (SbieDll_FindTagValuePtr(found_value, L"Address", &addr_value, &addr_len, L'=', L';')) {
-        addr_value[addr_len] = L'\0';
-        if (_inet_aton(addr_value, &proxy->WSA_ProxyAddr.sin_addr) == 1) {
-            proxy->WSA_ProxyAddr.sin_family = AF_INET;
-        }
-        else if (_inet_pton(AF_INET6, addr_value, &proxy->WSA_ProxyAddr6.sin6_addr) == 1) {
-            proxy->WSA_ProxyAddr6.sin6_family = AF_INET6;
-        } 
-        else { // host name?
-        
-            ADDRINFOW hints = { 0 };
-            hints.ai_family = AF_UNSPEC;       // Allow IPv4 or IPv6
-            hints.ai_socktype = SOCK_STREAM;   // TCP
-            hints.ai_protocol = IPPROTO_TCP;
-
-            ADDRINFOW* res = NULL;
-            int ret = __sys_GetAddrInfoW(addr_value, NULL, &hints, &res);
-            if (ret == SOCKS_SUCCESS) {
-
-                for (ADDRINFOW* ptr = res; ptr != NULL; ptr = ptr->ai_next) {
-                    if (ptr->ai_family == AF_INET && proxy->WSA_ProxyAddr.sin_family == 0) {
-                        memcpy(&proxy->WSA_ProxyAddr, ptr->ai_addr, sizeof(SOCKADDR_IN));
-                    }
-                    else if (ptr->ai_family == AF_INET6 && proxy->WSA_ProxyAddr6.sin6_family == 0) {
-                        memcpy(&proxy->WSA_ProxyAddr6, ptr->ai_addr, sizeof(SOCKADDR_IN6_LH));
-                    }
-                }
-
-                __sys_FreeAddrInfoW(res);
-            }
-
-            if(proxy->WSA_ProxyAddr.sin_family != AF_INET && proxy->WSA_ProxyAddr6.sin6_family != AF_INET6)
-                return FALSE; // no ip found
-        }
-        addr_value[addr_len] = L';';
-    } 
-    else
-        return FALSE;
-
-    WCHAR* port_value;
-    ULONG port_len;
-    if (SbieDll_FindTagValuePtr(found_value, L"Port", &port_value, &port_len, L'=', L';')) {
-        int temp = _wntoi(port_value, port_len);
-        if (temp < 0 || temp > 0xFFFF)
-            return FALSE;
-
-        USHORT port = _ntohs((USHORT)temp);
-        proxy->WSA_ProxyAddr6.sin6_port = port;
-        proxy->WSA_ProxyAddr.sin_port = port;
-    } 
-    else
-        return FALSE;
-
-    const WCHAR* ip_value;
-    ULONG ip_len;
-    if (SbieDll_FindTagValuePtr(found_value, L"Bypass", &ip_value, &ip_len, L'=', L';')) {
-
-        for (const WCHAR* ip_end = ip_value + ip_len; ip_value < ip_end;) {
-            const WCHAR* ip_str1;
-            ULONG ip_len1;
-            ip_value = SbieDll_GetTagValue(ip_value, ip_end, &ip_str1, &ip_len1, L',');
-
-            const WCHAR* ip_str2 = wcsnchr(ip_str1, ip_len1, L'-');
-            if (ip_str2) {
-                ip_len1 = (ULONG)(ip_str2 - ip_str1);
-                ip_str2++; // skip dash
-                ULONG ip_len2 = (ULONG)(ip_value - ip_str2);
-
-                IP_ADDRESS ip1;
-                _inet_xton(ip_str1, ip_len1, &ip1, NULL);
-                IP_ADDRESS ip2;
-                _inet_xton(ip_str2, ip_len2, &ip2, NULL);
-
-                NetFw_RuleAddIpRange(&proxy->ip_map, &ip1, &ip2, Dll_Pool);
-            }
-            else
-            {
-                IP_ADDRESS ip;
-                _inet_xton(ip_str1, ip_len1, &ip, NULL);
-                NetFw_RuleAddIpRange(&proxy->ip_map, &ip, &ip, Dll_Pool);
-            }
-        }
-    }
-
-    WCHAR* auth_value;
-    ULONG auth_len;
-    if (SbieDll_FindTagValuePtr(found_value, L"Auth", &auth_value, &auth_len, L'=', L';'))
-        proxy->auth = _wcsnicmp(auth_value, L"Yes", auth_len) == 0;
-
-    if (!proxy->auth) return TRUE;
-
-    WCHAR* login_value;
-    ULONG login_len;
-    if (SbieDll_FindTagValuePtr(found_value, L"Login", &login_value, &login_len, L'=', L';')) {
-        if (login_len > 255)
-            return FALSE;
-        wmemcpy(proxy->login, login_value, login_len);
-        proxy->login[login_len] = L'\0';
-    }
-
-    WCHAR* pass_value;
-    ULONG pass_len;
-    BOOLEAN ok = SbieDll_FindTagValuePtr(found_value, L"Password", &pass_value, &pass_len, L'=', L';');
-    if (ok) {
-        if (pass_len > 255)
-            return FALSE;
-        wmemcpy(proxy->pass, pass_value, pass_len);
-        proxy->pass[pass_len] = L'\0';
-    }
-    else {
-        ok = SbieDll_FindTagValuePtr(found_value, L"EncryptedPW", &pass_value, &pass_len, L'=', L';');
-        if (ok && !WSA_DecryptProxyPassword(proxy->pass, pass_value, pass_len))
-            return FALSE;
-    }
-
-    return TRUE;
-}
-
-//---------------------------------------------------------------------------
-// WSA_InitNetProxy
-//---------------------------------------------------------------------------
-
-
-#define NETPROXY_MATCH_GLOBAL   2
-#define NETPROXY_MATCH_EXACT    0
-
-int NetFw_IpCmp(const void* l, const void* r);
-
-_FX BOOLEAN WSA_InitNetProxy()
-{
-    WCHAR proxy_buf[2048];
-    
-    ULONG FoundLevel4 = -1;
-    ULONG FoundLevel6 = -1;
-
-    for (ULONG index = 0; ; ++index) {
-        NTSTATUS status = SbieApi_QueryConf(
-            NULL, L"NetworkUseProxy", index, proxy_buf, sizeof(proxy_buf) - 16 * sizeof(WCHAR));
-        if (!NT_SUCCESS(status))
-            break;
-
-        ULONG level = -1;
-        WCHAR* value = Config_MatchImageAndGetValue(proxy_buf, Dll_ImageName, &level);
-        if (!value || (level != NETPROXY_MATCH_EXACT && level != NETPROXY_MATCH_GLOBAL))
-            continue;
-
-        NETPROXY_RULE* WSA_Proxy = Dll_Alloc(sizeof(NETPROXY_RULE));
-        if (!WSA_Proxy) break;
-        memset(WSA_Proxy, 0, sizeof(NETPROXY_RULE));
-        rbtree_init(&WSA_Proxy->ip_map, NetFw_IpCmp);
-
-        if (WSA_ParseNetProxy(WSA_Proxy, value)) {
-
-            if (WSA_Proxy->WSA_ProxyAddr.sin_family == AF_INET) {
-                if (FoundLevel4 > level) {
-                    if(WSA_Proxy4 && --WSA_Proxy4->used == 0)
-                        Dll_Free(WSA_Proxy4);
-                    WSA_Proxy4 = WSA_Proxy;
-                    WSA_Proxy4->used++;
-                    FoundLevel4 = level;
-                }
-            }
-
-            if (WSA_Proxy->WSA_ProxyAddr6.sin6_family == AF_INET6) {
-                if (FoundLevel6 > level) {
-                    if(WSA_Proxy6 && --WSA_Proxy6->used == 0)
-                        Dll_Free(WSA_Proxy6);
-                    WSA_Proxy6 = WSA_Proxy;
-                    WSA_Proxy6->used++;
-                    FoundLevel6 = level;
-                }
-            }
-        }
-
-        if(WSA_Proxy->used == 0)
-            Dll_Free(WSA_Proxy);
-    }
-
-    if (FoundLevel4 == -1 && FoundLevel6 == -1)
-        return FALSE;
-    //
-    // even if no proxies were set up due to config error, if any were configured 
-    // enable proxy and fail connections to prevent accidental ip leakage
-    //
-
-    __declspec(align(8)) SCertInfo CertInfo = { 0 };
-    if (!NT_SUCCESS(SbieApi_QueryDrvInfo(-1, &CertInfo, sizeof(CertInfo))) || !(CertInfo.active && CertInfo.opt_net)) {
-
-        const WCHAR* strings[] = { L"NetworkUseProxy" , NULL };
-        SbieApi_LogMsgExt(-1, 6009, strings);
-
-        WSA_Proxy4 = NULL;
-        WSA_Proxy6 = NULL;
-    }
-
-    return TRUE;
 }
 
 
@@ -2671,12 +1885,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
 
     P_WSAIoctl          WSAIoctl;
 
-    P_ioctlsocket       ioctlsocket;
-    P_WSAAsyncSelect    WSAAsyncSelect;
-    P_WSAEventSelect    WSAEventSelect;
-
-    P_WSAEnumNetworkEvents WSAEnumNetworkEvents;
-
     P_WSANSPIoctl       WSANSPIoctl;
 
     P_WSASocketW        WSASocketW;
@@ -2697,9 +1905,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
     P_WSARecvFrom       WSARecvFrom;
     P_closesocket       closesocket;
 
-#ifdef PROXY_RESOLVE_HOST_NAMES
-    P_GetAddrInfoW      GetAddrInfoW;
-#endif
 
     //
     // initialize the network firewall rule list and hook the relevant functions
@@ -2735,44 +1940,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
     __sys_WSAGetLastError = (P_WSAGetLastError)GetProcAddress(module, "WSAGetLastError");
     __sys_WSASetLastError = (P_WSASetLastError)GetProcAddress(module, "WSASetLastError");
 
-    //
-    // Note: for our proxy implementation we need to have the sockets in blocking mode
-    // unfortunately windows does not provide a way to query the blocking flag
-    // not even when asking the driver directly :(
-    // Hence we need to monitor the below calls and maintain and cache the blocking state
-    //
-  
-    //int InputBuffer[] = { 2,0,0,0 };
-    //((char*)&InputBuffer[2])[0] = 1;
-    //Status = NtDeviceIoControlFile((HANDLE)sock, NULL, 0i64, 0i64, &IoStatusBlock, /*IOCTL_AFD_SET_INFORMATION*/ 0x1203B, InputBuffer, 0x10u, 0i64, 0);               // Set blocking -> STATUS_SUCCESS
-    //Status = NtDeviceIoControlFile((HANDLE)sock, NULL, 0i64, 0i64, &IoStatusBlock, /*IOCTL_AFD_SET_INFORMATION*/ 0x1207b, InputBuffer, 0x10u, InputBuffer, 0x10u);    // Get blocking -> STATUS_INVALID_PARAMETER :(
-
-    ioctlsocket = (P_ioctlsocket)GetProcAddress(module, "ioctlsocket");
-    if (ioctlsocket) {
-        SBIEDLL_HOOK(WSA_, ioctlsocket);
-    }
-
-    WSAAsyncSelect = (P_WSAAsyncSelect)GetProcAddress(module, "WSAAsyncSelect");
-    if (WSAAsyncSelect) {
-        SBIEDLL_HOOK(WSA_, WSAAsyncSelect);
-    }
-
-    WSAEventSelect = (P_WSAEventSelect)GetProcAddress(module, "WSAEventSelect");
-    if (WSAEventSelect) {
-        SBIEDLL_HOOK(WSA_, WSAEventSelect);
-    }
-
-    WSAEnumNetworkEvents = (P_WSAEnumNetworkEvents)GetProcAddress(module, "WSAEnumNetworkEvents");
-    if (WSAEnumNetworkEvents) {
-        SBIEDLL_HOOK(WSA_, WSAEnumNetworkEvents);
-    }
-
-    // +++
-
-    __sys_recv = (P_recv)GetProcAddress(module, "recv");
-
-    __sys_send = (P_send)GetProcAddress(module, "send");
-
     if (!Dll_CompartmentMode) {
         WSANSPIoctl = (P_WSANSPIoctl)GetProcAddress(module, "WSANSPIoctl");
         if (WSANSPIoctl) {
@@ -2792,12 +1959,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
         SBIEDLL_HOOK(WSA_,WSASocketW);
     }
 
-    __sys_getsockname = (P_getsockname)GetProcAddress(module, "getsockname");
-
-    __sys_WSAFDIsSet = (P_WSAFDIsSet )GetProcAddress(module, "__WSAFDIsSet");
-
-    __sys_select = (P_select)GetProcAddress(module, "select");
-
     // TCP
     //if (! Dll_SkipHook(L"wsaconn")) {
    
@@ -2812,10 +1973,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
     }
 
     //}
-
-    __sys_listen = (P_listen)GetProcAddress(module, "listen");
-
-    __sys_accept = (P_accept)GetProcAddress(module, "accept");
 
     /*listen = (P_listen)GetProcAddress(module, "listen");
     if (listen) {
@@ -2855,26 +2012,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
     }
     //
         
-    __sys_shutdown = (P_shutdown)GetProcAddress(module, "shutdown");
-
-    __sys_inet_ntop = (P_inet_ntop)GetProcAddress(module, "inet_ntop");
-
-    __sys_GetAddrInfoW = (P_GetAddrInfoW)GetProcAddress(module, "GetAddrInfoW"); 
-
-    __sys_FreeAddrInfoW = (P_FreeAddrInfoW)GetProcAddress(module, "FreeAddrInfoW");
-
-#ifdef PROXY_RESOLVE_HOST_NAMES
-    if(WSA_ProxyEnabled && SbieApi_QueryConfBool(NULL, L"NetworkProxyResolveHostnames", FALSE)) {
-	
-        map_init(&DNS_LookupMap, Dll_Pool);
-
-        GetAddrInfoW = (P_GetAddrInfoW)GetProcAddress(module, "GetAddrInfoW");
-        if (GetAddrInfoW) {
-            SBIEDLL_HOOK(WSA_,GetAddrInfoW);
-        }
-    }
-#endif
-
     closesocket = (P_closesocket)GetProcAddress(module, "closesocket");
     if (closesocket) {
         SBIEDLL_HOOK(WSA_,closesocket);
@@ -2885,12 +2022,6 @@ _FX BOOLEAN WSA_Init(HMODULE module)
     if (SbieApi_QueryConf(NULL, L"NetFwTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
         WSA_TraceFlag = TRUE;
     
-    //
-    // Initialize DNS filter
-    //
-
-    WSA_InitNetDnsFilter(module);
-
     return TRUE;
 }
 
@@ -3126,40 +2257,3 @@ _FX HRESULT Net_Common_ImageNamePut(
 
     return hr;
 }
-
-
-//---------------------------------------------------------------------------
-// WSA_GetAddrInfoW
-//---------------------------------------------------------------------------
-
-#ifdef PROXY_RESOLVE_HOST_NAMES
-_FX int WSA_GetAddrInfoW(
-    PCWSTR pNodeName,
-    PCWSTR pServiceName,
-    const ADDRINFOW* pHints,
-    PADDRINFOW* ppResult) 
-{
-    int ret = __sys_GetAddrInfoW(pNodeName, pServiceName, pHints, ppResult);
-    if (ret == 0 && pNodeName && ppResult) {
-        size_t len = wcslen(pNodeName) + 1;
-        char* host = Dll_AllocTemp(len * 2);
-        if (!host) {
-            SbieApi_Log(2305, NULL);
-            return ret;
-        }
-        wcstombs(host, pNodeName, len);
-        host[len - 1] = '\0';
-
-        ADDRINFOW* pResult = *ppResult;
-        if (pResult->ai_family == AF_INET) {
-            SOCKADDR_IN* pAddr = (SOCKADDR_IN*)pResult->ai_addr;
-            map_insert(&DNS_LookupMap, (void*)pAddr->sin_addr.s_addr, host, len);
-        } else if (pResult->ai_family == AF_INET6) {
-            SOCKADDR_IN6_LH* pAddr = (SOCKADDR_IN6_LH*)pResult->ai_addr;
-            map_insert(&DNS_LookupMap, (void*)pAddr->sin6_addr.s6_addr, host, len);
-        }
-        Dll_Free(host);
-    }
-    return ret; 
-}
-#endif

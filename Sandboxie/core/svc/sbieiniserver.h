@@ -99,7 +99,6 @@ protected:
 	
     //MSG_HEADER *GetDatFile(MSG_HEADER *msg, HANDLE idProcess);
 
-    MSG_HEADER *RC4Crypt(MSG_HEADER *msg, HANDLE idProcess, bool isSandboxed);
 
 public:
 

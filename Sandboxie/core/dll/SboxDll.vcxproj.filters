@@ -256,12 +256,6 @@
     <ClCompile Include="..\..\common\hook_util.c">
       <Filter>common</Filter>
     </ClCompile>
-    <ClCompile Include="proxy.c">
-      <Filter>net</Filter>
-    </ClCompile>
-    <ClCompile Include="dns_filter.c">
-      <Filter>net</Filter>
-    </ClCompile>
     <ClCompile Include="cmdline.c" />
     <ClCompile Include="kernel.c" />
   </ItemGroup>

@@ -675,7 +675,6 @@
     <ClCompile Include="ole.cpp" />
     <ClCompile Include="pdh.c" />
     <ClCompile Include="proc.c" />
-    <ClCompile Include="proxy.c" />
     <ClCompile Include="pst.cpp" />
     <ClCompile Include="rpcrt.c" />
     <ClCompile Include="sbieapi.c" />
@@ -811,9 +810,6 @@
     <ClInclude Include="debug.h" />
     <ClInclude Include="cmdline.h" />
     <ClInclude Include="dll.h" />
-    <ClCompile Include="dns_filter.c">
-      <FileType>CppCode</FileType>
-    </ClCompile>
     <ClInclude Include="dump.h" />
     <ClInclude Include="guidlg.h" />
     <ClInclude Include="gui_p.h" />
