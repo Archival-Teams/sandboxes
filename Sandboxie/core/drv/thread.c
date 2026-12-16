@@ -1247,9 +1247,9 @@ _FX ACCESS_MASK Thread_CheckObject_CommonEx(
                     else
                         WriteAccess = (DesiredAccess & THREAD_DENIED_ACCESS_MASK);
 
-                    if (WriteAccess || proc2->confidential_box) {
+                    if (WriteAccess) {
 
-                        protect_process = Process_GetConfEx_bool(proc2->box, nptr, L"DenyHostAccess", proc2->confidential_box);
+                        protect_process = Process_GetConfEx_bool(proc2->box, nptr, L"DenyHostAccess", FALSE);
 						BOOLEAN admin_only = Process_GetConfEx_bool(proc2->box, nptr, L"ProtectAdminOnly", TRUE);
 
                         //

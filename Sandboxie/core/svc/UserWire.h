@@ -31,44 +31,9 @@
 
 enum {
 
-    USER_OPEN_FILE = 1,
-    USER_SHELL_EXEC,
+    USER_SHELL_EXEC = 1,
     USER_MAX_REQUEST_CODE
 };
-
-
-//---------------------------------------------------------------------------
-// Open File
-//---------------------------------------------------------------------------
-
-
-struct tagUSER_OPEN_FILE_REQ
-{
-    ULONG msgid;
-    
-    ACCESS_MASK DesiredAccess;
-    ULONG FileNameOffset;
-    //ULONG FileNameSize;
-    ULONG64 AllocationSize;
-    ULONG FileAttributes;
-    ULONG ShareAccess;
-    ULONG CreateDisposition;
-    ULONG CreateOptions;
-    ULONG EaBufferOffset;
-    ULONG EaLength;
-};
-
-struct tagUSER_OPEN_FILE_RPL
-{
-    ULONG status;
-    ULONG error;
-    ULONG64 FileHandle;
-    NTSTATUS Status;
-    ULONG64 Information;
-};
-
-typedef struct tagUSER_OPEN_FILE_REQ USER_OPEN_FILE_REQ;
-typedef struct tagUSER_OPEN_FILE_RPL USER_OPEN_FILE_RPL;
 
 
 //---------------------------------------------------------------------------

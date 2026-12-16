@@ -69,7 +69,6 @@ protected:
     typedef ULONG (UserServer::*WorkerFunc)(WorkerArgs *args);
     WorkerFunc *m_WorkerFuncs;
 
-    ULONG OpenFile(WorkerArgs *args);
 
     ULONG OpenDocument(WorkerArgs *args);
 

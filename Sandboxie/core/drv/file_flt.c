@@ -31,19 +31,6 @@
 //---------------------------------------------------------------------------
 
 
-typedef struct _PROTECTED_ROOT {
-
-    LIST_ELEM list_elem;
-    
-    BOOLEAN admin_only;
-    ULONG reg_root_len;
-    WCHAR reg_root[MAX_REG_ROOT_LEN];
-    ULONG file_root_len;
-    WCHAR file_root[1];
-
-} PROTECTED_ROOT;
-
-#define FILE_MAX_ROOT_LEN           1024
 
 
 
@@ -206,10 +193,6 @@ PFLT_FILTER File_FilterCookie = NULL;
 extern UCHAR Sbie_Token_SourceName[5];
 
 
-static LIST File_ProtectedRoots;
-static PERESOURCE File_ProtectedRootsLock;
-
-
 //---------------------------------------------------------------------------
 // File_Init_Filter
 //---------------------------------------------------------------------------
@@ -219,10 +202,6 @@ _FX BOOLEAN File_Init_Filter(void)
 {
     static const WCHAR *_MiniFilter = L"MiniFilter";
     NTSTATUS status;
-
-    List_Init(&File_ProtectedRoots);
-    if (! Mem_GetLockResource(&File_ProtectedRootsLock, TRUE))
-        return FALSE;
 
     //
     // register as a minifilter driver
@@ -269,13 +248,6 @@ _FX BOOLEAN File_Init_Filter(void)
         return FALSE;
 
     //
-    // set API functions
-    //
-
-    Api_SetFunction(API_PROTECT_ROOT,           File_Api_ProtectRoot);
-    Api_SetFunction(API_UNPROTECT_ROOT,         File_Api_UnprotectRoot);
-
-    //
     // successful initialization
     //
 
@@ -293,11 +265,6 @@ _FX void File_Unload_Filter(void)
     if (File_FilterCookie) {
         FltUnregisterFilter(File_FilterCookie);
         File_FilterCookie = NULL;
-    }
-
-    if (File_ProtectedRootsLock) {
-        Mem_FreeLockResource(&File_ProtectedRootsLock);
-        File_ProtectedRootsLock = NULL;
     }
 }
 
@@ -512,109 +479,6 @@ check:
     if (proc == PROCESS_TERMINATED) {
         status = STATUS_PROCESS_IS_TERMINATING;
         goto finish;
-    }
-
-    //
-    // check if there are any protected root folders and restrict the access to them
-    //
-
-    if (Iopb->MajorFunction == IRP_MJ_CREATE && File_ProtectedRoots.count != 0 && Data->Iopb->TargetFileObject) {
-
-        OBJECT_NAME_INFORMATION *Name;
-        ULONG NameLength;
-
-        status = Obj_GetParseName(Driver_Pool, Data->Iopb->TargetFileObject->DeviceObject, &Data->Iopb->TargetFileObject->FileName, &Name, &NameLength);
-        if (NT_SUCCESS(status)) {
-
-            //DbgPrint("IRP_MJ_CREATE: %S\n", Name->Name.Buffer);
-
-            BOOLEAN protect_root = FALSE;
-            BOOLEAN admin_only = FALSE;
-
-            // snapshot everything the post-lock code needs while the lock is
-            // held;  the matched node can be freed by File_Api_UnprotectRoot
-            // the moment the lock is dropped, and the reg_root compare below
-            // runs after several blocking calls - reading root there was a
-            // use-after-free
-            WCHAR reg_root_copy[MAX_REG_ROOT_LEN];
-            ULONG reg_root_copy_len = 0;
-
-            KIRQL irql;
-            KeRaiseIrql(APC_LEVEL, &irql);
-            ExAcquireResourceExclusiveLite(File_ProtectedRootsLock, TRUE);
-
-            PROTECTED_ROOT *root = List_Head(&File_ProtectedRoots);
-            while (root) {
-
-                if (Name->Name.Length / sizeof(WCHAR) >= root->file_root_len
-                    && (Name->Name.Buffer[root->file_root_len] == L'\0' || Name->Name.Buffer[root->file_root_len] == L'\\')
-                    && _wcsnicmp(Name->Name.Buffer, root->file_root, root->file_root_len) == 0
-                    ) {
-
-                    //DbgPrint("IRP_MJ_CREATE: %S\n", root->file_root);
-
-                    protect_root = TRUE;
-					admin_only = root->admin_only;
-                    reg_root_copy_len = root->reg_root_len;
-                    wmemcpy(reg_root_copy, root->reg_root, root->reg_root_len + 1);
-                    break;
-                }
-
-                root = List_Next(root);
-            }
-
-            root = NULL; // the node is unsafe to touch once the lock is dropped
-
-            ExReleaseResourceLite(File_ProtectedRootsLock);
-            KeLowerIrql(irql);
-
-            if (protect_root) {
-
-                HANDLE cur_pid = PsGetCurrentProcessId();
-
-                if (Util_IsSystemProcess(cur_pid, "csrss.exe") // csrss.exe needs access to binaries of starting up processes.
-                    || cur_pid == Api_ServiceProcessId // always allow the service
-                    || (Session_GetLeadSession(cur_pid) != 0 && (!admin_only || Session_CheckAdminAccess(TRUE)))) // allow the session leader
-                    protect_root = FALSE;
-                else
-                {
-                    PROCESS *cur_proc = proc;
-                    if (!cur_proc && ExGetPreviousMode() == KernelMode)
-                        cur_proc = Process_Find(cur_pid, NULL);
-
-                    if (cur_proc && !cur_proc->bHostInject) {
-                        if (cur_proc->box->key_path_len / sizeof(WCHAR) == reg_root_copy_len + 1 &&
-                            _wcsnicmp(cur_proc->box->key_path, reg_root_copy, reg_root_copy_len) == 0) {
-                            protect_root = FALSE; // its the allowed box
-                        }
-                    }
-                }
-
-                if (protect_root)
-                {
-                    status = STATUS_ACCESS_DENIED;
-
-                    Session_MonitorPut(MONITOR_FILE | MONITOR_DENY, Name->Name.Buffer, cur_pid);
-
-                    if (Conf_Get_Boolean(NULL, L"NotifyRootProtected", 0, FALSE)) {
-
-                        void* nbuf = 0;
-                        ULONG nlen = 0;
-                        WCHAR* nptr = 0;
-                        Process_GetProcessName(Driver_Pool, (ULONG_PTR)cur_pid, &nbuf, &nlen, &nptr);
-
-                        Log_Msg_Process(MSG_1317, nptr, Name->Name.Buffer, -1, cur_pid);
-
-                        if (nbuf) Mem_Free(nbuf, nlen);
-                    }
-                }
-            }
-
-            Mem_Free(Name, NameLength);
-
-            if (!NT_SUCCESS(status))
-                goto finish;
-        }
     }
 
     //
@@ -1084,208 +948,3 @@ _FX NTSTATUS File_CheckFileObject(
 }
 
 
-//---------------------------------------------------------------------------
-// File_CaptureUserString
-//---------------------------------------------------------------------------
-
-
-// Captures a user mode string into buf, which must have room for max_chars
-// characters including the terminating NUL, and reports its length in
-// *out_len excluding the terminator.  Passing NULL for buf measures the
-// string without copying it.
-//
-// Returns FALSE for a NULL pointer, or when no terminator is found within
-// max_chars characters;  callers must reject such a request instead of
-// truncating it, as a non terminated field would otherwise be read past
-// its own bounds and into whatever follows it.
-//
-// Each character is read exactly once, so the result cannot disagree with
-// the data a subsequent copy would see, and is probed individually because
-// callers may pass a variable length string at the tail of a buffer, for
-// which probing the whole max_chars range would fail even when the string
-// itself is well formed.  Any exception raised here is handled by the SEH
-// frame established in Api_FastIo_DEVICE_CONTROL.
-
-static BOOLEAN File_CaptureUserString(
-    const WCHAR *user_str, WCHAR *buf, ULONG max_chars, ULONG *out_len)
-{
-    ULONG i;
-
-    if ((! user_str) || (! max_chars))
-        return FALSE;
-
-    for (i = 0; i < max_chars; ++i) {
-
-        WCHAR ch;
-
-        ProbeForRead((WCHAR *)(user_str + i), sizeof(WCHAR), sizeof(WCHAR));
-
-        ch = user_str[i];
-        if (buf)
-            buf[i] = ch;
-
-        if (ch == L'\0') {
-            *out_len = i;
-            return TRUE;
-        }
-    }
-
-    return FALSE;
-}
-
-
-//---------------------------------------------------------------------------
-// File_Api_ProtectRoot
-//---------------------------------------------------------------------------
-
-
-_FX NTSTATUS File_Api_ProtectRoot(PROCESS *proc, ULONG64 *parms)
-{
-    WCHAR *reg_root;
-    WCHAR *file_root;
-    WCHAR reg_root_buf[MAX_REG_ROOT_LEN];
-    ULONG reg_root_len;
-    ULONG file_root_len;
-    ULONG len;
-    PROTECTED_ROOT *root;
-    KIRQL irql;
-
-    if (proc)
-        return STATUS_NOT_IMPLEMENTED;
-
-    //
-    // we expect to be called only by SbieSvc, or the session leader
-    //
-
-    if (PsGetCurrentProcessId() != Api_ServiceProcessId) {
-        //if (Session_GetLeadSession(PsGetCurrentProcessId()) != 0)
-        return STATUS_ACCESS_DENIED;
-    }
-
-    reg_root = (WCHAR *)parms[1];
-    file_root = (WCHAR *)parms[2];
-
-    //
-    // validate and capture both names before anything is allocated or
-    // inserted into the protected root list.  reg_root is copied into a
-    // fixed size field of MAX_REG_ROOT_LEN characters, so a name that is
-    // longer than that, or not terminated within it, is rejected here
-    // rather than silently truncated.  this check is kept in the driver
-    // even though the service validates the request as well
-    //
-
-    if (! File_CaptureUserString(
-                reg_root, reg_root_buf, MAX_REG_ROOT_LEN, &reg_root_len))
-        return STATUS_INVALID_PARAMETER;
-
-    if (! File_CaptureUserString(
-                file_root, NULL, FILE_MAX_ROOT_LEN, &file_root_len))
-        return STATUS_INVALID_PARAMETER;
-
-    len = sizeof(PROTECTED_ROOT) + file_root_len * sizeof(WCHAR);
-    root = Mem_Alloc(Driver_Pool, len);
-    if (! root)
-        return STATUS_INSUFFICIENT_RESOURCES;
-
-    root->admin_only = (parms[3] != 0);
-
-    //
-    // the length of file_root is known now, so it can be probed and copied
-    // as one bounded range;  should that still fault we must release the
-    // allocation ourselves rather than leak it out of the SEH frame
-    //
-
-    __try {
-
-        ProbeForRead(
-            file_root, (file_root_len + 1) * sizeof(WCHAR), sizeof(WCHAR));
-
-        root->file_root_len = file_root_len;
-        wmemcpy(root->file_root, file_root, file_root_len);
-        root->file_root[file_root_len] = L'\0';
-
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-
-        Mem_Free(root, len);
-        return GetExceptionCode();
-    }
-
-    root->reg_root_len = reg_root_len;
-    wmemcpy(root->reg_root, reg_root_buf, reg_root_len);
-    root->reg_root[reg_root_len] = L'\0';
-
-    KeRaiseIrql(APC_LEVEL, &irql);
-    ExAcquireResourceExclusiveLite(File_ProtectedRootsLock, TRUE);
-
-    List_Insert_After(&File_ProtectedRoots, NULL, root);
-
-    ExReleaseResourceLite(File_ProtectedRootsLock);
-    KeLowerIrql(irql);
-
-    return STATUS_SUCCESS;
-}
-
-
-//---------------------------------------------------------------------------
-// File_Api_UnprotectRoot
-//---------------------------------------------------------------------------
-
-
-_FX NTSTATUS File_Api_UnprotectRoot(PROCESS* proc, ULONG64* parms)
-{
-    NTSTATUS status;
-    KIRQL irql;
-    ULONG len;
-    WCHAR reg_root[MAX_REG_ROOT_LEN];
-    ULONG reg_root_len;
-
-    if (proc)
-        return STATUS_NOT_IMPLEMENTED;
-
-    //
-    // we expect to be called only by SbieSvc, or the session leader
-    //
-
-    if (PsGetCurrentProcessId() != Api_ServiceProcessId) {
-        //if (Session_GetLeadSession(PsGetCurrentProcessId()) != 0)
-        return STATUS_ACCESS_DENIED;
-    }
-
-    //
-    // validate and capture the name before any state is modified;  it is
-    // copied into a fixed size buffer, so a name that is not terminated
-    // within MAX_REG_ROOT_LEN characters is rejected, not truncated
-    //
-
-    if (! File_CaptureUserString(
-                (WCHAR *)parms[1], reg_root, MAX_REG_ROOT_LEN, &reg_root_len))
-        return STATUS_INVALID_PARAMETER;
-
-    status = STATUS_OBJECT_NAME_NOT_FOUND;
-
-    KeRaiseIrql(APC_LEVEL, &irql);
-    ExAcquireResourceExclusiveLite(File_ProtectedRootsLock, TRUE);
-
-    PROTECTED_ROOT *root = List_Head(&File_ProtectedRoots);
-    while (root) {
-
-        PROTECTED_ROOT *next_root = List_Next(root);
-
-        if (root->reg_root_len == reg_root_len && _wcsicmp(root->reg_root, reg_root) == 0) {
-
-            List_Remove(&File_ProtectedRoots, root);
-
-            len = sizeof(PROTECTED_ROOT) + root->file_root_len * sizeof(WCHAR);
-            Mem_Free(root, len);
-
-            status = STATUS_SUCCESS; // don't break in case a root was added more than once
-        }
-
-        root = next_root;
-    }
-
-    ExReleaseResourceLite(File_ProtectedRootsLock);
-    KeLowerIrql(irql);
-
-    return status;
-}

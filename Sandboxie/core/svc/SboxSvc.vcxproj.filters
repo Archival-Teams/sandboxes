@@ -81,12 +81,6 @@
     <ClCompile Include="UserServer.cpp">
       <Filter>UserProxy</Filter>
     </ClCompile>
-    <ClCompile Include="MountManager.cpp">
-      <Filter>MountManager</Filter>
-    </ClCompile>
-    <ClCompile Include="MountManagerHelpers.cpp">
-      <Filter>MountManager</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\common\rc4.c">
       <Filter>common</Filter>
     </ClCompile>
@@ -168,12 +162,6 @@
     <ClInclude Include="UserWire.h">
       <Filter>UserProxy</Filter>
     </ClInclude>
-    <ClInclude Include="MountManagerWire.h">
-      <Filter>MountManager</Filter>
-    </ClInclude>
-    <ClInclude Include="MountManager.h">
-      <Filter>MountManager</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="resource.rc" />
@@ -196,9 +184,6 @@
     </Filter>
     <Filter Include="UserProxy">
       <UniqueIdentifier>{692bb770-d67d-4095-9339-f6117d62a9a3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="MountManager">
-      <UniqueIdentifier>{4c490d1f-52cb-4e6b-be53-6b120e0d271a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

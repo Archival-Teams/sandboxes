@@ -35,7 +35,6 @@
 #include "core/dll/sbiedll.h"
 #include "core/drv/api_defs.h"
 #include "sbieiniserver.h"
-#include "MountManager.h"
 #include "GuiWire.h"
 #include "GuiServer.h"
 
@@ -693,12 +692,6 @@ void DriverAssist::HiveMounted(void *_msg)
     }
 
     //
-    // lock box root if present
-    //
-
-    MountManager::GetInstance()->LockBoxRoot(reg_root_path, msg->session_id);
-
-    //
     // check if the box is located on a volume without 8.3 naming
     // as this may cause issues with old installers
     //
@@ -830,15 +823,6 @@ void DriverAssist::UnmountHive(void *_msg)
                 break;
             if (rc == 0)
                 NtClose(root_key);
-        }
-
-        if (rc == 0) {
-
-            //
-            // unmount box container if present
-            //
-
-            MountManager::GetInstance()->ReleaseBoxRoot(root_path, false, msg->session_id);
         }
 
         if (rc != 0)

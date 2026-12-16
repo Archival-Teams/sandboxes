@@ -109,10 +109,6 @@ SBIEDLL_EXPORT  BOOLEAN SbieDll_KillOne(ULONG ProcessId);
 SBIEDLL_EXPORT  BOOLEAN SbieDll_KillAll(
     ULONG SessionId, const WCHAR *BoxName);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_Mount(const WCHAR *BoxName, const WCHAR * BoxKey, BOOLEAN Protect);
-
-SBIEDLL_EXPORT  BOOLEAN SbieDll_Unmount(const WCHAR *BoxName);
-
 SBIEDLL_EXPORT  ULONG SbieDll_GetTokenElevationType(void);
 
 SBIEDLL_EXPORT  WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins);

@@ -153,17 +153,6 @@ void DriverAssist::InjectLow(void *_msg)
     }
 
     //
-    // mount box container if needed
-    //
-
-    //if (IsFirst) {
-        if (!MountManager::GetInstance()->AcquireBoxRoot(boxname, reg_root_path, file_root_path, msg->session_id)) {
-            errlvl = 0xAA;
-            goto finish;
-        }
-    //}
-
-    //
     // notify driver that we successfully injected the lowlevel code
     //
 

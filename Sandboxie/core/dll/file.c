@@ -28,7 +28,6 @@
 #include <dbt.h>
 #include "core/svc/FileWire.h"
 #include "core/svc/InteractiveWire.h"
-#include "core/svc/UserWire.h"
 #include "debug.h"
 #include "trace.h"
 
@@ -243,19 +242,6 @@ static NTSTATUS File_NtCreateCopyFile(
     ULONG CreateDisposition,
     ULONG CreateOptions,
     PVOID EaBuffer,
-    ULONG EaLength);
-
-static NTSTATUS File_NtCreateFileProxy(
-    HANDLE *FileHandle,
-    ACCESS_MASK DesiredAccess,
-    OBJECT_ATTRIBUTES *ObjectAttributes,
-    IO_STATUS_BLOCK *IoStatusBlock,
-    LARGE_INTEGER *AllocationSize,
-    ULONG FileAttributes,
-    ULONG ShareAccess,
-    ULONG CreateDisposition,
-    ULONG CreateOptions,
-    void *EaBuffer,
     ULONG EaLength);
 
 static NTSTATUS File_CheckCreateParameters(
@@ -4652,52 +4638,6 @@ _FX NTSTATUS File_NtCreateTrueFile(
         ShareAccess, CreateDisposition, CreateOptions,
         EaBuffer, EaLength);
 
-    if (!Dll_CompartmentMode)
-    if (status == STATUS_ACCESS_DENIED
-      && SbieApi_QueryConfBool(NULL, L"EnableEFS", FALSE)) {
-
-        WCHAR* TruePath = ObjectAttributes->ObjectName->Buffer;
-
-        //
-        // check if we are handling a EFS file or folder
-        //
-
-        ULONG FileType;
-        status = File_GetFileType(ObjectAttributes, FALSE, &FileType, NULL);
-
-        if (status == STATUS_OBJECT_NAME_NOT_FOUND && CreateDisposition != 0) {
-
-            //
-            // check status of parent directory
-            //
-
-            WCHAR* ptr1 = wcsrchr(TruePath, L'\\');
-            *ptr1 = L'\0';
-            RtlInitUnicodeString(ObjectAttributes->ObjectName, TruePath);
-
-            status = File_GetFileType(ObjectAttributes, FALSE, &FileType, NULL);
-
-            *ptr1 = L'\\';
-            RtlInitUnicodeString(ObjectAttributes->ObjectName, TruePath);
-        }
-
-        if (NT_SUCCESS(status) && (FileType & TYPE_EFS) != 0) {
-
-            //
-            // invoke NtCreateFile Proxy
-            //
-
-            status = File_NtCreateFileProxy(
-                FileHandle, DesiredAccess, ObjectAttributes,
-                IoStatusBlock, AllocationSize, FileAttributes,
-                ShareAccess, CreateDisposition, CreateOptions,
-                EaBuffer, EaLength);
-
-            if(!NT_SUCCESS(status))
-                SbieApi_Log(2225, TruePath);
-        }
-    }
-
     return status;
 }
 
@@ -4726,86 +4666,6 @@ static NTSTATUS File_NtCreateCopyFile(
         ShareAccess, CreateDisposition, CreateOptions,
         EaBuffer, EaLength);
 
-    return status;
-}
-
-
-//---------------------------------------------------------------------------
-// File_NtCreateFileProxy
-//---------------------------------------------------------------------------
-
-
-NTSTATUS File_NtCreateFileProxy(
-    HANDLE *FileHandle,
-    ACCESS_MASK DesiredAccess,
-    OBJECT_ATTRIBUTES *ObjectAttributes,
-    IO_STATUS_BLOCK *IoStatusBlock,
-    LARGE_INTEGER *AllocationSize,
-    ULONG FileAttributes,
-    ULONG ShareAccess,
-    ULONG CreateDisposition,
-    ULONG CreateOptions,
-    void *EaBuffer,
-    ULONG EaLength)
-{
-    NTSTATUS status;
-    static WCHAR* _QueueName = NULL;
-
-    if (!_QueueName) {
-        _QueueName = Dll_Alloc(32 * sizeof(WCHAR));
-        Sbie_snwprintf(_QueueName, 32, L"*USERPROXY_%08X", Dll_SessionId);
-    }
-
-    if (ObjectAttributes->RootDirectory != NULL || ObjectAttributes->ObjectName == NULL) {
-
-        SbieApi_Log(2205, L"NtCreateFile (EFS)");
-        return STATUS_ACCESS_DENIED;
-    }
-
-    ULONG path_len = ObjectAttributes->ObjectName->Length + sizeof(WCHAR);
-    ULONG req_len = sizeof(USER_OPEN_FILE_REQ) + path_len + EaLength;
-    ULONG path_pos = sizeof(USER_OPEN_FILE_REQ);
-    ULONG ea_pos = path_pos + path_len;
-
-    USER_OPEN_FILE_REQ *req = (USER_OPEN_FILE_REQ *)Dll_AllocTemp(req_len);
-
-    WCHAR* path_buff = ((UCHAR*)req) + path_pos;
-    memcpy(path_buff, ObjectAttributes->ObjectName->Buffer, path_len);
-
-    if (EaBuffer && EaLength > 0) {
-        void* ea_buff = ((UCHAR*)req) + ea_pos;
-        memcpy(ea_buff, EaBuffer, EaLength);
-    }
-
-    req->msgid = USER_OPEN_FILE;
-
-    req->DesiredAccess = DesiredAccess;
-    req->FileNameOffset = path_pos;
-    //req->FileNameSize = path_len;
-    req->AllocationSize = AllocationSize ? AllocationSize->QuadPart : 0;
-    req->FileAttributes = FileAttributes;
-    req->ShareAccess = ShareAccess;
-    req->CreateDisposition = CreateDisposition;
-    req->CreateOptions = CreateOptions;
-    req->EaBufferOffset = EaBuffer ? ea_pos : 0;
-    req->EaLength = EaLength;
-
-    USER_OPEN_FILE_RPL *rpl = SbieDll_CallProxySvr(_QueueName, req, req_len, sizeof(*rpl), 100);
-    if (!rpl) {
-        status = STATUS_INTERNAL_ERROR;
-        goto finish;
-    }
-
-    if (NT_SUCCESS(rpl->status)) {
-        status = rpl->error;
-        *FileHandle = (HANDLE)rpl->FileHandle;
-        IoStatusBlock->Status = rpl->Status;
-        IoStatusBlock->Information = (ULONG_PTR)rpl->Information;
-    }
-
-    Dll_Free(rpl);
-finish:
-    Dll_Free(req);
     return status;
 }
 
