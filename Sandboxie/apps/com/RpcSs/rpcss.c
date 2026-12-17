@@ -297,7 +297,7 @@ _FX BOOL Start_WinSock(void)
 
     wVersionRequested = MAKEWORD(2, 0);
     if (WSAStartup(wVersionRequested, &wsaData) != 0) {
-        ErrorMessageBox(L"Could not initialize WinSock");
+        ErrorLog(L"Could not initialize WinSock");
         return FALSE;
     }
 
@@ -311,7 +311,7 @@ _FX BOOL Start_WinSock(void)
     HOOK_WIN32(RegQueryValueExW);
 
     if (! hook_success) {
-        ErrorMessageBox(L"Could not intercept WinSock services");
+        ErrorLog(L"Could not intercept WinSock services");
         return FALSE;
     }
 
@@ -469,13 +469,6 @@ _FX int __stdcall WinMain(
             ResumeThread(hThread);
             CloseHandle(hThread);
         }
-    }
-
-    if (1) {
-        MSG_HEADER req;
-        req.length = sizeof(req);
-        req.msgid = MSGID_SBIE_INI_RUN_SBIE_CTRL;
-        SbieDll_CallServer(&req);
     }
 
     return DoLingerLeader();

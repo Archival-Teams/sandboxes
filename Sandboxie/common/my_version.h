@@ -61,10 +61,6 @@
 #define SBIESVC                 L"AsbxSvc"
 #define SBIESVC_EXE             L"AsbxSvc.exe"
 
-#define SANDBOXIE_CONTROL       L"SandboxieControl"
-#define SBIECTRL_EXE            L"SbieCtrl.exe"
-#define SBIECTRL_               L"SbieCtrl_"
-
 #define START_EXE               L"AsbxStart.exe"
 
 #define SBIEDLL                 L"AsbxDll"
@@ -74,15 +70,6 @@
 
 #define SBIEINI                 L"AsbxIni"
 #define SBIEINI_EXE             L"AsbxIni.exe"
-
-#define SANDBOX_VERB            L"sandbox"
-
-#define MY_AUTOPLAY_CLSID_STR   "7E950284-E123-49F4-B32B-A806C090D747"
-#define MY_AUTOPLAY_CLSID       0x7E950284, 0xE123, 0x49F4, \
-                                { 0xB3, 0x2B, 0xA8,0x06, 0xC0, 0x90, 0xD7, 0x47 }
-
-#define TITLE_SUFFIX_W          L" [#]"
-#define TITLE_SUFFIX_A           " [#]"
 
 #define FILTER_ALTITUDE         L"86900"
 

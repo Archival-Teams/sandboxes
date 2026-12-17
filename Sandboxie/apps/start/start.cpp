@@ -34,7 +34,6 @@
 #include <new>
 #include <set>
 #include <string>
-#include "common/SecDeskHelper.h"
 
 
 //---------------------------------------------------------------------------
@@ -82,15 +81,9 @@ const WCHAR* GetBoxDisplayName(const WCHAR* boxName, WCHAR* buffer,
     return buffer;
 }
 
-extern WCHAR *DoRunDialog(HINSTANCE hInstance);
-extern WCHAR *DoBoxDialog(void);
-extern bool DoAboutDialog();
 extern BOOL ResolveDirectory(WCHAR *PathW);
-extern WCHAR *DoStartMenu(void);
-extern BOOL WriteStartMenuResult(const WCHAR *MapName, const WCHAR *Command);
 extern void DeleteSandbox(
     const WCHAR *BoxName, BOOL bLogoff, BOOL bSilent, int phase);
-int SecureDialogFunc(HWND hWnd, void* param);
 
 
 extern "C" {
@@ -113,28 +106,18 @@ WCHAR BoxName[BOXNAME_COUNT];
 PWSTR ChildCmdLine = NULL;
 PWSTR ChildWrkDir = NULL;
 BOOL run_mail_agent = FALSE;
-BOOL display_run_dialog = FALSE;
-int display_start_menu = 0;
 BOOL execute_auto_run = FALSE;
-BOOL execute_open_with = FALSE;
 BOOL run_elevated_2 = FALSE;
 BOOL fake_admin = FALSE;
 BOOL disable_force_on_this_program = FALSE;
 BOOL force_children_on_this_program = FALSE;
-BOOL auto_select_default_box = FALSE;
-WCHAR *StartMenuSectionName = NULL;
 BOOL run_silent = FALSE;
 BOOL keep_alive = FALSE;
 BOOL hide_window = FALSE;
 BOOL wait_for_process = FALSE;
-BOOLEAN layout_rtl = FALSE;
 WORD GetStartupInfo_wShowWindow = SW_SHOWNORMAL;
 
-WCHAR *Sandboxie_Start_Title = NULL;
-
 ULONG Token_Elevation_Type = 0;
-
-extern BOOL boxdlg_run_outside_sandbox;
 
 
 
@@ -190,10 +173,27 @@ void Show_Error(WCHAR *Descr)
     } else
         wcscpy(msg, Descr);
 
+    //
+    // there is no user interface, so errors go to standard error
+    //
+
     if ((! run_silent) && (! hide_window)) {
-        MessageBox(NULL, msg, Sandboxie_Start_Title,
-                   MB_ICONEXCLAMATION | MB_OK | MB_SETFOREGROUND | MB_TOPMOST |
-                   (layout_rtl ? MB_RTLREADING | MB_RIGHT : 0));
+
+        HANDLE hStdErr = GetStdHandle(STD_ERROR_HANDLE);
+        if (hStdErr && hStdErr != INVALID_HANDLE_VALUE) {
+
+            DWORD written;
+            wcscat(msg, L"\r\n");
+            if (GetFileType(hStdErr) == FILE_TYPE_CHAR)
+                WriteConsoleW(hStdErr, msg, wcslen(msg), &written, NULL);
+            else {
+                char utf8[sizeof(msg) * 2];
+                int len = WideCharToMultiByte(CP_UTF8, 0, msg, -1,
+                                              utf8, sizeof(utf8), NULL, NULL);
+                if (len > 1)
+                    WriteFile(hStdErr, utf8, len - 1, &written, NULL);
+            }
+        }
     }
 }
 
@@ -281,26 +281,10 @@ BOOL Validate_Box_Name(void)
 
     if (! disable_force_on_this_program) {
 
-        if (_wcsicmp(BoxName, L"__ask__") == 0 ||
-            _wcsicmp(BoxName, L"current") == 0) {
-
-            if (auto_select_default_box) {
-                if(!NT_SUCCESS(SbieApi_QueryConfAsIs(L"GlobalSettings", L"DefaultBox", 0, BoxName, sizeof(BoxName))) || *BoxName == L'\0')
-                    wcscpy(BoxName, L"DefaultBox");
-                if (SbieApi_IsBoxEnabled(BoxName) != STATUS_SUCCESS)
-                    auto_select_default_box = FALSE;
-            }
-            if (! auto_select_default_box)
-                wcscpy(BoxName, DoBoxDialog());
-
-            if (! BoxName[0]) {
-                if (disable_force_on_this_program) {
-                    // might be set by DoBoxDialog
-                    return FALSE;
-                }
-                return die(EXIT_FAILURE);
-            }
-        }
+        //
+        // there is no box picker; "__ask__" and "current" are not
+        // valid box names and fail the check below
+        //
 
         if (SbieApi_IsBoxEnabled(BoxName) != STATUS_SUCCESS) {
 
@@ -424,10 +408,6 @@ BOOL Parse_Command_Line(void)
 {
     static const WCHAR *default_browser   = L"default_browser";
     static const WCHAR *mail_agent        = L"mail_agent";
-    static const WCHAR *run_dialog        = L"run_dialog";
-    static const WCHAR *start_menu        = L"start_menu";
-    static const WCHAR *about_dialog      = L"about_dialog";
-    static const WCHAR *open_with         = L"open_with";
     static const WCHAR *auto_run          = L"auto_run";
     static const WCHAR *mount_hive        = L"mount_hive";
     static const WCHAR *delete_sandbox    = L"delete_sandbox";
@@ -443,40 +423,6 @@ BOOL Parse_Command_Line(void)
 
     PWSTR cmd = GetCommandLine();
     cmd = Eat_String(cmd);
-
-    //
-    //
-    //
-
-    if (_wcsicmp(cmd, L"run_sbie_ctrl") == 0 || _wcsnicmp(cmd, L"open_agent", 10) == 0) {
-
-        union {
-            MSG_HEADER req;
-            UCHAR buffer[128];
-        };
-        MSG_HEADER *rpl = NULL;
-        if (CallSbieSvcGetUser()) {
-            req.length = sizeof(req);
-            req.msgid  = MSGID_SBIE_INI_RUN_SBIE_CTRL;
-
-            if (_wcsnicmp(cmd, L"open_agent:", 11) == 0) {
-                cmd += 11;
-                tmp = Eat_String(cmd);
-                if (*cmd == L'\"') {
-                    cmd++;
-                    tmp--;
-                }
-                ULONG len = ULONG(tmp - cmd) * sizeof(WCHAR);
-                memcpy((WCHAR*)&buffer[req.length], cmd, len);
-                req.length += len;
-                *((WCHAR*)&buffer[req.length]) = 0;
-                req.length += sizeof(WCHAR);
-            }
-
-            rpl = SbieDll_CallServer(&req);
-        }
-        ExitProcess((rpl && rpl->status == 0) ? EXIT_SUCCESS : EXIT_FAILURE);
-    }
 
     //
     // parse command line switches before the program name to invoke
@@ -781,82 +727,6 @@ BOOL Parse_Command_Line(void)
 
         return TRUE;
 
-    // if rest is exactly "run_dialog", then we indicate to later
-    // invoke the Run Sandboxed dialog
-
-    } else if (wcsncmp(cmd, run_dialog, wcslen(run_dialog)) == 0) {
-
-        ChildCmdLine = cmd;
-        display_run_dialog = TRUE;
-
-        return TRUE;
-
-    // if rest is exactly "start_menu", then we indicate to later
-    // invoke the Start Menu
-
-    } else if (wcsncmp(cmd, start_menu, wcslen(start_menu)) == 0) {
-
-        WCHAR *colon = cmd + wcslen(start_menu);
-        display_start_menu = *colon == L':' ? 2 : 1; // 1 run from start menu, 2 create shortcut
-
-        if (! SbieApi_QueryProcessInfo(
-                        (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
-            // this is the instance of Start.exe outside the sandbox
-            // so just resend the start_menu command line to the
-            // instance that will restart in the sandbox
-            ChildCmdLine = cmd;
-
-        } else {
-
-            // this is the instance of Start.exe in the sandbox so we
-            // need to parse the start_menu command line
-            if (*colon == L':') {
-                ULONG name_len = wcslen(colon + 1);
-                StartMenuSectionName =
-                    MyHeapAlloc((name_len + 4) * sizeof(WCHAR));
-                if (StartMenuSectionName) {
-                    wmemcpy(StartMenuSectionName, colon + 1, name_len);
-                    StartMenuSectionName[name_len] = L'\0';
-                }
-                colon = wcschr(StartMenuSectionName, L':');
-                if (colon) {
-                    *colon = L'\0';
-                    ChildCmdLine = colon + 1;
-                }
-            }
-        }
-
-        return TRUE;
-
-    // show open with dialog
-
-    } else if (wcsncmp(cmd, open_with, wcslen(open_with)) == 0) {
-
-        /*if (! SbieApi_QueryProcessInfo(
-                        (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
-            // this is the instance of Start.exe outside the sandbox
-            // so just resend the start_menu command line to the
-            // instance that will restart in the sandbox
-            ChildCmdLine = cmd;
-
-        }*/
-
-        execute_open_with = TRUE;
-
-        DWORD len = wcslen(open_with) + 1;
-        ChildCmdLine = MyHeapAlloc((wcslen(cmd) - len) * sizeof(WCHAR));
-        wcscpy(ChildCmdLine, cmd + len);
-
-        return TRUE;
-
-    // show about dialog
-
-    } else if (wcsncmp(cmd, about_dialog, wcslen(about_dialog)) == 0) {
-
-        DoAboutDialog();
-
-        return FALSE;
-
     // run auto start entries
 
     } else if (wcsncmp(cmd, auto_run, wcslen(auto_run)) == 0) {
@@ -864,7 +734,7 @@ BOOL Parse_Command_Line(void)
         if (! SbieApi_QueryProcessInfo(
                         (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
             // this is the instance of Start.exe outside the sandbox
-            // so just resend the start_menu command line to the
+            // so just resend the auto_run command line to the
             // instance that will restart in the sandbox
             ChildCmdLine = cmd;
 
@@ -951,39 +821,6 @@ BOOL Parse_Command_Line(void)
     }
 
     //
-    // handle uac_prompt
-    //
-
-    else if (wcsncmp(cmd, L"uac_prompt", 10) == 0) {
-
-        cmd = Eat_String(cmd);
-
-        wchar_t szPath[MAX_PATH];
-        GetModuleFileNameW(NULL, szPath, ARRAYSIZE(szPath));
-        *wcsrchr(szPath, L'\\') = L'\0';
-        wcscat_s(szPath, MAX_PATH, L"\\AsbxWallpaper.png");
-
-        /*while (! IsDebuggerPresent())
-            Sleep(500);
-        __debugbreak();*/
-
-        //
-        // Open Sandboxie's own UAC Dialog
-        // Note: When User Account Control (UAC) is configured to not use the secure desktop, sandboxie does the same.
-        //
-
-        int ret;
-//#ifndef WITH_DEBUG
-        if (SbieApi_QueryConfBool(NULL, L"PromptOnSecureDesktop", TRUE) && GetPromptOnSecureDesktop())
-            ret = ShowSecureDialog(SecureDialogFunc, cmd, szPath);
-        else
-//#endif
-            ret = SecureDialogFunc(NULL, cmd);
-
-        ExitProcess(ret);
-    }
-
-    //
     // otherwise pass the rest of the command line as-is to the child
     //
 
@@ -1010,649 +847,6 @@ BOOL Parse_Command_Line(void)
     wcscpy(ChildCmdLine, cmd);
 
     return TRUE;
-}
-
-
-//---------------------------------------------------------------------------
-// UacGetParams
-//---------------------------------------------------------------------------
-
-const ULONG tzuk = 'xobs';
-
-typedef struct _SECURE_UAC_PACKET {
-
-    //
-    // keep in sync with SbieSvc.exe / ServiceServer2
-    //
-
-    ULONG   tzuk;
-    ULONG   len;
-    ULONG   app_len;
-    ULONG   app_ofs;
-    ULONG   cmd_len;
-    ULONG   cmd_ofs;
-    ULONG   dir_len;
-    ULONG   dir_ofs;
-    ULONG   inv_len;
-    ULONG64 hEvent;
-    ULONG64 hResult;
-    ULONG64 ret_code;
-    WCHAR   text[1];
-
-} SECURE_UAC_PACKET;
-
-void UacGetParams(
-    HANDLE idProcess, ULONG_PTR pkt_addr, ULONG pkt_len, WCHAR **app, WCHAR **cmd, WCHAR **dir)
-{
-    BOOL ok = TRUE;
-    HANDLE hProcess = NULL;
-    SECURE_UAC_PACKET *pkt = NULL;
-    SIZE_T copy_len;
-
-    //
-    // open client process
-    //
-
-    if (ok) {
-        hProcess = OpenProcess(PROCESS_VM_READ | PROCESS_VM_WRITE |
-                                PROCESS_VM_OPERATION | PROCESS_DUP_HANDLE,
-                                FALSE, (ULONG)(ULONG_PTR)idProcess);
-        if (! hProcess)
-            ok = FALSE;
-    }
-
-    //
-    // get and validate request packet
-    //
-
-    if (ok) {
-        pkt = (SECURE_UAC_PACKET *)HeapAlloc(GetProcessHeap(), 0, pkt_len);
-        if (! pkt) {
-            ok = FALSE;
-            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
-        }
-    }
-
-    if (ok) {
-        ok = ReadProcessMemory(hProcess, (void *)(ULONG_PTR)pkt_addr, pkt,
-                               pkt_len, &copy_len);
-        if (ok && (copy_len  != pkt_len ||
-                   pkt->tzuk != tzuk ||
-                   pkt->len  != pkt_len ||
-                   pkt_len   != ~pkt->inv_len)) {
-
-            ok = FALSE;
-            SetLastError(ERROR_INVALID_DATA);
-        }
-    }
-
-    //
-    // execute request and copy results back to caller
-    //
-
-    if (ok) {
-
-        if (app && pkt->app_len < 1024) {
-            *app = (WCHAR*)HeapAlloc(GetProcessHeap(), 0, (pkt->app_len + 1) * sizeof(WCHAR));
-            if (*app) {
-                wmemcpy(*app, (WCHAR*)((UCHAR*)pkt + pkt->app_ofs), pkt->app_len);
-                (*app)[pkt->app_len] = L'\0';
-            }
-        }
-
-        if (cmd && pkt->cmd_len < 1024) {
-            *cmd = (WCHAR*)HeapAlloc(GetProcessHeap(), 0, (pkt->cmd_len + 1) * sizeof(WCHAR));
-            if (*cmd) {
-                wmemcpy(*cmd, (WCHAR*)((UCHAR*)pkt + pkt->cmd_ofs), pkt->cmd_len);
-                (*cmd)[pkt->cmd_len] = L'\0';
-            }
-        }
-        
-        if (dir && pkt->dir_len < 1024) {
-            *dir = (WCHAR*)HeapAlloc(GetProcessHeap(), 0, (pkt->dir_len + 1) * sizeof(WCHAR));
-            if (*dir) {
-                wmemcpy(*dir, (WCHAR*)((UCHAR*)pkt + pkt->dir_ofs), pkt->dir_len);
-                (*dir)[pkt->dir_len] = L'\0';
-            }
-        }
-    }
-
-    if (hProcess)
-        CloseHandle(hProcess);
-
-    if (pkt)
-        HeapFree(GetProcessHeap(), 0, pkt);
-}
-
-
-//---------------------------------------------------------------------------
-// TruncatePathMiddle
-//---------------------------------------------------------------------------
-
-
-void TruncatePathMiddle(const wchar_t* fullPath, wchar_t* outPath, size_t maxLen)
-{
-    if (!fullPath || !outPath || maxLen < 5) {
-        if (outPath && maxLen > 0)
-            outPath[0] = L'\0';
-        return;
-    }
-
-    size_t fullLen = wcslen(fullPath);
-    if (fullLen < maxLen) {
-        wcsncpy(outPath, fullPath, maxLen);
-        outPath[maxLen - 1] = L'\0';
-        return;
-    }
-
-    // Find filename
-    const wchar_t* filename = wcsrchr(fullPath, L'\\');
-    filename = filename ? filename + 1 : fullPath;
-    size_t fileLen = wcslen(filename);
-
-    if (fileLen + 4 >= maxLen) {
-        // Can't even fit filename
-        wcsncpy(outPath, L"...", maxLen);
-        wcsncat(outPath, filename + (fileLen - (maxLen - 4)), maxLen - 4);
-        outPath[maxLen - 1] = L'\0';
-        return;
-    }
-
-    // Allocate space for "..." and filename
-    size_t remaining = maxLen - fileLen - 4;
-
-    // Find folder split points
-    const wchar_t* pathEnd = filename - 1;
-    size_t prefixLen = 0;
-    const wchar_t* prefixEnd = fullPath;
-
-    while (*prefixEnd && prefixEnd < pathEnd) {
-        if (*prefixEnd == L'\\')
-            ++prefixLen;
-        ++prefixEnd;
-    }
-
-    size_t suffixLen = 0;
-    const wchar_t* suffixStart = pathEnd;
-    while (suffixStart > fullPath && suffixLen < prefixLen) {
-        if (*suffixStart == L'\\')
-            ++suffixLen;
-        --suffixStart;
-    }
-
-    // Now walk forward from start
-    const wchar_t* prefixWalk = fullPath;
-    size_t used = 0;
-    wchar_t prefix[260] = L"";
-    while (prefixWalk < pathEnd && used < remaining / 2) {
-        const wchar_t* next = wcschr(prefixWalk, L'\\');
-        if (!next || next >= pathEnd)
-            break;
-
-        size_t len = next - prefixWalk + 1;
-        if (used + len >= remaining / 2)
-            break;
-
-        wcsncat(prefix, prefixWalk, len);
-        used += len;
-        prefixWalk = next + 1;
-    }
-
-    // Now walk backward from suffixStart
-    const wchar_t* suffixWalk = pathEnd;
-    wchar_t suffix[260] = L"";
-    used = 0;
-
-    while (suffixWalk > fullPath && used < remaining / 2) {
-        const wchar_t* prev = suffixWalk;
-        while (prev > fullPath && *(prev - 1) != L'\\')
-            --prev;
-
-        size_t len = suffixWalk - prev + 1;
-        if (used + len >= remaining / 2)
-            break;
-
-        wchar_t tmp[260] = L"";
-        wcsncat(tmp, prev, len);
-        wcscat(tmp, suffix);
-        wcscpy(suffix, tmp);
-
-        used += len;
-        if (prev == fullPath)
-            break;
-        suffixWalk = prev - 1;
-    }
-
-    // Build final string: prefix + "..." + suffix + filename
-    wcsncpy(outPath, prefix, maxLen);
-    wcscat(outPath, L"...");
-    if (suffix[0] != L'\0') {
-        wcsncat(outPath, suffix, maxLen - wcslen(outPath) - 1);
-    } else if (outPath[wcslen(outPath) - 1] != L'\\') {
-        // No suffix preserved, but we want "\filename"
-        wcsncat(outPath, L"\\", maxLen - wcslen(outPath) - 1);
-    }
-    wcsncat(outPath, filename, maxLen - wcslen(outPath) - 1);
-    outPath[maxLen - 1] = L'\0';
-}
-
-
-//---------------------------------------------------------------------------
-// DrawTextWithFont
-//---------------------------------------------------------------------------
-
-
-int DrawTextWithFont(
-    HDC hdc, int y, const WCHAR* txt, int width, HFONT hFont, COLORREF color, DWORD flags = DT_WORDBREAK)
-{
-    HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
-    SetTextColor(hdc, color);
-
-    RECT rc = { 10, y, 10 + width, y + 4096 };
-    // Get height
-    DrawTextW(hdc, txt, -1, &rc, flags | DT_CALCRECT);
-    // Actually draw
-    DrawTextW(hdc, txt, -1, &rc, flags);
-    SelectObject(hdc, hOldFont);
-    return rc.bottom;
-}
-
-
-//---------------------------------------------------------------------------
-// MeasureTextHeight
-//---------------------------------------------------------------------------
-
-
-int MeasureTextHeight(HDC hdc, const WCHAR* txt, int width, HFONT hFont, DWORD flags)
-{
-    HFONT hOldFont = (HFONT)SelectObject(hdc, hFont);
-    RECT rc = { 10, 0, 10 + width, 4096 };
-    DrawTextW(hdc, txt, -1, &rc, flags | DT_CALCRECT);
-    SelectObject(hdc, hOldFont);
-    return rc.bottom;
-}
-
-
-//---------------------------------------------------------------------------
-// UacPromptWndProc
-//---------------------------------------------------------------------------
-
-#define IDS_CANCEL 801
-#define IDS_YES    805
-#define IDS_NO     806
-
-struct SDialogParams
-{
-    HANDLE          idProcess;
-    ULARGE_INTEGER  pkt_addr;
-    ULONG           pkt_len;
-    int             ButtonY;
-    HWND            hYes;
-    HWND            hNo;
-    HWND            hCancel;
-    WCHAR           BoxName[BOXNAME_COUNT];
-    WCHAR           ExeName[99];
-    WCHAR           AppName[99];
-    int             DialogResult;
-	HFONT           hFontButtonText;
-};
-
-LRESULT UacPromptWndProc(
-    HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-    SDialogParams* pParams = (SDialogParams*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
-
-    switch (msg)
-    {
-    case WM_CREATE: {
-
-        /*while (! IsDebuggerPresent())
-            Sleep(500);
-        __debugbreak();*/
-
-        LPCREATESTRUCT pcs = (LPCREATESTRUCT)lParam;
-        pParams = (SDialogParams*)pcs->lpCreateParams;
-        SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)pParams);
-
-        SbieApi_QueryProcess(pParams->idProcess, pParams->BoxName, pParams->ExeName, NULL, NULL);
-
-        if (pParams->pkt_len) {
-
-            WCHAR* AppName;
-            UacGetParams(pParams->idProcess, (ULONG_PTR)pParams->pkt_addr.QuadPart, pParams->pkt_len, &AppName, NULL, NULL);
-            if (AppName) {
-
-                if (memcmp(AppName, L"*MSI*", 5 * sizeof(WCHAR)) == 0)
-                    wcscpy(pParams->AppName, L"Windows Installer");
-                else
-                    TruncatePathMiddle(AppName, pParams->AppName, 70);
-
-                HeapFree(GetProcessHeap(), 0, AppName);
-            }
-        }
-
-        //
-        // Create Yes/No/Cancel buttons
-        //
-
-		HDC hdc = GetDC(hwnd);
-		const int dpiX = GetDeviceCaps(hdc, LOGPIXELSX);
-		const int dpiY = GetDeviceCaps(hdc, LOGPIXELSY);
-		ReleaseDC(hwnd, hdc);
-
-		const int buttonWidth = MulDiv(100, dpiX, 96);
-		const int buttonHeight = MulDiv(30, dpiY, 96);
-		const int buttonGapWidth = MulDiv(110, dpiX, 96);
-        pParams->ButtonY = MulDiv(300, dpiY, 96);
-
-		// Create a font for the button text.
-		// This font has to be preserved until the window is destroyed.
-		int heightButtonText = MulDiv(12, dpiY, 72);
-		pParams->hFontButtonText = CreateFont(-heightButtonText, 0, 0, 0,
-			FW_NORMAL, FALSE, FALSE, FALSE, ANSI_CHARSET,
-			OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-			DEFAULT_QUALITY, DEFAULT_PITCH,
-			L"Arial");
-
-        //WCHAR bufYes[32], bufNo[32], bufCancel[32];
-        //LoadStringW(GetModuleHandleW(L"user32.dll"), IDS_YES,    bufYes,    32);
-        //LoadStringW(GetModuleHandleW(L"user32.dll"), IDS_NO,     bufNo,     32);
-        //LoadStringW(GetModuleHandleW(L"user32.dll"), IDS_CANCEL, bufCancel, 32);
-
-		int buttonX = MulDiv(140, dpiX, 96);
-        WCHAR* pMsg = SbieDll_FormatMessage0(MSG_3115);
-        pParams->hYes = CreateWindowW(L"BUTTON", pMsg,
-            WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON,
-            buttonX, pParams->ButtonY, buttonWidth, buttonHeight, hwnd, (HMENU)IDYES,
-            GetModuleHandle(NULL), NULL);
-        LocalFree(pMsg);
-		SendMessageW(pParams->hYes, WM_SETFONT, (WPARAM)pParams->hFontButtonText, TRUE);
-		buttonX += buttonGapWidth;
-
-        pMsg = SbieDll_FormatMessage0(MSG_3116);
-        pParams->hNo = CreateWindowW(L"BUTTON", pMsg,
-            WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_DEFPUSHBUTTON,
-            buttonX, pParams->ButtonY, buttonWidth, buttonHeight, hwnd, (HMENU)IDNO,
-            GetModuleHandle(NULL), NULL);
-        LocalFree(pMsg);
-		SendMessageW(pParams->hNo, WM_SETFONT, (WPARAM)pParams->hFontButtonText, TRUE);
-		buttonX += buttonGapWidth;
-
-        pMsg = SbieDll_FormatMessage0(MSG_3117);
-        pParams->hCancel = CreateWindowW(L"BUTTON", pMsg,
-            WS_VISIBLE | WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON,
-            buttonX, pParams->ButtonY, buttonWidth, buttonHeight, hwnd, (HMENU)IDCANCEL,
-            GetModuleHandle(NULL), NULL);
-        LocalFree(pMsg);
-		SendMessageW(pParams->hCancel, WM_SETFONT, (WPARAM)pParams->hFontButtonText, TRUE);
-
-        SetFocus(pParams->hNo);
-
-        return 0;
-    }
-
-    case WM_SETCURSOR:
-        SetCursor(LoadCursor(NULL, IDC_ARROW));
-        return 0;
-
-    case WM_CLOSE:
-        DestroyWindow(hwnd);
-        return 0;
-
-    case WM_COMMAND:
-        switch (LOWORD(wParam)) {
-        case IDYES:
-        case IDNO:
-        case IDCANCEL:
-            if (pParams) pParams->DialogResult = LOWORD(wParam);
-            DestroyWindow(hwnd);
-            break;
-        }
-        return 0;
-
-    case WM_DESTROY:
-		DeleteObject(pParams->hFontButtonText);
-        PostQuitMessage(0);
-        return 0;
-
-    case WM_PAINT: {
-
-        PAINTSTRUCT ps;
-        HDC hdc = BeginPaint(hwnd, &ps);
-
-		const int dpiX = GetDeviceCaps(hdc, LOGPIXELSX);
-		const int dpiY = GetDeviceCaps(hdc, LOGPIXELSY);
-
-        RECT clientRect;
-        GetClientRect(hwnd, &clientRect);
-        int width = clientRect.right - MulDiv(20, dpiX, 96);
-
-        // Prepare fonts
-        int heightTitle = MulDiv(12, dpiY, 72);
-        HFONT hFontTitle = CreateFont(-heightTitle, 0, 0, 0,
-            FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
-            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            DEFAULT_QUALITY, DEFAULT_PITCH,
-            L"Arial");
-
-        int heightNormal = MulDiv(9, dpiY, 72);
-        HFONT hFontNormal = CreateFont(-heightNormal, 0, 0, 0,
-            FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
-            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            DEFAULT_QUALITY, DEFAULT_PITCH,
-            L"Arial");
-
-        SetBkColor(hdc, 0x00404040);
-
-        int y = MulDiv(10, dpiY, 96);
-        WCHAR* pMsg = SbieDll_FormatMessage2(3244, pParams->ExeName, pParams->BoxName);
-        y = DrawTextWithFont(hdc, y, pMsg, width, hFontTitle, 0x00FFFFFF);
-        LocalFree(pMsg);
-
-        //y += 20;
-        //pMsg = SbieDll_FormatMessage0(3742);
-        //y = DrawTextWithFont(hdc, y, pMsg, width, hFontTitle, 0x00FFFFFF, DT_SINGLELINE);
-        //LocalFree(pMsg);
-        y = DrawTextWithFont(hdc, y, pParams->BoxName, width, hFontTitle, 0x0080FFFF, DT_SINGLELINE);
-
-        if (*pParams->AppName) {
-            y += MulDiv(10, dpiY, 96);
-            pMsg = SbieDll_FormatMessage0(3743);
-            y = DrawTextWithFont(hdc, y, pMsg, width, hFontTitle, 0x00FFFFFF, DT_SINGLELINE);
-            LocalFree(pMsg);
-            y = DrawTextWithFont(hdc, y, pParams->AppName, width, hFontTitle, 0x0080FFFF, DT_SINGLELINE);
-        }
-
-        y += MulDiv(30, dpiY, 96);
-        pMsg = SbieDll_FormatMessage0(3245);
-        y = DrawTextWithFont(hdc, y, pMsg, width, hFontTitle, 0x00FFFFFF);
-        LocalFree(pMsg);
-
-        // Store for button placement, e.g.:
-        //pParams->ButtonY = y + 10;
-
-        // Now draw the last message aligned from the bottom
-        pMsg = SbieDll_FormatMessage0(3246);
-        y = clientRect.bottom - MeasureTextHeight(hdc, pMsg, width, hFontNormal, DT_WORDBREAK) - MulDiv(10, dpiY, 96);
-        DrawTextWithFont(hdc, y, pMsg, width, hFontNormal, 0x00AAAAAA);
-        LocalFree(pMsg);
-
-        DeleteObject(hFontTitle);
-        DeleteObject(hFontNormal);
-
-        EndPaint(hwnd, &ps);
-        return 0;
-    }
-
-    //case WM_SIZE:
-    //{
-    //    // Reposition buttons after resize/paint
-    //    if (pParams)
-    //    {
-    //        RECT clientRect;
-    //        GetClientRect(hwnd, &clientRect);
-    //        int width = clientRect.right - 20;
-
-    //        // Assume buttons are already created and stored somewhere (e.g., in pParams)
-    //        int btnY = pParams->ButtonY;
-    //        int btnW = 100, btnH = 30;
-    //        int spacing = 10;
-
-    //        // Center buttons as an example, or keep your layout
-    //        int totalWidth = btnW * 3 + spacing * 2;
-    //        int startX = (clientRect.right - totalWidth) / 2;
-
-    //        SetWindowPos(pParams->hYes, NULL, startX, btnY, btnW, btnH, SWP_NOZORDER | SWP_SHOWWINDOW);
-    //        SetWindowPos(pParams->hNo, NULL, startX + btnW + spacing, btnY, btnW, btnH, SWP_NOZORDER | SWP_SHOWWINDOW);
-    //        SetWindowPos(pParams->hCancel, NULL, startX + (btnW + spacing) * 2, btnY, btnW, btnH, SWP_NOZORDER | SWP_SHOWWINDOW);
-
-    //    }
-    //}
-
-    default:
-        return DefWindowProc(hwnd, msg, wParam, lParam);
-    }
-}
-
-
-//---------------------------------------------------------------------------
-// SecureDialogFunc
-//---------------------------------------------------------------------------
-
-
-int SecureDialogFunc(HWND hWndParent, void* param)
-{
-    SDialogParams Params;
-    memset(&Params, 0, sizeof(Params));
-
-    WCHAR* ptr = (WCHAR*)param;
-    if (ptr) {
-        Params.idProcess = (HANDLE)(ULONG_PTR)wcstol(ptr, &ptr, 16);
-        if (*ptr == L'_') {
-            Params.pkt_addr.HighPart = wcstoul(ptr + 1, &ptr, 16);
-            if (*ptr == L'_') {
-                Params.pkt_addr.LowPart = wcstoul(ptr + 1, &ptr, 16);
-                if (*ptr == L'_')
-                    Params.pkt_len = wcstol(ptr + 1, &ptr, 16);
-            }
-        }
-    }
-
-    Params.DialogResult = IDCANCEL;
-
-    //
-    // get UAC shield icon
-    //
-
-    HICON hShieldIcon = NULL;
-    HICON hShieldIconSm = NULL;
-
-    if (1) {
-
-        typedef struct {
-            DWORD cbSize;
-            HICON hIcon;
-            int iSysImageIndex;
-            int iIcon;
-            WCHAR szPath[MAX_PATH];
-        } SHSTOCKICONINFO;
-        typedef HRESULT(*P_SHGetStockIconInfo)(
-            ULONG_PTR siid, UINT uFlags, SHSTOCKICONINFO* psii);
-        const ULONG SIID_SHIELD = 77;
-        const ULONG SHGSI_ICON = 0x000000100;
-        const ULONG SHGSI_SMALLICON = 0x000000001;
-
-        HMODULE hShell32 = LoadLibrary(L"shell32.dll");
-        if (hShell32) {
-
-            P_SHGetStockIconInfo pSHGetStockIconInfo = (P_SHGetStockIconInfo)
-                GetProcAddress(hShell32, "SHGetStockIconInfo");
-            if (pSHGetStockIconInfo) {
-
-                SHSTOCKICONINFO sii;
-                memzero(&sii, sizeof(SHSTOCKICONINFO));
-                sii.cbSize = sizeof(SHSTOCKICONINFO);
-                HRESULT hr = pSHGetStockIconInfo(
-                    SIID_SHIELD, SHGSI_ICON, &sii);
-                if (SUCCEEDED(hr))
-                    hShieldIcon = sii.hIcon;
-
-                hr = pSHGetStockIconInfo(SIID_SHIELD,
-                    SHGSI_ICON | SHGSI_SMALLICON, &sii);
-                if (SUCCEEDED(hr))
-                    hShieldIconSm = sii.hIcon;
-            }
-        }
-    }
-
-    //
-    // create window
-    //
-
-    WNDCLASSEX wc;
-    memzero(&wc, sizeof(WNDCLASSEX));
-    wc.cbSize = sizeof(WNDCLASSEX);
-    wc.style = 0; CS_NOCLOSE;
-    wc.lpfnWndProc = UacPromptWndProc;
-    wc.hInstance = GetModuleHandle(NULL);
-    wc.hbrBackground = CreateSolidBrush(0x00404040);
-    wc.lpszClassName = SANDBOXIE L"_UAC_WindowClass";
-    wc.hIcon = hShieldIcon;
-    wc.hIconSm = hShieldIconSm;
-    ATOM atom = RegisterClassEx(&wc);
-
-    BOOLEAN rtl;
-    SbieDll_GetLanguage(&rtl);
-
-	HDC hScreenDC = GetDC(NULL);
-
-    const int winWidth = MulDiv(600, GetDeviceCaps(hScreenDC, LOGPIXELSX), 96);
-    const int winHeight = MulDiv(500, GetDeviceCaps(hScreenDC, LOGPIXELSY), 96);
-	ReleaseDC(NULL, hScreenDC);
-
-    int screenX = (GetSystemMetrics(SM_CXSCREEN) - winWidth) / 2;
-    int screenY = (GetSystemMetrics(SM_CYSCREEN) - winHeight) / 2;
-
-    HWND hWnd = CreateWindowEx(WS_EX_TOPMOST |
-                               (rtl ? WS_EX_LAYOUTRTL : 0),
-                               (LPCWSTR)atom, SANDBOXIE,
-                               WS_SYSMENU | WS_MINIMIZEBOX,
-                               screenX, screenY, winWidth, winHeight,
-                               hWndParent, NULL, NULL, &Params);
-
-	// disable parent window so that the background window cannot be clicked and activated
-	BOOL isParentEnabled = IsWindowEnabled(hWndParent);
-	EnableWindow(hWndParent, FALSE);
-
-    ShowWindow(hWnd, SW_SHOW);
-
-    //
-    // do message loop
-    //
-
-    MSG msg;
-    while (GetMessageW(&msg, NULL, 0, 0) > 0) {
-        if (!IsDialogMessage(hWnd, &msg)) {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-        }
-    }
-
-    //
-    // Cleanup after window is closed
-    //
-
-	EnableWindow(hWndParent, isParentEnabled);
-    if (wc.hbrBackground)
-        DeleteObject(wc.hbrBackground);
-    if (hShieldIcon)
-        DestroyIcon(hShieldIcon);
-    if (hShieldIconSm) 
-        DestroyIcon(hShieldIconSm);
-    if (atom)
-        UnregisterClassW((LPCWSTR)atom, GetModuleHandle(NULL));
-
-    return Params.DialogResult;
 }
 
 
@@ -2496,44 +1690,6 @@ void StartAllAutoRunEntries()
 
 
 //---------------------------------------------------------------------------
-// GetParentPIDAndName
-//---------------------------------------------------------------------------
-
-extern "C" WINBASEAPI BOOL WINAPI QueryFullProcessImageNameW(HANDLE hProcess, DWORD dwFlags, LPWSTR lpExeName, PDWORD lpdwSize);
-
-DWORD GetParentPIDAndName(DWORD ProcessID, LPTSTR lpszBuffer_Parent_Name) 
-{
-	HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, ProcessID);
-	if (!ProcessID) 
-		return 0;
-
-	PROCESS_BASIC_INFORMATION pbi;
-	NTSTATUS status = NtQueryInformationProcess(hProcess, ProcessBasicInformation, (LPVOID)&pbi, sizeof(pbi), NULL);
-
-	DWORD dwParentID = 0;
-	if (NT_SUCCESS(status)) {
-		
-		dwParentID = (DWORD)pbi.InheritedFromUniqueProcessId;
-
-		if (NULL != lpszBuffer_Parent_Name) {
-
-			HANDLE hParentProcess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, dwParentID);
-            if (hParentProcess) {
-
-                DWORD dwSize;
-                BOOL ret = QueryFullProcessImageNameW(hParentProcess, 0, lpszBuffer_Parent_Name, &dwSize);
-
-                CloseHandle(hParentProcess);
-            }
-		}
-	}
-
-	CloseHandle(hProcess);
-	return dwParentID;
-}
-
-
-//---------------------------------------------------------------------------
 // RestartInSandbox
 //---------------------------------------------------------------------------
 
@@ -2592,29 +1748,6 @@ ULONG RestartInSandbox(void)
     wcscpy(ptr, ChildCmdLine);
 
     SbieApi_GetHomePath(NULL, 0, dir, 1020);
-
-    //
-    //
-    //
-
-	if (SbieApi_QueryConfBool(BoxName, L"AlertBeforeStart", FALSE)) {
-
-        WCHAR parent_image[1020] = L"";
-		GetParentPIDAndName(GetCurrentProcessId(), parent_image);
-
-		WCHAR* text = SbieDll_FormatMessage1(MSG_3198, BoxName);
-		if (MessageBoxW(NULL, text, Sandboxie_Start_Title, MB_YESNO) == IDNO)
-			return EXIT_FAILURE;
-
-        if (_wcsnicmp(parent_image, dir, wcslen(dir)) != 0) {
-            if (MessageBoxW(NULL, SbieDll_FormatMessage0(3199), Sandboxie_Start_Title, MB_YESNO) == IDNO)
-                return EXIT_FAILURE;
-        }
-	}
-
-    //
-    //
-    //
 
     ULONG crflags = 0;
     if (fake_admin)
@@ -2678,11 +1811,7 @@ int __stdcall WinMainCRTStartup(
     LPSTR lpCmdLine, int nCmdShow)
 {
     int rc;
-    USHORT KeyState;
     STARTUPINFO si;
-
-    Sandboxie_Start_Title = SbieDll_FormatMessage0(MSG_3101);
-    SbieDll_GetLanguage(&layout_rtl);
 
     if(!NT_SUCCESS(SbieApi_QueryConfAsIs(L"GlobalSettings", L"DefaultBox", 0, BoxName, sizeof(BoxName))) || *BoxName == L'\0')
         wcscpy(BoxName, L"DefaultBox");
@@ -2700,42 +1829,6 @@ int __stdcall WinMainCRTStartup(
         GetStartupInfo_wShowWindow = si.wShowWindow;
 
     //
-    // check if disabled force mode is activated (Ctrl+Shift)
-    //    or if DefaultBox auto selection (just Ctrl)
-    // either applies only when started as a window or from a shortcut
-    // then process command line
-    //
-
-    KeyState = GetAsyncKeyState(VK_CONTROL);
-    if (KeyState & 0x8000) {
-
-        if (si.dwFlags & (STARTF_USESHOWWINDOW | STARTF_TITLEISLINKNAME)) {
-
-            KeyState = GetAsyncKeyState(VK_SHIFT);
-            if (KeyState & 0x8000)
-                disable_force_on_this_program = TRUE;
-            else
-                auto_select_default_box = TRUE;
-        }
-    }
-
-    //
-    // set explicit AppUserModelID for Windows 7 taskbar
-    //
-
-    if (1) {
-
-        HMODULE shell32 = LoadLibrary(L"shell32.dll");
-        if (shell32) {
-            typedef HRESULT (*P_Set)(const WCHAR *AppId);
-            P_Set pSet = (P_Set)GetProcAddress(
-                shell32, "SetCurrentProcessExplicitAppUserModelID");
-            if (pSet)
-                pSet(SANDBOXIE L".Start");
-        }
-    }
-
-    //
     // parse command line
     //
 
@@ -2750,9 +1843,6 @@ int __stdcall WinMainCRTStartup(
         //
 
         if (BoxName[0] != L'-') {
-
-            if (! display_start_menu)
-                boxdlg_run_outside_sandbox = TRUE;
 
             Validate_Box_Name();
 
@@ -2774,51 +1864,12 @@ int __stdcall WinMainCRTStartup(
 
     while (1) {
 
-        if (display_run_dialog) {
-            MyCoInitialize();
-            ChildCmdLine = DoRunDialog(GetModuleHandle(NULL));
-            if (ChildCmdLine)
-            {
-                PWSTR pBegin = ChildCmdLine;
-                PWSTR pEnd = Eat_String(ChildCmdLine);
-                if (*ChildCmdLine == L'\"' && pEnd - ChildCmdLine > 2)
-                    pBegin++;
-				while (pBegin < --pEnd && *pEnd != L'\\');
-				
-				ChildWrkDir = (WCHAR *)HeapAlloc(GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, (pEnd - pBegin + 2) * sizeof(WCHAR));
-				wmemcpy(ChildWrkDir, pBegin, pEnd - pBegin + 1);
-				ChildWrkDir[pEnd - pBegin] = L'\0';
-            }
-        } else if (execute_open_with) {
-            MyCoInitialize();
-            WCHAR* CmdLine = DoRunDialog(GetModuleHandle(NULL));
-            if (!CmdLine) // !CmdLine -> cancel
-                ChildCmdLine = CmdLine;
-            else { // execute_open_with
-                WCHAR* FilePath = ChildCmdLine;
-                DWORD len = wcslen(CmdLine) + 1 + wcslen(FilePath) + 16;
-                ChildCmdLine = MyHeapAlloc(len * sizeof(WCHAR));
-                wsprintf(ChildCmdLine, L"%s %s", CmdLine, FilePath);
-                MyHeapFree(CmdLine);
-                MyHeapFree(FilePath);
-            }
-        } else if (display_start_menu) {
-            if (! ChildCmdLine)
-                ChildCmdLine = DoStartMenu();
-        } else if (execute_auto_run) {
+        if (execute_auto_run) {
             StartAllAutoRunEntries();
         }
 
         if (! ChildCmdLine) {
             rc = EXIT_FAILURE;
-            break;
-        }
-
-        if (StartMenuSectionName) {
-            if (WriteStartMenuResult(StartMenuSectionName, ChildCmdLine))
-                rc = EXIT_SUCCESS;
-            else
-                rc = EXIT_FAILURE;
             break;
         }
 
@@ -2843,8 +1894,7 @@ int __stdcall WinMainCRTStartup(
             goto run_program;
         }
 
-        if (! display_run_dialog || rc == EXIT_SUCCESS)
-            break;
+        break;
     }
 
     return die(rc);

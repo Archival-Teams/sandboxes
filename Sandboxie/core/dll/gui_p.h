@@ -523,8 +523,6 @@ extern BOOLEAN Gui_DontAllowCoverTaskbar;
 extern BOOLEAN Gui_UseProxyService;
 
 extern BOOLEAN Gui_DisableTitle;
-extern ULONG Gui_BoxNameTitleLen;
-extern WCHAR* Gui_BoxNameTitleW;
 
 extern ATOM Gui_DropTargetProp_Atom;
 extern ATOM Gui_WindowProcOldW_Atom;

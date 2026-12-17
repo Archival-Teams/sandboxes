@@ -104,6 +104,36 @@ ULONG SbieDll_GetLanguage(BOOLEAN *rtl)
 #include "core/dll/support.c"
 
 //---------------------------------------------------------------------------
+// Kmd_WriteStdErr
+//---------------------------------------------------------------------------
+
+void Kmd_WriteStdErr(const WCHAR *Text)
+{
+    //
+    // there is no user interface, so messages go to standard error
+    //
+
+    HANDLE hStdErr = GetStdHandle(STD_ERROR_HANDLE);
+    if (hStdErr && hStdErr != INVALID_HANDLE_VALUE) {
+
+        DWORD written;
+        if (GetFileType(hStdErr) == FILE_TYPE_CHAR) {
+            WriteConsoleW(hStdErr, Text, wcslen(Text), &written, NULL);
+            WriteConsoleW(hStdErr, L"\r\n", 2, &written, NULL);
+        } else {
+            char utf8[2048];
+            int len = WideCharToMultiByte(CP_UTF8, 0, Text, -1,
+                                          utf8, sizeof(utf8) - 2, NULL, NULL);
+            if (len > 1) {
+                utf8[len - 1] = '\r';
+                utf8[len]     = '\n';
+                WriteFile(hStdErr, utf8, len + 1, &written, NULL);
+            }
+        }
+    }
+}
+
+//---------------------------------------------------------------------------
 // Display_Error
 //---------------------------------------------------------------------------
 
@@ -135,7 +165,7 @@ void Display_Error(PWSTR SubFuncName, DWORD LastError)
         wcscpy(Text, SubFuncName);
     }
 
-    MessageBox(NULL, Text, SANDBOXIE L"Kmd", MB_ICONEXCLAMATION | MB_OK);
+    Kmd_WriteStdErr(Text);
 }
 
 //---------------------------------------------------------------------------
@@ -199,8 +229,7 @@ BOOL Parse_Command_Line(
 
     if (num_args_given == 1) {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Missing command", SANDBOXIE L"Kmd",
-                   MB_ICONEXCLAMATION | MB_OK);
+        Kmd_WriteStdErr(L"Missing command");
         return FALSE;
     }
 
@@ -240,15 +269,13 @@ BOOL Parse_Command_Line(
 
     } else {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Invalid command", SANDBOXIE L"Kmd",
-                   MB_ICONEXCLAMATION | MB_OK);
+        Kmd_WriteStdErr(L"Invalid command");
         return FALSE;
     }
 
     if ((num_args_given - 2) < num_args_needed) {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Not enough arguments", SANDBOXIE L"Kmd",
-                   MB_ICONEXCLAMATION | MB_OK);
+        Kmd_WriteStdErr(L"Not enough arguments");
         return FALSE;
     }
 
@@ -277,8 +304,7 @@ BOOL Parse_Command_Line(
 
     if (*Options == OPT_ERROR) {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Invalid option", SANDBOXIE L"Kmd",
-                   MB_ICONEXCLAMATION | MB_OK);
+        Kmd_WriteStdErr(L"Invalid option");
         return FALSE;
     }
 
@@ -687,19 +713,8 @@ BOOL Kmd_Stop_Service(
         else if (service_status.dwCurrentState == SERVICE_STOPPED)
             return TRUE;
 
-        if (retries) {
-            if (retries <= 3) 
-                Sleep(2500 * retries);
-            else {
-                WCHAR Text[384];
-
-                wcscpy(Text, SbieDll_FormatMessage1(8102, Driver_Name));
-                wcscat(Text, L"\n\n");
-                wcscat(Text, SbieDll_FormatMessage0(8102 + retries - 3));
-
-                MessageBox(NULL, Text, SANDBOXIE L"Kmd", MB_ICONEXCLAMATION | MB_OK);
-            }
-        }
+        if (retries)
+            Sleep(2500 * (retries <= 3 ? retries : 3));
 
         if (is_driver) {
             // stop the driver

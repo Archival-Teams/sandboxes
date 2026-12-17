@@ -93,16 +93,10 @@ protected:
 
     bool HashPassword2(const WCHAR *Password, const UCHAR Salt[16], UCHAR Hash[32]);
 
-    MSG_HEADER *RunSbieCtrl(MSG_HEADER *msg, HANDLE idProcess, bool isSandboxed);
-
     MSG_HEADER *SetDatFile(MSG_HEADER *msg, HANDLE idProcess);
 	
     //MSG_HEADER *GetDatFile(MSG_HEADER *msg, HANDLE idProcess);
 
-
-public:
-
-    static NTSTATUS RunSbieCtrl(HANDLE hToken, const WCHAR* DeskName, const WCHAR* CtrlCmd = NULL, size_t CtrlCmdLen = 0);
 
 protected:
 

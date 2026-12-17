@@ -570,90 +570,13 @@ ASBX9234 Service startup error %2
 # Common Texts
 #----------------------------------------------------------------------------
 
-3001;txt;01
-&OK
-.
-
-3002;txt;01
-&Cancel
-.
-
-3003;txt;01
-&Browse...
-.
-
 3051;txt;01
 Delete protection is enabled for the sandbox
 .
 
-3052;txt;01
-Run Sandboxed
-.
-
 #----------------------------------------------------------------------------
-# AsbxStart and AsbxSvc
+# AsbxStart
 #----------------------------------------------------------------------------
-
-3101;txt;01
-Archival Sandboxes Start
-.
-
-3103;txt;01
-Type the name of a program or folder and Archival Sandboxes will open it for you.
-.
-
-3104;txt;01
-Type  .  (the point character) to explore your desktop with Archival Sandboxes.
-.
-
-3105;txt;01
-Remove command from command history
-.
-
-3106;txt;01
-Select the sandbox in which to start the program or document.
-.
-
-3107;txt;01
-Type the name of a program or path to open the following file in the current sandbox:
-.
-
-3111;txt;01
-      Archival Sandboxes Start Menu - %2  %0
-.
-
-3112;txt;01
-Desktop
-.
-
-3113;txt;01
-(explore folder)
-.
-
-3114;txt;01
-Programs
-.
-
-3115;txt;01
-Yes
-.
-
-3116;txt;01
-No
-.
-
-3117;txt;01
-Cancel
-.
-
-3198;txt;01
-Do you want to start a new program in the %2 sandbox?
-You received this message because you set AlertBeforeStart=y.
-.
-
-3199;txt;01
-This startup request does not appear to come from an Archival Sandboxes component. Are you sure you want to run it? If this is your action, you can ignore it and choose yes.
-.
 
 3202;txt;01
 Invalid command line parameter:  %2
@@ -728,127 +651,6 @@ Please terminate programs running in the sandbox before deleting its contents
 Delete command failed: %2
 .
 
-3241;txt;01
-Archival Sandboxes is requesting Administrator privileges
-on behalf of a program running in a sandbox.
-.
-
-3242;txt;01
-To accept or cancel the request, activate the
-User Account Control pop-up window.
-.
-
-3243;txt;01
-Note:  The program will continue to run under the supervision
-of Archival Sandboxes even if Administrator privileges are
-granted. However, granting Administrator rights may increase
-the risk of the application exploiting an unpatched Windows
-vulnerability or a vulnerable driver to escape the sandbox.
-.
-
-3244;txt;01
-Application %2 is requesting Administrator privileges in sandbox:
-.
-
-3245;txt;01
-You can allow this request (YES), in which case a UAC prompt may 
-appear depending on your system settings. You can deny Administrator 
-privileges but make the application believe it has them (NO), or you can 
-abort the startup (CANCEL). 
-.
-
-3246;txt;01
-Note:  The program will continue to run under the supervision of Archival Sandboxes even if Administrator 
-privileges are granted. However, granting real Administrator rights may increase the risk of the 
-application exploiting an unpatched Windows vulnerability or a vulnerable driver to escape the 
-sandbox. Therefore, it is generally safer to grant only fake Administrator rights, 
-although this may cause some installers to fail.
-.
-
-3251;txt;01
-Run Outside Sandbox
-.
-
-3252;txt;01
-Start the program expressly outside the supervision of
-Archival Sandboxes, even if the program is forced to run
-under Archival Sandboxes.  This exemption from sandboxing also
-extends to any other programs that are started by this
-program.
-
-You can also select this option by holding the Ctrl and
-Shift keys down when you click the Run Sandboxed command.
-.
-
-3253;txt;01
-Are you sure you wish to run the program outside the sandbox?
-.
-
-3254;txt;01
-To skip this sandbox selection window, you can hold the Ctrl
-key down when you click the Run Sandboxed command.
-.
-
-3255;txt;01
-Option is disabled because the Drop Rights setting is enabled for this sandbox
-.
-
-3256;txt;01
-Option is disabled because this program is already running with Administrator privileges
-.
-
-3302;txt;01
-Version %2
-.
-
-3308;txt;01
-Programs#*.EXE#All Files#*.*##
-.
-
-3315;txt;01
-Deleting Sandbox contents
-.
-
-3316;txt;01
-Do you want to abort the operation?
-.
-
-3317;txt;01
-Preparing to delete: %2
-.
-
-3318;txt;01
-Deleting: %2
-.
-
-3414;txt;01
-Run As &UAC Administrator
-.
-
-3465;txt;01
-Run From Start &Menu
-.
-
-3521;txt;01
-All Files and Folders
-.
-
-3601;txt;01
-About Archival Sandboxes
-.
-
-3676;txt;01
-Drive %2
-.
-
-3742;txt;01
-Sandbox:
-.
-
-3743;txt;01
-Program:
-.
-
 #----------------------------------------------------------------------------
 # AsbxKmd
 #----------------------------------------------------------------------------
@@ -860,16 +662,4 @@ Please restart your computer,
 then rerun the installation procedure.
 
 Failing function is: %2
-.
-
-8102;txt;01
-Cannot stop the service at this time.
-The service '%2' is busy.
-
-Please click OK to retry.
-.
-
-8106;txt;02
-The following programs must be closed before the installation can continue.
-Click OK to close these programs and continue.  Click Cancel to abort the installation.
 .

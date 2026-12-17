@@ -82,12 +82,6 @@ private:
 
     static void RunUacSlave2(ULONG_PTR *ThreadArgs);
 
-    static LRESULT RunUacSlave2WndProc(
-        HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-    static int RunUacSlave2WndProcTextOut(
-        HDC hdc, int y, int height, int msgid);
-
     static ULONG RunUacSlave2Thread1(void *lpParameters);
 
     static ULONG RunUacSlave2Thread2(void *lpParameters);
@@ -98,10 +92,6 @@ private:
 
     static bool RunUacSlave4(
         HANDLE hClientProcess, void *xpkt, WCHAR **OutAppName);
-
-    static bool CallUacDialogHook(
-        ULONG_PTR *ThreadArgs, HANDLE idProcess,
-        const WCHAR *cmdline, bool isAdmin);
 
     static bool IsAdmin();
 

@@ -264,7 +264,7 @@ ALIGNED BOOL Hook_Privilege(void)
 
     } else {
 
-        ErrorMessageBox(L"Could not hook privilege adjustment services");
+        ErrorLog(L"Could not hook privilege adjustment services");
         return FALSE;
     }
 

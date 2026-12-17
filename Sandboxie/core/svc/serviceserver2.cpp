@@ -603,78 +603,6 @@ ULONG ServiceServer::UacHandler2(
     ULONG error;
     ULONG errlvl;
     BOOL  ok = TRUE;
-    BOOL  quick = FALSE; // don't use UAC prompt
-    BOOL  fake = FALSE;
-    
-    if (SbieApi_QueryConfBool(NULL, L"UseSandboxieUAC", TRUE)) {
-
-        ULONG SessionId;
-        //WCHAR BoxName[BOXNAME_COUNT];
-        //if (NT_SUCCESS(SbieApi_QueryProcess(idProcess, BoxName, NULL, NULL, &SessionId))) {
-        if (ProcessIdToSessionId((DWORD)(UINT_PTR)idProcess, &SessionId)) {
-
-            HANDLE hToken;
-            if (OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &hToken)) {
-
-                HANDLE hNewToken;
-                if (DuplicateTokenEx(hToken, MAXIMUM_ALLOWED, nullptr, SecurityIdentification, TokenPrimary, &hNewToken)) {
-
-                    // Set the new session ID on the duplicated token
-                    if (SetTokenInformation(hNewToken, TokenSessionId, (LPVOID)&SessionId, sizeof(SessionId))) {
-
-                        WCHAR args[128];
-                        LARGE_INTEGER pkt_addr_64;
-                        pkt_addr_64.QuadPart = pkt_addr;
-
-                        wsprintf(args, L"uac_prompt %08X_%08X_%08X_%08X",
-                            (ULONG)(ULONG_PTR)idProcess,
-                            pkt_addr_64.HighPart, pkt_addr_64.LowPart, pkt_len);
-
-                        ExePath = BuildPathForStartExe(idProcess, NULL, NULL, args, NULL);
-
-                        if (ExePath) {
-
-                            STARTUPINFOW si = { 0 };
-                            si.cb = sizeof(si);
-                            si.dwFlags = STARTF_FORCEOFFFEEDBACK;
-                            si.wShowWindow = SW_SHOWNORMAL;
-                            PROCESS_INFORMATION pi = { 0 };
-                            if (CreateProcessAsUserW(hNewToken, NULL, ExePath, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
-
-                                if (WaitForSingleObject(pi.hProcess, INFINITE) == 0) {
-
-                                    DWORD Code = 0;
-                                    if (GetExitCodeProcess(pi.hProcess, &Code)) {
-
-                                        if (Code == IDYES) {
-                                            if(SbieApi_QueryConfBool(NULL, L"PromptOnSecureDesktop", TRUE))
-                                                quick = TRUE;
-                                        } else if (Code == IDNO)
-                                            fake = TRUE;
-                                        else
-                                            ok = FALSE;
-                                    }
-                                }
-
-                                CloseHandle(pi.hProcess);
-                                CloseHandle(pi.hThread);
-                            }
-
-                            HeapFree(GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, ExePath);
-                            ExePath = NULL;
-                        }
-                    }
-                    CloseHandle(hNewToken);
-                }
-                CloseHandle(hToken);
-            }
-        }
-
-        if (!ok) {
-            RunUacSlave3(idProcess, pkt_addr, pkt_len, true, NULL);
-            return ERROR_SUCCESS;
-        }
-    }
 
     //
     // get caller thread token if available, otherwise use process token
@@ -720,32 +648,12 @@ ULONG ServiceServer::UacHandler2(
         }
     }
 
-    if (ok && quick && !SbieIniServer::TokenIsAdmin(hNewToken, true)) {
-
-        //
-        // get the full token if the user is in the admin group but the token is not elevated
-        //
-        
-        ULONG returnLength;
-        TOKEN_LINKED_TOKEN linkedToken = {0};
-        if (NT_SUCCESS(NtQueryInformationToken(hNewToken, (TOKEN_INFORMATION_CLASS)TokenLinkedToken,
-            &linkedToken, sizeof(TOKEN_LINKED_TOKEN), &returnLength))) {
-
-            CloseHandle(hNewToken);
-            hNewToken = linkedToken.LinkedToken;
-        }
-        else // the user is not in the admin group we need to go full UAC and runas
-            quick = FALSE;
-    }
-
-    if (ok && !fake) {
+    if (ok) {
 
         //
         // the elevated proxy may run as a different account than the
-        // client (Administrator Protection), both with the runas path and
-        // with the quick path, where the linked token is then the shadow
-        // admin token.  make sure the proxy can still return the result,
-        // see ServiceServer__GrantElevatedProxyAccess
+        // client (Administrator Protection).  make sure the proxy can
+        // still return the result, see ServiceServer__GrantElevatedProxyAccess
         //
 
         if (! ServiceServer__GrantElevatedProxyAccess(idProcess))
@@ -764,31 +672,13 @@ ULONG ServiceServer::UacHandler2(
         pkt_addr_64.QuadPart = pkt_addr;
 
         errlvl = 0x41;
-        if (quick || fake) {
+        wsprintf(cmdline, L"%s_UacProxy:%08X_%08X_%08X_%08X_@%s",
+            SANDBOXIE, (ULONG)(ULONG_PTR)idProcess,
+            pkt_addr_64.HighPart, pkt_addr_64.LowPart, pkt_len,
+            devmap);
 
-            if (SbieDll_RunFromHome(SBIESVC_EXE, NULL, &si, NULL)) { // get service path
-            
-                wsprintf(cmdline, L"%s%s %s_UacProxy:%08X_%08X_%08X_%08X_",
-                    fake ? L"/fake_admin " : L"",
-                    (WCHAR*)si.lpReserved,
-                    SANDBOXIE, (ULONG)(ULONG_PTR)idProcess,
-                    pkt_addr_64.HighPart, pkt_addr_64.LowPart, pkt_len);
-
-                HeapFree(GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, si.lpReserved);
-
-                ExePath = BuildPathForStartExe(idProcess, devmap, NULL, cmdline, NULL);
-            }
-        }
-        else {
-
-            wsprintf(cmdline, L"%s_UacProxy:%08X_%08X_%08X_%08X_@%s",
-                SANDBOXIE, (ULONG)(ULONG_PTR)idProcess,
-                pkt_addr_64.HighPart, pkt_addr_64.LowPart, pkt_len,
-                devmap);
-
-            if (SbieDll_RunFromHome(SBIESVC_EXE, cmdline, &si, NULL))
-                ExePath = (WCHAR*)si.lpReserved;
-        }
+        if (SbieDll_RunFromHome(SBIESVC_EXE, cmdline, &si, NULL))
+            ExePath = (WCHAR*)si.lpReserved;
 
         if (!ExePath) {
             ok = FALSE;
@@ -810,17 +700,10 @@ ULONG ServiceServer::UacHandler2(
         si.cb = sizeof(STARTUPINFO);
         si.dwFlags = STARTF_FORCEOFFFEEDBACK;
 
-        LPVOID lpEnvironment = NULL;
-        if (quick || fake)
-            CreateEnvironmentBlock(&lpEnvironment, hNewToken, FALSE);
-
         errlvl = 0x45;
         ok = CreateProcessAsUser(
                 hNewToken, NULL, ExePath, NULL, NULL,
-                FALSE, lpEnvironment ? CREATE_UNICODE_ENVIRONMENT : 0, lpEnvironment, NULL, &si, &pi);
-
-        if(lpEnvironment)
-            DestroyEnvironmentBlock(lpEnvironment);
+                FALSE, 0, NULL, NULL, &si, &pi);
 
         if (ok) {
 
@@ -895,7 +778,7 @@ void ServiceServer::RunUacSlave(const WCHAR *cmdline)
     if (ptr[1] == L'@') {
 
         //
-        // uac step 3.  paint a notification window and run uac step 4
+        // uac step 3.  request elevation through Windows UAC and run uac step 4
         //
 
         ULONG_PTR ThreadArgs[5];
@@ -928,7 +811,7 @@ void ServiceServer::RunUacSlave(const WCHAR *cmdline)
 void ServiceServer::RunUacSlave2(ULONG_PTR *ThreadArgs)
 {
     //
-    // extract some information to display
+    // make sure the caller is still a sandboxed process
     //
 
     HANDLE idProcess = (HANDLE)ThreadArgs[0];
@@ -937,295 +820,19 @@ void ServiceServer::RunUacSlave2(ULONG_PTR *ThreadArgs)
     if (0 != SbieApi_QueryProcess(idProcess, BoxName, NULL, NULL, NULL))
         return;
 
-    WCHAR *AppName = NULL;
-    RunUacSlave3(idProcess, (ULONG_PTR)ThreadArgs[3], (ULONG)ThreadArgs[4],
-                 false, &AppName);
-
-#ifdef EXTENSION_DLLNAME
-    WCHAR *OrigAppName = L"";
-    if (AppName) {
-        ULONG AppNameLen = (wcslen(AppName) + 1) * sizeof(WCHAR);
-        OrigAppName = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, AppNameLen);
-        if (OrigAppName)
-            memcpy(OrigAppName, AppName, AppNameLen);
-        else
-            OrigAppName = L"";
-    }
-#endif EXTENSION_DLLNAME
-
-    if (AppName) {
-        WCHAR *backslash = wcsrchr(AppName, L'\\');
-        if (backslash) {
-            AppName = backslash + 1;
-            WCHAR *quote = wcsrchr(AppName, L'\"');
-            if (quote)
-                *quote = L'\0';
-        } else if (memcmp(AppName, L"*MSI*", 5 * sizeof(WCHAR)) == 0) // bug bug "*MSI*" is in app name but here we get the command line see *OutAppName = cmd; in RunUacSlave4
-            AppName = L"Windows Installer";
-    } else
-        AppName = L"?";
-
     //
-    // don't display window if caller is already an administrator
+    // Archival Sandboxes shows no window of its own here.  thread 1
+    // hands the request to the Windows UAC prompt, thread 2 ends this
+    // process if the caller goes away first
     //
 
-    bool isAdmin = IsAdmin();
+    CreateThread(
+        NULL, 0, RunUacSlave2Thread1, (void *)ThreadArgs, 0, NULL); // fix-me: i'm leaking a thread
+    CreateThread(
+        NULL, 0, RunUacSlave2Thread2, (void *)ThreadArgs, 0, NULL); // fix-me: i'm leaking a thread
 
-#ifdef EXTENSION_DLLNAME
-    if (CallUacDialogHook(ThreadArgs, idProcess, OrigAppName, isAdmin))
-        isAdmin = true;     // pre-approve elevation
-#endif EXTENSION_DLLNAME
-
-    if (isAdmin) {
-
-        CreateThread(
-            NULL, 0, RunUacSlave2Thread1, (void *)ThreadArgs, 0, NULL); // fix-me: i'm leaking a thread
-        CreateThread(
-            NULL, 0, RunUacSlave2Thread2, (void *)ThreadArgs, 0, NULL); // fix-me: i'm leaking a thread
-
-        while (1)
-            SuspendThread(GetCurrentThread());
-    }
-
-    //
-    // the strings array is used for communication between
-    // code in this function and code in the window procedure
-    //
-
-    WCHAR *strings[3];
-    strings[0] = BoxName;
-    strings[1] = AppName;
-    strings[2] = NULL;
-
-    //
-    // get UAC shield icon
-    //
-
-    HICON hShieldIcon = NULL;
-    HICON hShieldIconSm = NULL;
-
-    if (1) {
-
-        typedef struct {
-            DWORD cbSize;
-            HICON hIcon;
-            int iSysImageIndex;
-            int iIcon;
-            WCHAR szPath[MAX_PATH];
-        } SHSTOCKICONINFO;
-        typedef HRESULT (*P_SHGetStockIconInfo)(
-            ULONG_PTR siid, UINT uFlags, SHSTOCKICONINFO *psii);
-        const ULONG SIID_SHIELD = 77;
-        const ULONG SHGSI_ICON = 0x000000100;
-        const ULONG SHGSI_SMALLICON = 0x000000001;
-
-        HMODULE hShell32 = LoadLibrary(L"shell32.dll");
-        if (hShell32) {
-
-            P_SHGetStockIconInfo pSHGetStockIconInfo = (P_SHGetStockIconInfo)
-                GetProcAddress(hShell32, "SHGetStockIconInfo");
-            if (pSHGetStockIconInfo) {
-
-                SHSTOCKICONINFO sii;
-                memzero(&sii, sizeof(SHSTOCKICONINFO));
-                sii.cbSize = sizeof(SHSTOCKICONINFO);
-                HRESULT hr = pSHGetStockIconInfo(
-                                        SIID_SHIELD, SHGSI_ICON, &sii);
-                if (SUCCEEDED(hr))
-                    hShieldIcon = sii.hIcon;
-
-                hr = pSHGetStockIconInfo(SIID_SHIELD,
-                                         SHGSI_ICON | SHGSI_SMALLICON, &sii);
-                if (SUCCEEDED(hr))
-                    hShieldIconSm = sii.hIcon;
-            }
-        }
-    }
-
-    //
-    // create window
-    //
-
-    WNDCLASSEX wc;
-    memzero(&wc, sizeof(WNDCLASSEX));
-    wc.cbSize = sizeof(WNDCLASSEX);
-    wc.style = CS_NOCLOSE;
-    wc.lpfnWndProc = RunUacSlave2WndProc;
-    wc.hInstance = GetModuleHandle(NULL);
-    wc.hbrBackground = CreateSolidBrush(0x00404040);
-    wc.lpszClassName = SANDBOXIE L"_UAC_WindowClass";
-    wc.hIcon = hShieldIcon;
-    wc.hIconSm = hShieldIconSm;
-    ATOM atom = RegisterClassEx(&wc);
-
-    BOOLEAN rtl;
-    SbieDll_GetLanguage(&rtl);
-
-    HWND hWnd = CreateWindowEx(WS_EX_TOPMOST |
-                               (rtl ? WS_EX_LAYOUTRTL : 0),
-                               (LPCWSTR)atom, L"Archival Sandboxes",
-                               WS_SYSMENU | WS_MINIMIZEBOX,
-                               10, 10, 600, 400,
-                               NULL, NULL, NULL, strings);
-
-    HMONITOR hmonitor = MonitorFromWindow(hWnd, MONITOR_DEFAULTTONULL);
-    if (hmonitor) {
-        MONITORINFO monitor;
-        memzero(&monitor, sizeof(MONITORINFO));
-        monitor.cbSize = sizeof(MONITORINFO);
-        if (GetMonitorInfo(hmonitor, &monitor)) {
-            const ULONG x = monitor.rcWork.left + 10;
-            const ULONG y = monitor.rcWork.top  + 10;
-            if (x || y) {
-                SetWindowPos(hWnd, NULL, x, y, 0, 0,
-                    SWP_NOSIZE | SWP_NOZORDER | SWP_NOSENDCHANGING |
-                    SWP_NOREDRAW | SWP_NOACTIVATE | SWP_DEFERERASE);
-            }
-        }
-    }
-
-    ShowWindow(hWnd, SW_SHOW);
-
-    //
-    // do message loop while waiting for signal to start threads
-    //
-
-    while (1) {
-
-        MSG msg;
-        if (GetMessageW(&msg, NULL, 0, 0) != -1)
-            DispatchMessage(&msg);
-
-        if (strings[2] == strings[0]) {
-
-            strings[2] = strings[1];
-            CreateThread(
-                NULL, 0, RunUacSlave2Thread1, (void *)ThreadArgs, 0, NULL); // fix-me: i'm leaking a thread
-            CreateThread(
-                NULL, 0, RunUacSlave2Thread2, (void *)ThreadArgs, 0, NULL); // fix-me: i'm leaking a thread
-        }
-    }
-}
-
-
-//---------------------------------------------------------------------------
-// RunUacSlave2WndProc
-//---------------------------------------------------------------------------
-
-
-LRESULT ServiceServer::RunUacSlave2WndProc(
-    HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-    static WCHAR **strings;
-
-    if (msg == WM_CREATE) {
-
-        LPCREATESTRUCT pcs = (LPCREATESTRUCT)lParam;
-        strings = (WCHAR **)pcs->lpCreateParams;
-
-        /*hMenu = GetSystemMenu(hwnd, FALSE);
-        if (hMenu)
-            EnableMenuItem(hMenu, SC_CLOSE, MF_GRAYED | MF_BYCOMMAND);*/
-
-        return 0;
-
-    } else if (msg == WM_CLOSE) {
-
-        return 0;
-
-    } else if (msg != WM_PAINT) {
-
-        return DefWindowProc(hwnd, msg, wParam, lParam);
-    }
-
-    //
-    // paint the contents of the notification window
-    //
-
-    PAINTSTRUCT ps;
-
-    HDC hdc = BeginPaint(hwnd, &ps);
-
-    int height = MulDiv(12, GetDeviceCaps(hdc, LOGPIXELSY), 72);
-    HFONT hfont = CreateFont(-height, 0, 0, 0,
-                             FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
-                             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                             DEFAULT_QUALITY, DEFAULT_PITCH,
-                             L"Arial");
-    SelectObject(hdc, hfont);
-    SetBkColor(hdc, 0x00404040);
-    SetTextColor(hdc, 0x00FFFFFF);
-
-    int y = 10;
-    y = RunUacSlave2WndProcTextOut(hdc, y, height, 3241);
-
-    WCHAR *txtSandbox = SbieDll_FormatMessage0(MSG_3742);
-    y += 20 + height;
-    TextOut(hdc, 10, y, txtSandbox, wcslen(txtSandbox));
-    y += 5 + height;
-    SetTextColor(hdc, 0x0080FFFF);
-    TextOut(hdc, 10, y, strings[0], wcslen(strings[0]));
-    SetTextColor(hdc, 0x00FFFFFF);
-
-    WCHAR *txtProgram = SbieDll_FormatMessage0(MSG_3743);
-    y += 20 + height;
-    TextOut(hdc, 10, y, txtProgram, wcslen(txtProgram));
-    y += 5 + height;
-    SetTextColor(hdc, 0x0080FFFF);
-    TextOut(hdc, 10, y, strings[1], wcslen(strings[1]));
-    SetTextColor(hdc, 0x00FFFFFF);
-
-    y += 20 + height;
-    y = RunUacSlave2WndProcTextOut(hdc, y, height, 3242);
-
-    height = MulDiv(9, GetDeviceCaps(hdc, LOGPIXELSY), 72);
-    hfont  = CreateFont(-height, 0, 0, 0,
-                        FW_BOLD, FALSE, FALSE, FALSE, ANSI_CHARSET,
-                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                        DEFAULT_QUALITY, DEFAULT_PITCH,
-                        L"Arial");
-    SelectObject(hdc, hfont);
-    SetTextColor(hdc, 0x00AAAAAA);
-
-    y += 40 + height;
-    y = RunUacSlave2WndProcTextOut(hdc, y, height, 3243);
-
-    EndPaint(hwnd, &ps);
-
-    //
-    // signal RunUacSlave2 to create the threads
-    //
-
-    if (! strings[2])
-        strings[2] = strings[0];
-
-    return 0;
-}
-
-
-//---------------------------------------------------------------------------
-// RunUacSlave2WndProcTextOut
-//---------------------------------------------------------------------------
-
-
-int ServiceServer::RunUacSlave2WndProcTextOut(
-    HDC hdc, int y, int height, int msgid)
-{
-    WCHAR txt[512];
-    wcscpy(txt, SbieDll_FormatMessage0(msgid));
-    WCHAR *txt1 = txt;
-    while (1) {
-        WCHAR *txt2 = wcschr(txt1, L'\n');
-        if (txt2) {
-            *txt2 = L'\0';
-            ++txt2;
-        }
-        TextOut(hdc, 10, y, txt1, wcslen(txt1));
-        if (! txt2)
-            return y;
-        y += 5 + height;
-        txt1 = txt2;
-    }
+    while (1)
+        SuspendThread(GetCurrentThread());
 }
 
 
@@ -1661,57 +1268,6 @@ bool ServiceServer::RunUacSlave4(
 
     return true;
 }
-
-
-//---------------------------------------------------------------------------
-// CallUacDialogHook
-//---------------------------------------------------------------------------
-
-
-#ifdef EXTENSION_DLLNAME
-
-
-bool ServiceServer::CallUacDialogHook(
-    ULONG_PTR *ThreadArgs, HANDLE idProcess,
-    const WCHAR *cmdline, bool isAdmin)
-{
-    WCHAR dllpath[384+64];
-    if (0 != SbieApi_GetHomePath(NULL, 0, dllpath, 384))
-        return false;
-    wcscat(dllpath, L"\\" EXTENSION_DLLNAME);
-    HMODULE extdll = LoadLibrary(dllpath);
-    if (! extdll)
-        return false;
-
-    typedef LONG_PTR (*P_UacDialog)(HMODULE, ULONG, const WCHAR *, int);
-    P_UacDialog pUacDialog =
-                    (P_UacDialog)GetProcAddress(extdll, "UacDialog");
-#ifndef _WIN64
-    if (! pUacDialog)
-        pUacDialog = (P_UacDialog)GetProcAddress(extdll, "_UacDialog@16");
-#endif ! _WIN64
-    if (! pUacDialog)
-        return false;
-
-    LONG_PTR ReturnCode = pUacDialog(
-                GetModuleHandle(SBIEDLL L".dll"),
-                (ULONG)(ULONG_PTR)idProcess, cmdline, isAdmin ? 1 : 0);
-
-    if (ReturnCode == 1)        // allow elevation request
-        return true;
-
-    if (ReturnCode == -1) {     // deny elevation request
-        ULONG_PTR  pkt_addr     = ThreadArgs[3];
-        ULONG      pkt_len      = (ULONG)ThreadArgs[4];
-        RunUacSlave3(idProcess, pkt_addr, pkt_len, true, NULL);
-        ExitProcess(0);
-    }
-
-    return false;               // continue with default processing
-}
-
-
-#endif EXTENSION_DLLNAME
 
 
 //---------------------------------------------------------------------------

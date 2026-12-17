@@ -30,12 +30,8 @@
 #include "core/svc/SbieIniWire.h"
 #include <string>
 #include <set>
-#include "resource.h"
-#include "apps/common/CommonUtils.h"
 #define INITGUID
 #include <guiddef.h>
-#include <commdlg.h>
-#include "apps/common/MyGdi.h"
 
 
 //---------------------------------------------------------------------------
@@ -72,198 +68,6 @@ static const WCHAR *g_BoxName;
 static bool g_Logoff;
 static bool g_Silent;
 static HANDLE g_event_handle = NULL;
-
-static HICON hProgramIcon;
-static HBITMAP hLogoBitmap;
-static BOOL initialized = FALSE;
-extern BOOLEAN layout_rtl;
-static HWND status_wnd = NULL;
-static BOOL processing = TRUE;
-
-//---------------------------------------------------------------------------
-// StatusDialogProc
-//---------------------------------------------------------------------------
-
-
-INT_PTR StatusDialogProc(
-    HWND hwnd,
-    UINT uMsg,
-    WPARAM wParam,
-    LPARAM lParam)
-{
-    switch (uMsg) {
-
-        //
-        // initialize dialog
-        //
-
-        case WM_INITDIALOG:
-        {
-            RECT rc;
-
-            status_wnd = hwnd;
-
-            //
-            // position window in the middle of the screen
-            //
-
-            GetClientRect(GetDesktopWindow(), &rc);
-            int x = (rc.left + rc.right) / 3;
-            int y = (rc.top + rc.bottom) / 3;
-            GetClientRect(hwnd, &rc);
-            x -= rc.right / 2;
-            y -= rc.bottom / 2;
-            SetWindowPos(hwnd, HWND_TOP, x, y, 0, 0, SWP_NOSIZE);
-
-            //
-            // set window title
-            //
-
-            SetWindowText(hwnd, SbieDll_FormatMessage0(MSG_3315));
-
-            //
-            // set info text
-            //
-
-            //WCHAR* info = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, 2048);
-
-
-            //SetDlgItemText(hwnd, ID_STATUS_INFO, info);
-            //HeapFree(GetProcessHeap(), 0, info);
-
-            //
-            // end dialog initialization
-            //
-
-            SetForegroundWindow(hwnd);  // explicitly go to foreground
-
-            return FALSE;   // don't set focus, we already did
-        }
-
-        //
-        // handle buttons
-        //
-
-        case WM_COMMAND:
-
-            if (LOWORD(wParam) == IDCANCEL) {
-
-                int rc = MessageBox(hwnd,
-                                    SbieDll_FormatMessage0(MSG_3316),
-                                    SbieDll_FormatMessage0(MSG_3315),
-                                    MB_ICONQUESTION | MB_YESNO |
-                                (layout_rtl ? MB_RTLREADING | MB_RIGHT : 0));
-
-                if (rc == IDYES)
-                    processing = 0;
-
-            }
-
-            break;
-    }
-
-    return FALSE;
-}
-
-
-//---------------------------------------------------------------------------
-// DoStatusDialog
-//---------------------------------------------------------------------------
-
-
-_FX ULONG DoStatusDialog(void *arg)
-{
-    HINSTANCE hInstance = GetModuleHandle(NULL);
-    INITCOMMONCONTROLSEX icc;
-    INT_PTR r;
-
-    if (! initialized) {
-
-        icc.dwSize = sizeof(INITCOMMONCONTROLSEX);
-        icc.dwICC = ICC_USEREX_CLASSES | ICC_TAB_CLASSES;
-        InitCommonControlsEx(&icc);
-
-        hProgramIcon = (HICON)LoadImage(
-            hInstance, MAKEINTRESOURCE(IDICON), IMAGE_ICON,
-            0, 0, LR_DEFAULTSIZE);
-
-        MyGdi_Init();
-
-        hLogoBitmap = MyGdi_CreateFromResource(L"MASTHEADLOGO");
-
-        initialized = TRUE;
-    }
-
-    if (layout_rtl) {
-
-        LPCDLGTEMPLATE tmpl = (LPCDLGTEMPLATE)Common_DlgTmplRtl(
-                                    hInstance, MAKEINTRESOURCE(STATUS_DIALOG));
-        r = DialogBoxIndirectParam(hInstance, tmpl,
-                           NULL, StatusDialogProc, (LPARAM)hInstance);
-
-    } else {
-
-        r = DialogBoxParam(hInstance, MAKEINTRESOURCE(STATUS_DIALOG),
-                           NULL, StatusDialogProc, (LPARAM)hInstance);
-    }
-
-    status_wnd = NULL;
-
-    return (r == IDOK);
-}
-
-
-//---------------------------------------------------------------------------
-// StartStatusDialog
-//---------------------------------------------------------------------------
-
-
-void StartStatusDialog()
-{
-    CreateThread(NULL, 0, DoStatusDialog, 0, 0, NULL);
-
-    for(int i=0; i < 100 && !status_wnd; i++)
-        Sleep(100);
-}
-
-
-//---------------------------------------------------------------------------
-// StopStatusDialog
-//---------------------------------------------------------------------------
-
-
-void StopStatusDialog()
-{
-    if (status_wnd)
-        EndDialog(status_wnd, IDOK);
-}
-
-
-//---------------------------------------------------------------------------
-// SetStatusInfo
-//---------------------------------------------------------------------------
-
-
-void SetStatusInfo(const WCHAR* info)
-{
-    if(status_wnd)
-        SetDlgItemText(status_wnd, ID_STATUS_INFO, info);
-}
-
-
-//---------------------------------------------------------------------------
-// SetStatusMsg
-//---------------------------------------------------------------------------
-
-
-void SetStatusMsg(ULONG msg, const WCHAR* info)
-{
-    if(status_wnd) {
-        WCHAR* str = SbieDll_FormatMessage1(msg, info);
-        SetDlgItemText(status_wnd, ID_STATUS_INFO, str);
-        LocalFree(str);
-    }
-}
 
 
 //---------------------------------------------------------------------------
@@ -544,9 +348,6 @@ NOINLINE void LaunchPhase2(void)
 
 NOINLINE void DeleteFiles(void)
 {
-    //if(!g_Silent) 
-    //    StartStatusDialog();
-    
     WCHAR boxname[BOXNAME_COUNT];
     int index = -1;
     while (1) {
@@ -556,9 +357,6 @@ NOINLINE void DeleteFiles(void)
         g_BoxName = boxname;
         DeleteFilesInBox(boxname);
     }
-
-    //if(!g_Silent) 
-    //    StopStatusDialog();
 }
 
 
@@ -633,12 +431,10 @@ void DeleteFilesInBox(const WCHAR *boxname)
             // files, junction points, and paths that are too long
             //
 
-            SetStatusMsg(MSG_3317, BoxFolder);
             WaitForFolder(BoxFolder, 10);
 
             ProcessFiles(BoxFolder);
 
-            SetStatusMsg(MSG_3318, BoxFolder);
             WaitForFolder(BoxFolder, 10);
 
             //
@@ -982,14 +778,12 @@ mainloop:
 
     PATHELEM *elem_next = AllocPathElem(heap, BoxPath, L"");
 
-    while (processing) {
+    while (1) {
 
         PATHELEM *elem = elem_next;
         if (! elem)
             break;
         elem_next = elem->next;
-
-        SetStatusInfo(elem->path);
 
         WCHAR *search_path = AllocPathElem(heap, elem->path, L"*")->path;
         WIN32_FIND_DATA data;
@@ -998,7 +792,7 @@ mainloop:
             continue;
         bool firstTime = true;
 
-        while (processing) {
+        while (1) {
             if (firstTime)
                 firstTime = false;
             else {
@@ -1192,9 +986,9 @@ int Delete_All_Sandboxes()
         HeapFree(GetProcessHeap(), 0, buf);
     }
 
-    StartStatusDialog();
+    bool failed = false;
 
-    for (auto I = dirs_to_remove.begin(); I != dirs_to_remove.end() && processing; ++I) {
+    for (auto I = dirs_to_remove.begin(); I != dirs_to_remove.end(); ++I) {
 
         const WCHAR* BoxFolder = I->c_str();
 
@@ -1202,12 +996,10 @@ int Delete_All_Sandboxes()
         if (attribs == INVALID_FILE_ATTRIBUTES)
             continue;
 
-        SetStatusMsg(MSG_3317, BoxFolder);
         WaitForFolder(BoxFolder, 10);
 
         ProcessFiles(BoxFolder);
 
-        SetStatusMsg(MSG_3318, BoxFolder);
         WaitForFolder(BoxFolder, 10);
 
         WCHAR cmd[1536];
@@ -1216,13 +1008,9 @@ int Delete_All_Sandboxes()
         wcscat(cmd, L"\"");
         bool ok = LaunchProgram(cmd, TRUE);
         
-        if (! ok) {
-            SetStatusMsg(MSG_3222, cmd);
-            Sleep(3000);
-        }
+        if (! ok)
+            failed = true;
     }
 
-    StopStatusDialog();
-
-    return processing == 1 ? EXIT_SUCCESS : EXIT_FAILURE;
+    return failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }

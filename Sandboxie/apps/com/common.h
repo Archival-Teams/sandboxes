@@ -45,9 +45,8 @@ static BOOLEAN IsWindows81 = FALSE;
 //---------------------------------------------------------------------------
 
 
-#define ErrorMessageBox(txt) {                                      \
-    MessageBox(                                                     \
-        NULL, txt, ServiceTitle, MB_ICONEXCLAMATION | MB_OK);       \
+#define ErrorLog(txt) {                                             \
+    SbieApi_Log(2301, L"%S: %S", ServiceTitle, txt);                \
     }                                                               \
 
 #define HOOK_WIN32(func) {                                          \
@@ -745,7 +744,7 @@ BOOL Hook_Service_Control_Manager(void)
     }
 
     if (!hook_success) {
-        ErrorMessageBox(L"Could not instrument service functions");
+        ErrorLog(L"Could not instrument service functions");
         return FALSE;
     }
     else
@@ -773,7 +772,7 @@ BOOL Service_Start_ServiceMain(WCHAR *SvcName, const WCHAR *SvcDllName, const UC
     if (!dll) {
         wcscpy(ErrorText, L"Could not load service DLL - ");
         wcscat(ErrorText, SvcDllName);
-        ErrorMessageBox(ErrorText);
+        ErrorLog(ErrorText);
         return FALSE;
     }
 
@@ -782,7 +781,7 @@ BOOL Service_Start_ServiceMain(WCHAR *SvcName, const WCHAR *SvcDllName, const UC
     if (!ServiceMain) {
         wsprintf(ErrorText,
             L"Could not locate ServiceMain routine - %S", SvcProcName);
-        ErrorMessageBox(ErrorText);
+        ErrorLog(ErrorText);
         return FALSE;
     }
 
