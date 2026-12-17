@@ -250,14 +250,14 @@ ASBXDLL_EXPORT  PSECURITY_DESCRIPTOR AsbxDll_GetPublicSD();
 
 ASBXDLL_EXPORT  const WCHAR* AsbxDll_FindArgumentEnd(const WCHAR* arguments);
 
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookSetServiceStatus(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookStartServiceCtrlDispatcherW(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookOpenServiceW(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookCloseServiceHandle(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookQueryServiceStatusEx(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookQueryServiceStatus(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookStartServiceW(VOID* hook);
-ASBXDLL_EXPORT  ULONG_PTR Scm_HookControlService(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookSetServiceStatus(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookStartServiceCtrlDispatcherW(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookOpenServiceW(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookCloseServiceHandle(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookQueryServiceStatusEx(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookQueryServiceStatus(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookStartServiceW(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR AsbxDll_ScmHookControlService(VOID* hook);
 
 
 #ifdef USE_MATCH_PATH_EX

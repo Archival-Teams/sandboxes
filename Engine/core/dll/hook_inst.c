@@ -159,7 +159,7 @@ ALIGNED BOOLEAN Hook_Analyze(
 #ifdef KERNEL_MODE
 			RtlStringCbPrintfW(text, sizeof(text),
 #else
-			Asbx_snwprintf(text, 64, 
+			AsbxDll_snwprintf(text, 64, 
 #endif
 				L"%08p:  %02X,%02X,%02X,%02X,"
                 L"%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X", addr,
@@ -175,7 +175,7 @@ ALIGNED BOOLEAN Hook_Analyze(
 #ifdef KERNEL_MODE
 		RtlStringCbPrintfW(text, 64,
 #else
-		Asbx_snwprintf(text, 64,
+		AsbxDll_snwprintf(text, 64,
 #endif
 			L"(fault at %p)", address);
         Log_Msg1(MSG_HOOK_ANALYZE, text);

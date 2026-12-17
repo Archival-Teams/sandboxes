@@ -87,11 +87,11 @@ extern void DeleteSandbox(
 
 
 extern "C" {
-    ASBXDLL_EXPORT NTSTATUS Key_GetName(
+    ASBXDLL_EXPORT NTSTATUS AsbxDll_KeyGetName(
         HANDLE RootDirectory, UNICODE_STRING* ObjectName,
         WCHAR** OutTruePath, WCHAR** OutCopyPath, BOOLEAN* OutIsBoxedPath);
 
-    ASBXDLL_EXPORT NTSTATUS File_GetName(
+    ASBXDLL_EXPORT NTSTATUS AsbxDll_FileGetName(
         HANDLE RootDirectory, UNICODE_STRING* ObjectName,
         WCHAR** OutTruePath, WCHAR** OutCopyPath, ULONG* OutFlags);
 }
@@ -1279,7 +1279,7 @@ void StartAutoRunKey(LPCWSTR lpKey)
     WCHAR* OutCopyPath;
     UNICODE_STRING objname;
     RtlInitUnicodeString(&objname, lpKey);
-    Key_GetName(NULL, &objname, &OutTruePath, &OutCopyPath, NULL);
+    AsbxDll_KeyGetName(NULL, &objname, &OutTruePath, &OutCopyPath, NULL);
 
 
 	OBJECT_ATTRIBUTES ObjectAttributes;
@@ -1488,7 +1488,7 @@ void StartAutoAutoFolder(LPCWSTR lpPath)
         goto cleanup;
 
     RtlInitUnicodeString(&objname, lpPath);
-    ntStatus = File_GetName(NULL, &objname, &OutTruePath, &OutCopyPath, NULL);
+    ntStatus = AsbxDll_FileGetName(NULL, &objname, &OutTruePath, &OutCopyPath, NULL);
     if (!NT_SUCCESS(ntStatus) || !OutCopyPath)
         goto cleanup;
 	

@@ -510,7 +510,7 @@ _FX BOOLEAN Gui_HookThread(GUI_HOOK *ghk, ULONG_PTR idThread)
 
 #ifdef DEBUG_HOOKS
     {   WCHAR msg[256];
-        Asbx_snwprintf(msg, 256, L"2 SetWindowsHookEx%c idHook=%d lpfn=%08X hMod=%08X dwThreadId=%d ; hhook=%08X error=%d\n",
+        AsbxDll_snwprintf(msg, 256, L"2 SetWindowsHookEx%c idHook=%d lpfn=%08X hMod=%08X dwThreadId=%d ; hhook=%08X error=%d\n",
         ghk->IsUnicode ? L'W' : L'A',
         ghk->idHook, ghk->lpfn, ghk->hMod, idThread, thd->hhk, GetLastError());
         OutputDebugString(msg);

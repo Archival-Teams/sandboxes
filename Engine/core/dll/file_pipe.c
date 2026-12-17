@@ -347,7 +347,7 @@ _FX NTSTATUS File_NtCreateMailslotFile(
     // STATUS_BAD_INITIAL_PC, or else it isn't a mailslot path.
     //
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
         ObjectAttributes->RootDirectory, ObjectAttributes->ObjectName,
         &TruePath, &CopyPath, NULL);
 
@@ -458,7 +458,7 @@ _FX NTSTATUS File_NtCreateNamedPipeFile(
     // STATUS_BAD_INITIAL_PC, or else it isn't a pipe path.
     //
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
         ObjectAttributes->RootDirectory, ObjectAttributes->ObjectName,
         &TruePath, &CopyPath, NULL);
 
@@ -1464,7 +1464,7 @@ _FX NTSTATUS File_NtDeviceIoControlFile(
 
         __try {
 
-            status = File_GetName(
+            status = AsbxDll_FileGetName(
                 FileHandle, NULL, &TruePath, &CopyPath, NULL);
 
             if (_wcsnicmp(TruePath, File_NamedPipe, 8) == 0) {

@@ -564,9 +564,9 @@ WCHAR* GetDynamicLpcPortName(const WCHAR* wszPortId)
         WCHAR text[130];
 
         if (rpl && NT_SUCCESS(rpl->h.status))
-            Asbx_snwprintf(text, 130, L"Resolved dynamic port: %s; endpoint: %s", req.wszPortId, rpl->wszPortName);
+            AsbxDll_snwprintf(text, 130, L"Resolved dynamic port: %s; endpoint: %s", req.wszPortId, rpl->wszPortName);
         else
-            Asbx_snwprintf(text, 130, L"Failed to resolve dynamic port: %s; status: %08X", req.wszPortId, rpl ? rpl->h.status : 0);
+            AsbxDll_snwprintf(text, 130, L"Failed to resolve dynamic port: %s; status: %08X", req.wszPortId, rpl ? rpl->h.status : 0);
 
         AsbxApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, text);
     }
@@ -774,8 +774,8 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
     {
         WCHAR msg[512];
 
-        //Asbx_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingFromStringBindingW StringBinding = '%s', BindingHandle = 0x%X, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
-        Asbx_snwprintf(msg, 512, L"StringBinding = '%s', wstrPortName = '%s', BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'",
+        //AsbxDll_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingFromStringBindingW StringBinding = '%s', BindingHandle = 0x%X, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
+        AsbxDll_snwprintf(msg, 512, L"StringBinding = '%s', wstrPortName = '%s', BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'",
             StringBinding, wstrPortName, *OutBinding, status, use_RpcMgmtSetComTimeout,
             CallingModule ? CallingModule : L"unknown");
 
@@ -887,8 +887,8 @@ _FX RPC_STATUS RpcRt_RpcBindingCreateW(
     {
         WCHAR msg[512];
 
-        //Asbx_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingCreateW Endpoint = '%s', UUID = %s, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
-        Asbx_snwprintf(msg, 512, L"Endpoint = '%s', UUID = %s, BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'", 
+        //AsbxDll_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingCreateW Endpoint = '%s', UUID = %s, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
+        AsbxDll_snwprintf(msg, 512, L"Endpoint = '%s', UUID = %s, BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'", 
             Template && Template->StringEndpoint ? Template->StringEndpoint : L"null",
             StringUuid, *Binding, status, use_RpcMgmtSetComTimeout,
             CallingModule ? CallingModule : L"unknown");
@@ -1006,16 +1006,16 @@ void RpcRt_NdrClientCallX(const WCHAR* Function, void* ReturnAddress, PMIDL_STUB
             WCHAR interfaceID[48];
             Asbx_StringFromGUID(&rpcInterface->InterfaceId.SyntaxGUID, interfaceID);
 
-            Asbx_snwprintf(text, 512, L"Calling %s UUID = %s}, %d.%d, BindingHandle = 0x%X (%X), caller = '%s'", Function, interfaceID,
+            AsbxDll_snwprintf(text, 512, L"Calling %s UUID = %s}, %d.%d, BindingHandle = 0x%X (%X), caller = '%s'", Function, interfaceID,
                 rpcInterface->InterfaceId.SyntaxVersion.MajorVersion, rpcInterface->InterfaceId.SyntaxVersion.MinorVersion, pHandle ? *pHandle : NULL, HandleType, CallingModule);
         }
         else
         {
-            Asbx_snwprintf(text, 512, L"Calling %s caller = '%s'", Function, CallingModule);
+            AsbxDll_snwprintf(text, 512, L"Calling %s caller = '%s'", Function, CallingModule);
         }
     }
     __except (EXCEPTION_EXECUTE_HANDLER) {
-        Asbx_snwprintf(text, 512, L"Calling %s, caused log exception, caller = '%s'", Function, CallingModule);
+        AsbxDll_snwprintf(text, 512, L"Calling %s, caused log exception, caller = '%s'", Function, CallingModule);
     }
 
     AsbxApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, text);

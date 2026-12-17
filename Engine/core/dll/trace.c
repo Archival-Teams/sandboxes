@@ -150,7 +150,7 @@ ALIGNED void Trace_RtlSetLastWin32Error(ULONG err)
 {
     if (err) {
 		WCHAR strW[64];
-        Asbx_snwprintf(strW, 64, L"SetError: %d\n", err);
+        AsbxDll_snwprintf(strW, 64, L"SetError: %d\n", err);
 		AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
     }
     __sys_RtlSetLastWin32Error(err);
@@ -178,7 +178,7 @@ ALIGNED void Trace_OutputDebugStringW(const WCHAR *strW)
 ALIGNED void Trace_OutputDebugStringA(const UCHAR *strA)
 {
 	WCHAR strW[256 + 1];
-	Asbx_snwprintf(strW, 256 + 1, L"%S", strA); // convert to WCHAR
+	AsbxDll_snwprintf(strW, 256 + 1, L"%S", strA); // convert to WCHAR
 	AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
 
     __sys_OutputDebugStringA(strA);
@@ -432,7 +432,7 @@ VOID InstrumentationTrace(ULONG_PTR ReturnAddress, NTSTATUS ReturnStatus)
                 FunctionName += 2;
 
             WCHAR trace_str[128];
-            ULONG len = Asbx_snwprintf(trace_str, 128, L"%S%S%cstatus = 0x%X", 
+            ULONG len = AsbxDll_snwprintf(trace_str, 128, L"%S%S%cstatus = 0x%X", 
                 FunctionName ? FunctionName : "Unknown Function", 
                 NtFunction == MatchFunction ? "" : "(?)",
                 '\0',
@@ -539,7 +539,7 @@ void BufferToHexW(const void* lpBuffer, size_t nSize, wchar_t* outBuf, size_t ou
 
     for (size_t i = 0; i < nSize && offset + 4 < outBufSize; ++i)
     {
-        int written = Asbx_snwprintf(outBuf + offset, outBufSize - offset, L"%02X", p[i]);
+        int written = AsbxDll_snwprintf(outBuf + offset, outBufSize - offset, L"%02X", p[i]);
         if (written <= 0 || (size_t)written >= outBufSize - offset)
             break;
         offset += written;

@@ -328,7 +328,7 @@ ALIGNED void Debug_RtlSetLastWin32Error(ULONG err)
     if (err) {
         if (InterlockedIncrement(&InError) == 1) {
             WCHAR txt[64];
-            Asbx_snwprintf(txt, 64, L"SetErr %d\n", err);
+            AsbxDll_snwprintf(txt, 64, L"SetErr %d\n", err);
             OutputDebugString(txt);
             InterlockedDecrement(&InError);
         }
@@ -382,7 +382,7 @@ ALIGNED BOOL Debug_DebugActiveProcess(ULONG dwProcessId)
     ULONG err;
 
     WCHAR txt[128];
-    Asbx_snwprintf(txt, 128, L"Debug Active Process Id %d\n", dwProcessId);
+    AsbxDll_snwprintf(txt, 128, L"Debug Active Process Id %d\n", dwProcessId);
     OutputDebugString(txt);
     Debug_dwProcessId = dwProcessId;
 
@@ -411,7 +411,7 @@ ALIGNED BOOL Debug_WaitForDebugEvent(
     ok = __sys_WaitForDebugEvent(lpDebugEvent, dwMilliseconds);
     err = GetLastError();
 
-    Asbx_snwprintf(txt, 256, L"Debug Event %d on Process Id %d\n",
+    AsbxDll_snwprintf(txt, 256, L"Debug Event %d on Process Id %d\n",
         ok ? lpDebugEvent->dwDebugEventCode : 0,
         ok ? lpDebugEvent->dwProcessId : 0);
     OutputDebugString(txt);
@@ -513,7 +513,7 @@ void DbgTrace(const char* format, ...)
     extern int(__cdecl *P_vsnprintf)(char *_Buffer, size_t Count, const char * const, va_list Args);
     P_vsnprintf(tmp1, sizeof(tmp1), format, va_args);
 
-    Asbx_snwprintf((WCHAR *)tmp2, sizeof(tmp2)/sizeof(WCHAR), L"%S", tmp1);
+    AsbxDll_snwprintf((WCHAR *)tmp2, sizeof(tmp2)/sizeof(WCHAR), L"%S", tmp1);
 
     AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, tmp2);
 

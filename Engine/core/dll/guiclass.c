@@ -130,7 +130,7 @@ _FX BOOLEAN Gui_InitClass(HMODULE module)
     len = (wcslen(Sandbox) + 1 + wcslen(Dll_BoxName) + 1 + 1)
         * sizeof(WCHAR);
     Gui_BoxPrefixW = Dll_Alloc(len);
-    Asbx_snwprintf(Gui_BoxPrefixW, len / sizeof(WCHAR), L"%s:%s:", Sandbox, Dll_BoxName);
+    AsbxDll_snwprintf(Gui_BoxPrefixW, len / sizeof(WCHAR), L"%s:%s:", Sandbox, Dll_BoxName);
     Gui_BoxPrefix_Len = wcslen(Gui_BoxPrefixW);
 
     len = Gui_BoxPrefix_Len + 1;
@@ -175,7 +175,7 @@ _FX BOOLEAN Gui_InitClass(HMODULE module)
     }
 
     //WCHAR text[128];
-    //Asbx_snwprintf(text, ARRAYSIZE(text), L"Gui_OpenAllWinClasses: %d; Gui_RenameClasses: %d", Gui_OpenAllWinClasses, Gui_RenameClasses);
+    //AsbxDll_snwprintf(text, ARRAYSIZE(text), L"Gui_OpenAllWinClasses: %d; Gui_RenameClasses: %d", Gui_OpenAllWinClasses, Gui_RenameClasses);
     //AsbxApi_MonitorPutMsg(MONITOR_DEBUG, text);
 
     Gui_UseProtectScreen = AsbxApi_QueryConfBool(NULL, L"CoverBoxedWindows", FALSE);

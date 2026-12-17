@@ -168,7 +168,7 @@ _FX UCHAR GetSetCustomLevel(UCHAR SetLevel)
 
         if (! NT_SUCCESS(status)) {
             value_info.Data[0] = 0;
-            Asbx_snwprintf(path, 256, L"%d [%08X]", -2, status);
+            AsbxDll_snwprintf(path, 256, L"%d [%08X]", -2, status);
             AsbxApi_Log(2206, path);
         }
 
@@ -201,7 +201,7 @@ _FX UCHAR GetSetCustomLevel(UCHAR SetLevel)
 
         if (! NT_SUCCESS(status)) {
 
-            Asbx_snwprintf(path, 256, L"%d [%08X]", -3, status);
+            AsbxDll_snwprintf(path, 256, L"%d [%08X]", -3, status);
             AsbxApi_Log(2206, path);
         }
     }
@@ -258,7 +258,7 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
     }
 
     if (! NT_SUCCESS(status)) {
-        Asbx_snwprintf(err, 64, L"[11 / %08X]", status);
+        AsbxDll_snwprintf(err, 64, L"[11 / %08X]", status);
         AsbxApi_Log(2326, err);
         return FALSE;
     }
@@ -282,7 +282,7 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
 
     } else if (status != STATUS_OBJECT_NAME_COLLISION) {
 
-		Asbx_snwprintf(err, 64, L"[22 / %08X]", status);
+		AsbxDll_snwprintf(err, 64, L"[22 / %08X]", status);
         AsbxApi_Log(2326, err);
         NtClose(hkey1);
         return FALSE;
@@ -300,7 +300,7 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
     NtClose(hkey1);
 
     if (! NT_SUCCESS(status)) {
-		Asbx_snwprintf(err, 64, L"[33 / %08X]", status);
+		AsbxDll_snwprintf(err, 64, L"[33 / %08X]", status);
         AsbxApi_Log(2326, err);
     }
 
@@ -339,7 +339,7 @@ _FX BOOLEAN DisableDCOM(void)
         if (status != STATUS_BAD_INITIAL_PC &&
             status != STATUS_OBJECT_NAME_NOT_FOUND) {
 
-			Asbx_snwprintf(err, 64, L"[21 / %08X]", status);
+			AsbxDll_snwprintf(err, 64, L"[21 / %08X]", status);
             AsbxApi_Log(2309, err);
         }
 
@@ -349,7 +349,7 @@ _FX BOOLEAN DisableDCOM(void)
         RtlInitUnicodeString(&objname, L"EnableDCOM");
         status = NtSetValueKey(handle, &objname, 0, REG_SZ, &no, sizeof(no));
         if (! NT_SUCCESS(status)) {
-			Asbx_snwprintf(err, 64, L"[22 / %08X]", status);
+			AsbxDll_snwprintf(err, 64, L"[22 / %08X]", status);
             AsbxApi_Log(2309, err);
         }
 
@@ -1006,7 +1006,7 @@ _FX void AutoExec(void)
                 AsbxDll_ExpandAndRunProgram(buf1);
 
             } else {
-                Asbx_snwprintf(error_str, 16, L"%d [%08X]", index, status);
+                AsbxDll_snwprintf(error_str, 16, L"%d [%08X]", index, status);
                 AsbxApi_Log(2206, error_str);
             }
         }
@@ -1687,7 +1687,7 @@ ULONG Nsi_NsiAllocateAndGetTable(int a1, struct NPI_MODULEID* NPI_MS_ID, unsigne
 		        else
 		        {
                     WCHAR NicIndex[30] = { 0 };
-                    Asbx_snwprintf(NicIndex, 30, L"%d", num);
+                    AsbxDll_snwprintf(NicIndex, 30, L"%d", num);
 
                     WCHAR Value[30] = { 0 };
 				    AsbxDll_GetSettingsForName(NULL, NicIndex, L"NetworkAdapterMAC", Value, sizeof(Value), L"");
@@ -1908,7 +1908,7 @@ _FX BOOLEAN Custom_OsppcDll(HMODULE module)
 wchar_t* GuidToString(const GUID guid)
 {
 	static wchar_t buf[64] = {0};
-	Asbx_snwprintf(buf, sizeof(buf),
+	AsbxDll_snwprintf(buf, sizeof(buf),
 		L"%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",
 		guid.Data1, guid.Data2, guid.Data3,
 		guid.Data4[0], guid.Data4[1], guid.Data4[2], guid.Data4[3],
@@ -1961,7 +1961,7 @@ _FX BOOLEAN  Custom_ProductID(void)
 				chain3 = Dll_rand() % 10000 + 9999,
 				chain4 = Dll_rand() % 10000 + 9999
 				;
-			Asbx_snwprintf(tmp, 34, L"%05d-%05d-%05d-%05d", chain1, chain2, chain3, chain4);
+			AsbxDll_snwprintf(tmp, 34, L"%05d-%05d-%05d-%05d", chain1, chain2, chain3, chain4);
 			
 			
 			status = NtSetValueKey(

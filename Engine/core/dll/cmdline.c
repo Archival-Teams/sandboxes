@@ -1669,7 +1669,7 @@ BOOLEAN CmdLine_Build(
         rule->expanded = AsbxDll_ExpandEnvironmentStrings(*value, 0x7FFF, &expansion_status);
         if (!rule->expanded || !NT_SUCCESS(expansion_status)) {
             WCHAR diagnostic[160];
-            Asbx_snwprintf(diagnostic, ARRAYSIZE(diagnostic),
+            AsbxDll_snwprintf(diagnostic, ARRAYSIZE(diagnostic),
                 L"CustomProcessCommandLine: expansion failed (%08X); %s",
                 expansion_status, rule->expanded ? L"some variables kept literal" : L"plan discarded");
             AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, diagnostic);

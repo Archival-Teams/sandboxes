@@ -1378,10 +1378,10 @@ _FX void *AsbxDll_Hook(
         // store full function name
         int len;
         if (ModuleName) {
-            len = Asbx_snprintf(ip.pB, 96, "%S!%s", ModuleName, SourceFuncName);
+            len = AsbxDll_snprintf(ip.pB, 96, "%S!%s", ModuleName, SourceFuncName);
             pTrace->name = ip.pB + wcslen(ModuleName) + 1;
         } else {
-            len = Asbx_snprintf(ip.pB, 96, "%s", SourceFuncName);
+            len = AsbxDll_snprintf(ip.pB, 96, "%s", SourceFuncName);
             pTrace->name = ip.pB + 1;
         }
         ip.pB += len + 1;
@@ -1457,7 +1457,7 @@ finish:
         WCHAR dbg[1024];
 		WCHAR* dbg_ptr = dbg;
 		size_t dbg_size = ARRAYSIZE(dbg);
-        int len = Asbx_snwprintf(dbg_ptr, dbg_size, L"%sHooking%s: %s!%S", 
+        int len = AsbxDll_snwprintf(dbg_ptr, dbg_size, L"%sHooking%s: %s!%S", 
             !func ? L"FAILED " : (HookStats & HOOK_STAT_SKIPPED) ? L"Skipped " : L"", 
             (HookStats & HOOK_STAT_TRACE) ? L" (trace)" : L"", 
             ModuleName ? ModuleName : L"unknown", 
@@ -1465,18 +1465,18 @@ finish:
 		dbg_ptr += len;
 		dbg_size -= len;
         if (HookStats & HOOK_STAT_CHROME_FAIL) {
-            len = Asbx_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Unresolved)");
+            len = AsbxDll_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Unresolved)");
             dbg_ptr += len;
             dbg_size -= len;
         }
         else if (HookStats & HOOK_STAT_CHROME) {
-            len = Asbx_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Hooked)");
+            len = AsbxDll_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Hooked)");
             dbg_ptr += len;
             dbg_size -= len;
         }
 #ifdef _M_ARM64EC
         if (HookStats & HOOK_STAT_NO_FFS) {
-            len = Asbx_snwprintf(dbg_ptr, dbg_size, L" FFS Target not found, hooked x86 code instead");
+            len = AsbxDll_snwprintf(dbg_ptr, dbg_size, L" FFS Target not found, hooked x86 code instead");
             dbg_ptr += len;
             dbg_size -= len;
         }
@@ -2073,9 +2073,9 @@ _FX VOID AsbxDll_DumpProlog(void* addr, const wchar_t* func)
 {
     wchar_t buffer[1024];
     wchar_t* ptr = buffer;
-    ptr += Asbx_snwprintf(ptr, 256, L"%S: %p ", func, addr);
+    ptr += AsbxDll_snwprintf(ptr, 256, L"%S: %p ", func, addr);
     for (int i = 0; i < 48; i++)
-        ptr += Asbx_snwprintf(ptr, 16, L"%02x", ((BYTE*)addr)[i]);
+        ptr += AsbxDll_snwprintf(ptr, 16, L"%02x", ((BYTE*)addr)[i]);
     wcscat(buffer, L"\r\n");
     OutputDebugStringW(buffer);
 }

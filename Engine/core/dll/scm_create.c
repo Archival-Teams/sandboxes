@@ -837,7 +837,7 @@ _FX BOOL AsbxDll_StartBoxedService(const WCHAR *ServiceName, BOOLEAN WithAdd)
     ULONG retries, error;
 
 	WCHAR text[130];
-	Asbx_snwprintf(text, 130, L"StartBoxedService; name: '%s'", ServiceName); 
+	AsbxDll_snwprintf(text, 130, L"StartBoxedService; name: '%s'", ServiceName); 
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
@@ -1108,7 +1108,7 @@ _FX BOOL Scm_StartServiceWImpl(
         return FALSE;
 
     WCHAR text[130];
-	Asbx_snwprintf(text, 130, L"StartService: %s", ServiceName);
+	AsbxDll_snwprintf(text, 130, L"StartService: %s", ServiceName);
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     if (Scm_IsBoxedService(ServiceName))
@@ -1139,11 +1139,11 @@ _FX BOOL Scm_StartServiceWImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookStartServiceW
+// AsbxDll_ScmHookStartServiceW
 //---------------------------------------------------------------------------
 
 
-ULONG_PTR Scm_HookStartServiceW(VOID* hook)
+ULONG_PTR AsbxDll_ScmHookStartServiceW(VOID* hook)
 {
 	__my_StartServiceW = hook;
 	return (ULONG_PTR)Scm_StartServiceWImpl;
@@ -1183,13 +1183,13 @@ _FX BOOL Scm_StartServiceA(
 _FX ULONG Scm_ServiceMainThread(ULONG_PTR *args)
 {
     WCHAR text[130];
-    Asbx_snwprintf(text, 130, L"ServiceMainThread; begin");
+    AsbxDll_snwprintf(text, 130, L"ServiceMainThread; begin");
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     typedef void (*P_Main)(ULONG argc, void **argv);
     ((P_Main)args[0])(1, (void **)&args[1]);
 
-    Asbx_snwprintf(text, 130, L"ServiceMainThread; end");
+    AsbxDll_snwprintf(text, 130, L"ServiceMainThread; end");
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
@@ -1291,7 +1291,7 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
     }
 
     WCHAR text[130];
-	Asbx_snwprintf(text, 130, L"StartServiceCtrlDispatcher; name: '%s'", ServiceName);
+	AsbxDll_snwprintf(text, 130, L"StartServiceCtrlDispatcher; name: '%s'", ServiceName);
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
@@ -1409,7 +1409,7 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
     // if the service never started, report error
     //
 
-    Asbx_snwprintf(text, 130, L"StartServiceCtrlDispatcher; result: %s", Scm_Started ? L"success" : L"failure");
+    AsbxDll_snwprintf(text, 130, L"StartServiceCtrlDispatcher; result: %s", Scm_Started ? L"success" : L"failure");
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     if (! Scm_Started) {
@@ -1434,11 +1434,11 @@ _FX BOOL Scm_StartServiceCtrlDispatcherWImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookStartServiceCtrlDispatcherW
+// AsbxDll_ScmHookStartServiceCtrlDispatcherW
 //---------------------------------------------------------------------------
 
 
-_FX ULONG_PTR Scm_HookStartServiceCtrlDispatcherW(VOID* hook)
+_FX ULONG_PTR AsbxDll_ScmHookStartServiceCtrlDispatcherW(VOID* hook)
 {
 	__my_StartServiceCtrlDispatcherW = hook;
 	return (ULONG_PTR)Scm_StartServiceCtrlDispatcherWImpl;
@@ -1572,7 +1572,7 @@ _FX BOOL Scm_SetServiceStatus_Internal(
     }
 
     WCHAR text[130];
-    Asbx_snwprintf(text, 130, L"SetServiceStatus; status: <%08X>", lpServiceStatus->dwCurrentState);
+    AsbxDll_snwprintf(text, 130, L"SetServiceStatus; status: <%08X>", lpServiceStatus->dwCurrentState);
     AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
 #define MySetValueKey()                         \
@@ -1642,11 +1642,11 @@ _FX BOOL Scm_SetServiceStatusImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookSetServiceStatus
+// AsbxDll_ScmHookSetServiceStatus
 //---------------------------------------------------------------------------
 
 
-_FX ULONG_PTR Scm_HookSetServiceStatus(VOID* hook)
+_FX ULONG_PTR AsbxDll_ScmHookSetServiceStatus(VOID* hook)
 {
 	__my_SetServiceStatus = hook;
 	return (ULONG_PTR)Scm_SetServiceStatusImpl;
@@ -1782,11 +1782,11 @@ _FX BOOL Scm_ControlServiceImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookControlService
+// AsbxDll_ScmHookControlService
 //---------------------------------------------------------------------------
 
 
-ULONG_PTR Scm_HookControlService(VOID* hook)
+ULONG_PTR AsbxDll_ScmHookControlService(VOID* hook)
 {
 	__my_ControlService = hook;
 	return (ULONG_PTR)Scm_ControlServiceImpl;

@@ -382,7 +382,7 @@ _FX BOOL SH32_BreakoutDocument(const WCHAR* path, ULONG len)
 
         if (!_QueueName) {
             _QueueName = Dll_Alloc(32 * sizeof(WCHAR));
-            Asbx_snwprintf(_QueueName, 32, L"*USERPROXY_%08X", Dll_SessionId);
+            AsbxDll_snwprintf(_QueueName, 32, L"*USERPROXY_%08X", Dll_SessionId);
         }
 
         ULONG path_len = (len + 1) * sizeof(WCHAR);
@@ -729,7 +729,7 @@ static void SH32_TraceShellNotifyIcon(
         TlsData->sh32_notify_trace_guid = lpData->guidItem;
 
     if (guidField) {
-        Asbx_snwprintf(guid, ARRAYSIZE(guid),
+        AsbxDll_snwprintf(guid, ARRAYSIZE(guid),
             L"{%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X}",
             (unsigned)lpData->guidItem.Data1,
             (unsigned)lpData->guidItem.Data2,
@@ -746,7 +746,7 @@ static void SH32_TraceShellNotifyIcon(
         wcscpy(guid, L"<not-present>");
 
     TlsData->sh32_notify_trace_active = TRUE;
-    Asbx_snwprintf(msg, ARRAYSIZE(msg),
+    AsbxDll_snwprintf(msg, ARRAYSIZE(msg),
         L"Shell_NotifyIconW: msg=%lu cbSize=%lu flags=0x%08lX "
         L"NIF_GUID=%u guid=%s hwnd=0x%08lX uid=%lu route=%s",
         (ULONG)dwMessage,
@@ -2438,7 +2438,7 @@ static void SH32_FakeDisp_TraceName(const WCHAR *objectName, const WCHAR *member
 {
     WCHAR text[192];
 
-    Asbx_snwprintf(text, 192, L"UseFakeShellDispatch[D0]: %s.GetIDsOfNames(%s) -> %08X",
+    AsbxDll_snwprintf(text, 192, L"UseFakeShellDispatch[D0]: %s.GetIDsOfNames(%s) -> %08X",
         objectName ? objectName : L"?",
         memberName ? memberName : L"?",
         (ULONG)hr);
@@ -2449,7 +2449,7 @@ static void SH32_FakeDisp_TraceInvoke(const WCHAR *objectName, const WCHAR *memb
 {
     WCHAR text[192];
 
-    Asbx_snwprintf(text, 192, L"UseFakeShellDispatch[D1]: %s.Invoke(%s,%04X) -> %08X",
+    AsbxDll_snwprintf(text, 192, L"UseFakeShellDispatch[D1]: %s.Invoke(%s,%04X) -> %08X",
         objectName ? objectName : L"?",
         memberName ? memberName : L"?",
         (ULONG)wFlags,

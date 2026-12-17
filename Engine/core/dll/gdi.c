@@ -275,7 +275,7 @@ _FX ULONG_PTR Gdi_GdiDllInitialize_Common(
     if (rc != 0) {
 
         WCHAR errtxt[48];
-        Asbx_snwprintf(errtxt, 48, L"GdiInit.%08p", (void*)rc);
+        AsbxDll_snwprintf(errtxt, 48, L"GdiInit.%08p", (void*)rc);
         AsbxApi_Log(2205, errtxt);
     }
 

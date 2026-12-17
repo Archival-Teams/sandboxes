@@ -83,7 +83,7 @@ _FX void AsbxDll_SetStartError(ULONG Level)
 	len = (wcslen(ErrorText) + 32);
     AsbxDll_StartError = Dll_Alloc(len * sizeof(WCHAR));
 
-    Asbx_snwprintf(AsbxDll_StartError, len,
+    AsbxDll_snwprintf(AsbxDll_StartError, len,
              L"[%02X / %d] %s", Level, ErrorCode, ErrorText);
 
     LocalFree(ErrorText);
@@ -683,7 +683,7 @@ static UCHAR Support_BuiltinDomainRid[12] = {
 // AsbxDll_FormatMessage_2
 //---------------------------------------------------------------------------
 
-extern int __CRTDECL Asbx_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
+extern int __CRTDECL AsbxDll_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
 
 _FX ULONG AsbxDll_FormatMessage_2(WCHAR **text_ptr, const WCHAR **ins)
 {
@@ -822,7 +822,7 @@ _FX WCHAR *AsbxDll_FormatMessage(ULONG code, const WCHAR **ins)
         out = LocalAlloc(LMEM_FIXED, 128 * sizeof(WCHAR));
         if (out) {
             static const WCHAR *_empty = L"";
-            Asbx_snwprintf(out, 128, L"err=%08X ... str1=%40.40s ... str2=%40.40s",
+            AsbxDll_snwprintf(out, 128, L"err=%08X ... str1=%40.40s ... str2=%40.40s",
                      code,
                      ins && ins[0] ? ins[0] : _empty,
                      ins && ins[1] ? ins[1] : _empty);

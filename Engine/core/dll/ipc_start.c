@@ -41,7 +41,7 @@ _FX HANDLE Ipc_GetServerEvent(const WCHAR *service, BOOLEAN *create_flag)
     WCHAR event_name[64];
     HANDLE hEvent;
 
-    Asbx_snwprintf(event_name, 64, ASBX_BOXED_ L"ServiceInitComplete_%s", service);
+    AsbxDll_snwprintf(event_name, 64, ASBX_BOXED_ L"ServiceInitComplete_%s", service);
 
     //
     // in an AppContainer process kernelbase resolves the name below
@@ -61,7 +61,7 @@ _FX HANDLE Ipc_GetServerEvent(const WCHAR *service, BOOLEAN *create_flag)
         if (create_flag)
             *create_flag = FALSE;
 
-        Asbx_snwprintf(path, 128, L"\\Sessions\\%d\\BaseNamedObjects\\%s", Dll_SessionId, event_name);
+        AsbxDll_snwprintf(path, 128, L"\\Sessions\\%d\\BaseNamedObjects\\%s", Dll_SessionId, event_name);
         RtlInitUnicodeString(&objname, path);
         InitializeObjectAttributes(&objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
@@ -198,7 +198,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
                 else {
 
                     //WCHAR *fullpath = Dll_AllocTemp(512 * sizeof(WCHAR));
-                    //Asbx_snwprintf(fullpath, 512, L"\"%s\\%s\"", Dll_HomeDosPath, program);
+                    //AsbxDll_snwprintf(fullpath, 512, L"\"%s\\%s\"", Dll_HomeDosPath, program);
 
                     //
 					// Note: ServiceServer::CanAccessSCM has a special case to permit DcomLaunch to start services without being system

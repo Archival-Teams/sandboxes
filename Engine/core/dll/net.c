@@ -292,13 +292,13 @@ BOOLEAN WSA_isBlockLocalLoop = FALSE;
 // Debug helpers (controlled by NetFwTrace setting)
 //---------------------------------------------------------------------------
 
-// Helper macro that uses Asbx_snwprintf to build BindIP-prefixed trace messages
-// Since Asbx_snwprintf doesn't have a va_list variant, we use a macro to inject the prefix
+// Helper macro that uses AsbxDll_snwprintf to build BindIP-prefixed trace messages
+// Since AsbxDll_snwprintf doesn't have a va_list variant, we use a macro to inject the prefix
 #define WSA_DebugBindMsg(fmt, ...) \
     do { \
         if (WSA_TraceFlag) { \
             wchar_t _msg[512]; \
-            int _res = Asbx_snwprintf(_msg, sizeof(_msg)/sizeof(_msg[0]), L"BindIP; " fmt, ##__VA_ARGS__); \
+            int _res = AsbxDll_snwprintf(_msg, sizeof(_msg)/sizeof(_msg[0]), L"BindIP; " fmt, ##__VA_ARGS__); \
             if (_res >= 0) \
                 AsbxApi_MonitorPutMsg(MONITOR_OTHER, _msg); \
         } \
@@ -917,16 +917,16 @@ _FX void WSA_DumpIP(ADDRESS_FAMILY af, IP_ADDRESS* pIP, wchar_t* pStr)
         af = AF_INET; // print mapped ipv4 addresses natively
 
     if (af == AF_INET6) {
-		Asbx_snwprintf(pStr, 45+10, L"; IPv6: %02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x",
+		AsbxDll_snwprintf(pStr, 45+10, L"; IPv6: %02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x",
 			pIP->Data[0], pIP->Data[1], pIP->Data[2], pIP->Data[3], pIP->Data[4], pIP->Data[5], pIP->Data[6], pIP->Data[7],
 			pIP->Data[8], pIP->Data[9], pIP->Data[10], pIP->Data[11], pIP->Data[12], pIP->Data[13], pIP->Data[14], pIP->Data[15]);
 	}
 	else if (af == AF_INET) {
-		Asbx_snwprintf(pStr, 15+10, L"; IPv4: %d.%d.%d.%d",
+		AsbxDll_snwprintf(pStr, 15+10, L"; IPv4: %d.%d.%d.%d",
             pIP->Data[12], pIP->Data[13], pIP->Data[14], pIP->Data[15]);
 	}
     else
-        Asbx_snwprintf(pStr, 5 + 10, L"; %d: ???", af);
+        AsbxDll_snwprintf(pStr, 5 + 10, L"; %d: ???", af);
 }
 
 //---------------------------------------------------------------------------
@@ -989,7 +989,7 @@ _FX int WSA_IsBlockedTraffic(const short *addr, int addrlen, int protocol)
 
         if (WSA_TraceFlag){
             WCHAR msg[256];
-            Asbx_snwprintf(msg, 256, L"Network Traffic; Port: %u; Prot: %u", port, protocol);
+            AsbxDll_snwprintf(msg, 256, L"Network Traffic; Port: %u; Prot: %u", port, protocol);
             WSA_DumpIP(addr[0], &ip, msg);
             AsbxApi_MonitorPutMsg(MONITOR_NETFW | (block ? MONITOR_DENY : MONITOR_OPEN), msg);
         }

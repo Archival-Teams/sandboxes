@@ -264,10 +264,10 @@ _FX WCHAR *Cred_GetName(
     name = Dll_Alloc(len * sizeof(WCHAR));
 
     if (DomainName)
-        Asbx_snwprintf(name, len, L"%s%s-%s", Cred_DomainCred, DomainName, TargetName);
+        AsbxDll_snwprintf(name, len, L"%s%s-%s", Cred_DomainCred, DomainName, TargetName);
     else
-        //Asbx_snwprintf(name, len, L"%s%08X-%s", Cred_SimpleCred, Type, TargetName);
-        Asbx_snwprintf(name, len, L"%s-%s", Cred_SimpleCred, TargetName);
+        //AsbxDll_snwprintf(name, len, L"%s%08X-%s", Cred_SimpleCred, Type, TargetName);
+        AsbxDll_snwprintf(name, len, L"%s-%s", Cred_SimpleCred, TargetName);
 
     return name;
 }
@@ -730,7 +730,7 @@ _FX BOOL Cred_CredWriteW(void *pCredential, ULONG Flags)
 
     /*if (Cred_Trace) {
         WCHAR msg[1024];
-        Asbx_snwprintf(msg, 1024, L"CredWriteW: %s (%d)", cred->TargetName, cred->Type);
+        AsbxDll_snwprintf(msg, 1024, L"CredWriteW: %s (%d)", cred->TargetName, cred->Type);
         AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     }*/
 
@@ -801,7 +801,7 @@ _FX BOOL Cred_CredReadW(
 
     /*if (Cred_Trace) {
         WCHAR msg[1024];
-        Asbx_snwprintf(msg, 1024, L"CredReadW: %s (%d) = %d", TargetName, Type, FAILED(hr) ? ok : (ok ? 2 : -1));
+        AsbxDll_snwprintf(msg, 1024, L"CredReadW: %s (%d) = %d", TargetName, Type, FAILED(hr) ? ok : (ok ? 2 : -1));
         AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     }*/
 

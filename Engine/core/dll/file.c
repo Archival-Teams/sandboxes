@@ -116,7 +116,7 @@ NTSTATUS File_GetTruePath(WCHAR *CopyPath, WCHAR **OutTruePath);
 
 WCHAR* File_FindSnapshotPath(WCHAR* CopyPath);
 
-ASBXDLL_EXPORT NTSTATUS File_GetName(
+ASBXDLL_EXPORT NTSTATUS AsbxDll_FileGetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, ULONG *OutFlags);
 
@@ -1041,11 +1041,11 @@ _FX NTSTATUS File_GetTruePath(WCHAR *CopyPath, WCHAR **OutTruePath)
 
 
 //---------------------------------------------------------------------------
-// File_GetName
+// AsbxDll_FileGetName
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS File_GetName(
+_FX NTSTATUS AsbxDll_FileGetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, ULONG *OutFlags)
 {	
@@ -2753,7 +2753,7 @@ _FX NTSTATUS File_GetName_FromFileId(
     if (FileHandle) {
 
         status =
-            File_GetName(FileHandle, NULL, OutTruePath, OutCopyPath, NULL);
+            AsbxDll_FileGetName(FileHandle, NULL, OutTruePath, OutCopyPath, NULL);
 
         NtClose(FileHandle);
 
@@ -2827,7 +2827,7 @@ _FX ULONG File_MatchPath2(const WCHAR *path, ULONG *FileFlags, BOOLEAN bCheckObj
     }
 
     //
-    // if the File_GetName already ran File_MatchPath on a reparsed
+    // if the AsbxDll_FileGetName already ran File_MatchPath on a reparsed
     // TruePath then we're done
     //
 
@@ -3370,7 +3370,7 @@ _FX NTSTATUS File_NtCreateFileImpl(
 
     } else {
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
             ObjectAttributes->RootDirectory, ObjectAttributes->ObjectName,
             &TruePath, &CopyPath, &FileFlags);
 
@@ -3408,7 +3408,7 @@ _FX NTSTATUS File_NtCreateFileImpl(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl %s DesiredAccess=0x%08X CreateDisposition=0x%08X CreateOptions=0x%08X", TruePath, DesiredAccess, CreateDisposition, CreateOptions);
+        ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl %s DesiredAccess=0x%08X CreateDisposition=0x%08X CreateOptions=0x%08X", TruePath, DesiredAccess, CreateDisposition, CreateOptions);
         AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
@@ -3877,7 +3877,7 @@ ReparseLoop:
             AlreadyReparsed = TRUE;
             if (ReparsedPath) {
                 RtlInitUnicodeString(&objname, ReparsedPath);
-                status = File_GetName(
+                status = AsbxDll_FileGetName(
                     NULL, &objname, &TruePath, &CopyPath, &FileFlags);
                 Dll_Free(ReparsedPath);
                 goto ReparseLoop;
@@ -4565,7 +4565,7 @@ ReparseLoop:
 
     //
     // Relocation, if we opened a relocated location we need to 
-    // store the original true path for the File_GetName function
+    // store the original true path for the AsbxDll_FileGetName function
     //
 
     if (TrueOpened && OriginalPath) {
@@ -4592,7 +4592,7 @@ ReparseLoop:
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl status = 0x%08X", status);
+        ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl status = 0x%08X", status);
         AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
@@ -5626,7 +5626,7 @@ _FX BOOLEAN File_AdjustShortName(
             req->h.msgid = MSGID_FILE_SET_SHORT_NAME;
 
             memzero(&req->info, sizeof(req->info));
-            Asbx_snwprintf(req->info.FileName, 12,
+            AsbxDll_snwprintf(req->info.FileName, 12,
                      L"SB~%05X.%03X", ticks >> 12, ticks & 0xFFF);
             req->info.FileNameLength = (8 + 1 + 3) * sizeof(WCHAR);
 
@@ -5964,13 +5964,13 @@ _FX NTSTATUS File_NtQueryFullAttributesFileImpl(
     // get the file name we're trying to open
     //
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
         ObjectAttributes->RootDirectory, ObjectAttributes->ObjectName,
         &TruePath, &CopyPath, &FileFlags);
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl %s", TruePath);
+        ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl %s", TruePath);
         AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
@@ -6162,7 +6162,7 @@ _FX NTSTATUS File_NtQueryFullAttributesFileImpl(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl status = 0x%08X", status);
+        ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl status = 0x%08X", status);
         AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
@@ -6320,7 +6320,7 @@ _FX NTSTATUS File_NtQueryInformationFile(
     if (FileInformationClass == FileNetworkPhysicalNameInformation) {
 
         // To support DFS
-        File_GetName(FileHandle, NULL, &TruePath, &CopyPath, NULL);
+        AsbxDll_FileGetName(FileHandle, NULL, &TruePath, &CopyPath, NULL);
         if (TruePath)
         {
             NTSTATUS status2;
@@ -6413,7 +6413,7 @@ _FX NTSTATUS File_NtQueryInformationFile(
 
     __try {
 
-    status = File_GetName(FileHandle, NULL, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_FileGetName(FileHandle, NULL, &TruePath, &CopyPath, NULL);
     if (status == STATUS_BAD_INITIAL_PC)
         status = STATUS_SUCCESS;
     if (! NT_SUCCESS(status))
@@ -6423,7 +6423,7 @@ _FX NTSTATUS File_NtQueryInformationFile(
     if (file_link) {
 
         //
-        // File_GetName may translate a path to a volume that is mounted
+        // AsbxDll_FileGetName may translate a path to a volume that is mounted
         // without a drive letter, for example \Device\HarddiskVolume2\XXX
         // translates to \Device\HarddiskVolume1\MOUNT\XXX, and we want
         // to make sure that we return \XXX rather than \MOUNT\XXX
@@ -6564,13 +6564,13 @@ _FX NTSTATUS File_NtQueryInformationByName(
         // get the file name we're trying to open
         //
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
             ObjectAttributes->RootDirectory, ObjectAttributes->ObjectName,
             &TruePath, &CopyPath, &FileFlags);
 
         if (Dll_ApiTrace || Dll_FileTrace) {
             WCHAR trace_str[2048];
-            ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName %s", TruePath);
+            ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName %s", TruePath);
             AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
         }
 
@@ -6764,7 +6764,7 @@ _FX NTSTATUS File_NtQueryInformationByName(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName status = 0x%08X", status);
+        ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName status = 0x%08X", status);
         AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
@@ -6849,7 +6849,7 @@ _FX ULONG File_GetFinalPathNameByHandleW(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_GetFinalPathNameByHandleW %s", lpszFilePath);
+        ULONG len = AsbxDll_snwprintf(trace_str, 2048, L"File_GetFinalPathNameByHandleW %s", lpszFilePath);
         AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
@@ -7470,7 +7470,7 @@ _FX NTSTATUS File_SetAttributes(
 
         RtlInitUnicodeString(&objname, L"");
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
             FileHandle, &objname, &TruePath, (WCHAR **)&CopyPath, &FileFlags);
 
         if (! NT_SUCCESS(status))
@@ -7523,7 +7523,7 @@ _FX NTSTATUS File_SetAttributes(
 
             RtlInitUnicodeString(&objname, L"");
 
-            status2 = File_GetName(
+            status2 = AsbxDll_FileGetName(
                 FileHandle, &objname, &TruePath, &CopyPath2, NULL);
 
             if (NT_SUCCESS(status2))
@@ -7621,7 +7621,7 @@ _FX NTSTATUS File_SetDisposition(
 
         WCHAR *TruePath, *CopyPath;
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
                     FileHandle, &uni, &TruePath, &CopyPath, &FileFlags);
 
         if (NT_SUCCESS(status)) {
@@ -8029,7 +8029,7 @@ _FX NTSTATUS File_RenameFile(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = File_GetName(FileHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_FileGetName(FileHandle, &objname, &TruePath, &CopyPath, NULL);
 
     if (! NT_SUCCESS(status))
         __leave;
@@ -8062,7 +8062,7 @@ _FX NTSTATUS File_RenameFile(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
         SourceHandle, &objname, &TruePath, &CopyPath, &SourceFlags);
 
     if (! NT_SUCCESS(status))
@@ -8101,7 +8101,7 @@ _FX NTSTATUS File_RenameFile(
         objname.MaximumLength = objname.Length;
         objname.Buffer = infoL->FileName;
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
             infoL->RootDirectory, &objname, &TruePath, &CopyPath, &TargetFlags);
 
         ReplaceIfExists = infoL->ReplaceIfExists;
@@ -8114,7 +8114,7 @@ _FX NTSTATUS File_RenameFile(
         objname.MaximumLength = objname.Length;
         objname.Buffer = infoR->FileName;
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
             infoR->RootDirectory, &objname, &TruePath, &CopyPath, &TargetFlags);
 
         ReplaceIfExists = infoR->ReplaceIfExists;
@@ -8609,7 +8609,7 @@ _FX HANDLE File_GetTrueHandle(HANDLE FileHandle, BOOLEAN *pIsOpenPath)
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
                     FileHandle, &objname, &TruePath, &CopyPath, &FileFlags);
     if (NT_SUCCESS(status)) {
 
@@ -8673,7 +8673,7 @@ _FX ULONG AsbxDll_GetHandlePath(
     // when the original location is marked as deleted
     //
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
         FileHandle, NO_RELOCATION, &TruePath, &CopyPath, &FileFlags);
 
     if (IsBoxedPath) {
@@ -8890,13 +8890,13 @@ _FX WCHAR *File_GetTruePathForBoxedPath(const WCHAR *Path, BOOLEAN IsDosPath)
 
             Dll_PushTlsNameBuffer(TlsData);
 
-            status = File_GetName(NULL, &uni, &TruePath, &CopyPath, NULL);
+            status = AsbxDll_FileGetName(NULL, &uni, &TruePath, &CopyPath, NULL);
 
             if (status == STATUS_BAD_INITIAL_PC) {
 
                 //
                 // add suffix backslash to c:\sandbox\...\drive\x so
-                // File_GetName doesn't think we try to open a device
+                // AsbxDll_FileGetName doesn't think we try to open a device
                 //
 
                 ULONG len = wcslen(NtPath);
@@ -8909,7 +8909,7 @@ _FX WCHAR *File_GetTruePathForBoxedPath(const WCHAR *Path, BOOLEAN IsDosPath)
                 RtlInitUnicodeString(&uni, BackslashPath);
 
                 status =
-                    File_GetName(NULL, &uni, &TruePath, &CopyPath, NULL);
+                    AsbxDll_FileGetName(NULL, &uni, &TruePath, &CopyPath, NULL);
 
                 Dll_Free(BackslashPath);
             }

@@ -607,7 +607,7 @@ _FX void Ipc_CreateObjects(void)
     // the last path component (the dummy name itself)
     //
 
-    Asbx_snwprintf(str, 64, ASBX_BOXED_ L"DummyEvent_%d", Dll_ProcessId);
+    AsbxDll_snwprintf(str, 64, ASBX_BOXED_ L"DummyEvent_%d", Dll_ProcessId);
     handle = CreateEvent(NULL, FALSE, FALSE, str);
     if (! handle) {
         errlvl = 11;
@@ -1217,7 +1217,7 @@ _FX NTSTATUS Ipc_GetName2(
     if (NT_SUCCESS(status)) 
     {
         WCHAR msg[1024];
-        Asbx_snwprintf(msg, 1024, L"%s: %s", NtName, *OutTruePath);
+        AsbxDll_snwprintf(msg, 1024, L"%s: %s", NtName, *OutTruePath);
         AsbxApi_MonitorPutMsg(MONITOR_IPC | MONITOR_TRACE, msg);
     }
 

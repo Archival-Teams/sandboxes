@@ -1152,7 +1152,7 @@ ConnectThread:
 
     if (errlvl) {
         WCHAR errtxt[48];
-        Asbx_snwprintf(errtxt, 48, L"Win32Init.%d (%08p)", errlvl, (void*)rc);
+        AsbxDll_snwprintf(errtxt, 48, L"Win32Init.%d (%08p)", errlvl, (void*)rc);
         AsbxApi_Log(2205, errtxt);
     }
 
@@ -1297,7 +1297,7 @@ _FX HWND Gui_CreateDummyParentWindow(void)
         WCHAR clsnm[64], *boxed_clsnm;
         WNDCLASS wc;
 
-        Asbx_snwprintf(clsnm, 64, L"%s-DUMMY-%d-%d",
+        AsbxDll_snwprintf(clsnm, 64, L"%s-DUMMY-%d-%d",
                  ASBX, Dll_ProcessId, GetTickCount());
         boxed_clsnm = Gui_CreateClassNameW(clsnm);
 
@@ -2706,13 +2706,13 @@ _FX void *Gui_CallProxyEx(
 
     if (! _QueueName) {
         _QueueName = Dll_Alloc(32 * sizeof(WCHAR));
-        Asbx_snwprintf(_QueueName, 32, L"*GUIPROXY_%08X", Dll_SessionId);
+        AsbxDll_snwprintf(_QueueName, 32, L"*GUIPROXY_%08X", Dll_SessionId);
         //_Ticks = 0;
     }
 
     /*if (1) {
         WCHAR txt[128];
-        Asbx_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
+        AsbxDll_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
         OutputDebugString(txt);
     }*/
 
@@ -2836,7 +2836,7 @@ _FX void *Gui_CallProxyEx(
                 /*_Ticks += GetTickCount() - Ticks0;
                 if (_Ticks > _Ticks1 + 1000) {
                     WCHAR txt[128];
-                    Asbx_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
+                    AsbxDll_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
                     OutputDebugString(txt);
                     _Ticks1 = _Ticks;
                 }*/

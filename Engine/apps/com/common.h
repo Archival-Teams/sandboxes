@@ -77,7 +77,7 @@ static BOOLEAN IsWindows81 = FALSE;
 //    }
 
 #define HOOK_WIN32_SCM(func) {                                      \
-    __sys_##func = Scm_Hook##func(my_##func);                       \
+    __sys_##func = AsbxDll_ScmHook##func(my_##func);                       \
     if (! __sys_##func)                                             \
         hook_success = FALSE;                                       \
     }

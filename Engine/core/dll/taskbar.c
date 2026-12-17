@@ -210,9 +210,9 @@ _FX BOOLEAN Taskbar_Init(HMODULE module)
 
     len = (wcslen(Sandbox) + wcslen(Dll_BoxName) + 32) * sizeof(WCHAR);
     Taskbar_BoxPrefix = Dll_Alloc(len);
-    //Asbx_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s%s.%s.", Sandbox, Version, Dll_BoxName);
-	Asbx_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.", Sandbox, Dll_BoxName);
-    /*Asbx_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.%08X.",
+    //AsbxDll_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s%s.%s.", Sandbox, Version, Dll_BoxName);
+	AsbxDll_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.", Sandbox, Dll_BoxName);
+    /*AsbxDll_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.%08X.",
                                 Sandbox, Dll_BoxName, GetTickCount());*/
     Taskbar_BoxPrefix_Len = wcslen(Taskbar_BoxPrefix);
 
@@ -799,7 +799,7 @@ _FX WCHAR *Taskbar_GetNameWithBoxPrefix(const WCHAR *name)
 #else ! CUSTOM_APPUSERMODELID
     ULONG len = wcslen(Dll_BoxName) + wcslen(name) + 8;
     WCHAR *out = Dll_AllocTemp(len * sizeof(WCHAR));
-    Asbx_snwprintf(out, len, L"[%s] %s", Dll_BoxName, name);
+    AsbxDll_snwprintf(out, len, L"[%s] %s", Dll_BoxName, name);
 #endif CUSTOM_APPUSERMODELID
 
     return out;

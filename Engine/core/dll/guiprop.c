@@ -284,7 +284,7 @@ _FX void Gui_InitPropAtoms(void)
             GlobalAddAtomW(_OleDropTargetInterface);
 
         if (Gui_OleDropTargetInterface_Atom) {
-            Asbx_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetInterface);
+            AsbxDll_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetInterface);
             Gui_Sandbox_OleDropTargetInterface_Atom = GlobalAddAtomW(name);
         }
     }
@@ -295,7 +295,7 @@ _FX void Gui_InitPropAtoms(void)
             GlobalAddAtomW(_OleDropTargetMarshalHwnd);
 
         if (Gui_OleDropTargetMarshalHwnd_Atom) {
-			Asbx_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetMarshalHwnd);
+			AsbxDll_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetMarshalHwnd);
             Gui_Sandbox_OleDropTargetMarshalHwnd_Atom = GlobalAddAtomW(name);
         }
     }
@@ -306,7 +306,7 @@ _FX void Gui_InitPropAtoms(void)
             GlobalAddAtomW(_OleEndPointID);
 
         if (Gui_OleEndPointID_Atom) {
-			Asbx_snwprintf(name, 128, _format, Dll_BoxName, _OleEndPointID);
+			AsbxDll_snwprintf(name, 128, _format, Dll_BoxName, _OleEndPointID);
             Gui_Sandbox_OleEndPointID_Atom = GlobalAddAtomW(name);
         }
     }

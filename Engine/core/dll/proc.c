@@ -199,7 +199,7 @@ static NTSTATUS Proc_NtCreateProcessEx(
     BOOLEAN InheritHandles, HANDLE SectionHandle, HANDLE DebugPort,
     HANDLE ExceptionPort, ULONG  UnknownExtraParameter);
 
-extern NTSTATUS File_GetName(
+extern NTSTATUS AsbxDll_FileGetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, ULONG *OutFlags);
 
@@ -1939,7 +1939,7 @@ finish:
 
     {
         WCHAR msg[1024];
-        Asbx_snwprintf(msg, 1024, L"CreateProcess: %s (%s); err=%d", lpApplicationName ? lpApplicationName : L"[noName]", lpCommandLine ? lpCommandLine : L"[noCmd]", ok ? 0 : err);
+        AsbxDll_snwprintf(msg, 1024, L"CreateProcess: %s (%s); err=%d", lpApplicationName ? lpApplicationName : L"[noName]", lpCommandLine ? lpCommandLine : L"[noCmd]", ok ? 0 : err);
         AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     }
 
@@ -3365,7 +3365,7 @@ _FX NTSTATUS Proc_NtQueryInformationProcess(
         if (NT_SUCCESS(AsbxApi_QueryProcess(ProcessHandle, NULL, NULL, NULL, NULL)))    // is process sandboxed?
         {
             WCHAR *TruePath, *CopyPath;
-            if (NT_SUCCESS(File_GetName(NULL, (UNICODE_STRING*)ProcessInformation, &TruePath, &CopyPath, NULL)))
+            if (NT_SUCCESS(AsbxDll_FileGetName(NULL, (UNICODE_STRING*)ProcessInformation, &TruePath, &CopyPath, NULL)))
                 RtlInitUnicodeString((UNICODE_STRING*)ProcessInformation, TruePath);    // return non-sandboxed path so caller can't tell he's sandboxed.
         }
     }

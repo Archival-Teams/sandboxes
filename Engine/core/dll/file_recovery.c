@@ -158,7 +158,7 @@ _FX void File_InitRecoverList(
         ++index;
 
         RtlInitUnicodeString(&uni, buf);
-        status = File_GetName(NULL, &uni, &TruePath, &CopyPath, NULL);
+        status = AsbxDll_FileGetName(NULL, &uni, &TruePath, &CopyPath, NULL);
 
         ReparsedPath = NULL;
 
@@ -176,7 +176,7 @@ _FX void File_InitRecoverList(
         } else if ((! NT_SUCCESS(status)) && MustBeValidPath) {
 
             //
-            // File_GetName failed but MustBeValidPath is TRUE.
+            // AsbxDll_FileGetName failed but MustBeValidPath is TRUE.
             // If the setting value contains wildcard characters it
             // can't resolve as a filesystem path, so store it as-is
             // for later wildcard matching at File_IsRecoverable time.
@@ -784,7 +784,7 @@ _FX void File_NotifyRecover(HANDLE FileHandle, void* CloseParams)
     do {
 
         RtlInitUnicodeString(&uni, L"");
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
             FileHandle, &uni, &TruePath, &CopyPath, &FileFlags);
         if (! NT_SUCCESS(status))
             break;
@@ -986,7 +986,7 @@ _FX void File_DoAutoRecover_2(BOOLEAN force, ULONG ticks)
                 UNICODE_STRING uni;
                 WCHAR *TruePath, *CopyPath;
                 RtlInitUnicodeString(&uni, rec->path);
-                status = File_GetName(NULL, &uni, &TruePath, &CopyPath, NULL);
+                status = AsbxDll_FileGetName(NULL, &uni, &TruePath, &CopyPath, NULL);
 
 				const WCHAR* strings[] = { Dll_BoxName, rec->path, CopyPath, NULL };
 				AsbxApi_LogMsgExt(-1, 2199, strings);
@@ -1103,7 +1103,7 @@ _FX ULONG File_DoAutoRecover_4(
         return 0;
 
     RtlInitUnicodeString(&uni, PathBuf1024);
-    status = File_GetName(NULL, &uni, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_FileGetName(NULL, &uni, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         return 0;
 

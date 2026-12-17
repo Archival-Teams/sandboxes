@@ -644,7 +644,7 @@ _FX NTSTATUS SysInfo_GetJobName(OBJECT_ATTRIBUTES* ObjectAttributes, WCHAR** Out
             return STATUS_BAD_INITIAL_PC;
 
         ULONG jobCounter = InterlockedIncrement(&JobCounter);
-        Asbx_snwprintf(dummy_name, MAX_PATH, L"%s_DummyJob_%s_p%d_t%d_c%d",
+        AsbxDll_snwprintf(dummy_name, MAX_PATH, L"%s_DummyJob_%s_p%d_t%d_c%d",
                         ASBX, Dll_ImageName, GetCurrentProcessId(), GetCurrentThreadId(), jobCounter);
         
         objname_len = wcslen(dummy_name);

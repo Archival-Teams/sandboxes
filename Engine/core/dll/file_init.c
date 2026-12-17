@@ -543,7 +543,7 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
 
         path_len = 16;
         path = Dll_Alloc(path_len);
-        Asbx_snwprintf(path, 8, L"\\??\\%c:", L'A' + drive);
+        AsbxDll_snwprintf(path, 8, L"\\??\\%c:", L'A' + drive);
 
         RtlInitUnicodeString(&objname, path);
 
@@ -596,7 +596,7 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
                 status != STATUS_OBJECT_TYPE_MISMATCH &&
                 status != STATUS_ACCESS_DENIED) {
 
-                Asbx_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
+                AsbxDll_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
                 AsbxApi_Log(2307, error_str);
             }
 
@@ -677,7 +677,7 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
                 if (File_DriveAddSN) {
                     ULONG sn = File_GetVolumeSN(file_drive);
                     if(sn != 0)
-                        Asbx_snwprintf(file_drive->sn, 10, L"%04X-%04X", HIWORD(sn), LOWORD(sn));
+                        AsbxDll_snwprintf(file_drive->sn, 10, L"%04X-%04X", HIWORD(sn), LOWORD(sn));
                 }
 
                 File_Drives[drive] = file_drive;
@@ -698,13 +698,13 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
 
         if (! NT_SUCCESS(status)) {
 
-            Asbx_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
+            AsbxDll_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
             AsbxApi_Log(2307, error_str);
         }
     }
 
     //if (drive_count == 0) {
-    //    Asbx_snwprintf(error_str, 16, L"No Drives Found");
+    //    AsbxDll_snwprintf(error_str, 16, L"No Drives Found");
     //    AsbxApi_Log(2307, error_str);
     //}
 
@@ -819,7 +819,7 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
         ULONG VolumeNameLen =
             MountPoint->SymbolicLinkNameLength / sizeof(WCHAR);
 
-        Asbx_snwprintf(text, 256, L"Found Mountpoint: %.*s <-> %.*s", VolumeNameLen, VolumeName, DeviceNameLen, DeviceName);
+        AsbxDll_snwprintf(text, 256, L"Found Mountpoint: %.*s <-> %.*s", VolumeNameLen, VolumeName, DeviceNameLen, DeviceName);
         AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
 
         if (VolumeNameLen != 48 && VolumeNameLen != 49)
@@ -883,7 +883,7 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
 
                 DosPath += DosPathLen + 1;
                 while (*DosPath) {
-                    Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
+                    AsbxDll_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
                     AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                     File_AddLink(TRUE, DosPath, DeviceName);
                     DosPath += wcslen(DosPath) + 1;
@@ -901,12 +901,12 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
                 //
 
                 WCHAR *FirstDosPath = DosPath;
-                Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", FirstDosPath, DeviceName);
+                AsbxDll_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", FirstDosPath, DeviceName);
                 AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                 File_AddLink(TRUE, FirstDosPath, DeviceName);
                 DosPath += DosPathLen + 1;
                 while (*DosPath) {
-                    Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
+                    AsbxDll_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
                     AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                     File_AddLink(TRUE, DosPath, DeviceName);
                     DosPath += wcslen(DosPath) + 1;
@@ -930,12 +930,12 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
                 //
 
                 WCHAR *FirstDosPath = DosPath;
-                Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DeviceName, FirstDosPath);
+                AsbxDll_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DeviceName, FirstDosPath);
                 AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                 File_AddLink(TRUE, DeviceName, FirstDosPath);
                 DosPath += DosPathLen + 1;
                 while (*DosPath) {
-                    Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, FirstDosPath);
+                    AsbxDll_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, FirstDosPath);
                     AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                     File_AddLink(TRUE, DosPath, FirstDosPath);
                     DosPath += wcslen(DosPath) + 1;
@@ -956,7 +956,7 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
     // C:\MOUNT\SANDBOX, in which case Dll_BoxFilePath will be set to
     // the target device \Device\HarddiskVolume2, but we also need to
     // keep the mount point location \Device\HarddiskVolume1\MOUNT\SANDBOX
-    // which is used in File_GetName
+    // which is used in AsbxDll_FileGetName
     //
 
     if (Dll_BoxName) {
@@ -1210,7 +1210,7 @@ _FX BOOLEAN File_InitUsers(void)
 
     if (errlvl) {
         WCHAR error_str[16];
-        Asbx_snwprintf(error_str, 16, L"[%08X / %02X]", status, errlvl);
+        AsbxDll_snwprintf(error_str, 16, L"[%08X / %02X]", status, errlvl);
         AsbxApi_Log(2306, error_str);
         return FALSE;
     }

@@ -162,22 +162,22 @@ _FX MSG_HEADER *AsbxDll_CallServer(MSG_HEADER *req)
         extern const wchar_t* Trace_AsbxGuiFunc2Str(ULONG func);
         switch (req->msgid) {
             //case MSGID_QUEUE:
-        case MSGID_QUEUE_CREATE: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue create %s", Dll_ImageName, ((QUEUE_CREATE_REQ*)req)->queue_name); break;
-        case MSGID_QUEUE_GETREQ: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue getreq %s", Dll_ImageName, ((QUEUE_GETREQ_REQ*)req)->queue_name); break;
-        case MSGID_QUEUE_PUTRPL: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putrpl %s", Dll_ImageName, ((QUEUE_PUTRPL_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_CREATE: AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue create %s", Dll_ImageName, ((QUEUE_CREATE_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_GETREQ: AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue getreq %s", Dll_ImageName, ((QUEUE_GETREQ_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_PUTRPL: AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putrpl %s", Dll_ImageName, ((QUEUE_PUTRPL_REQ*)req)->queue_name); break;
         case MSGID_QUEUE_PUTREQ: 
             if (wcsstr(((QUEUE_PUTREQ_REQ*)req)->queue_name, L"*GUIPROXY_") != NULL)
-                Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_AsbxGuiFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
+                AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_AsbxGuiFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
             //else if (wcsstr(((QUEUE_PUTREQ_REQ*)req)->queue_name, L"*USERPROXY_") != NULL)
-            //  Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_AsbxUserFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
+            //  AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_AsbxUserFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
             else 
-                Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %d", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, *((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data)); 
+                AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %d", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, *((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data)); 
             break;
-        case MSGID_QUEUE_GETRPL: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue getrpl %s", Dll_ImageName, ((QUEUE_GETRPL_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_GETRPL: AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue getrpl %s", Dll_ImageName, ((QUEUE_GETRPL_REQ*)req)->queue_name); break;
         //case MSGID_QUEUE_STARTUP:
         //case MSGID_QUEUE_NOTIFICATION:
-        //default: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s 0x%04x", Dll_ImageName, req->msgid);
-        default: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s %s", Dll_ImageName, Trace_AsbxSvcFunc2Str(req->msgid));
+        //default: AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s 0x%04x", Dll_ImageName, req->msgid);
+        default: AsbxDll_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s %s", Dll_ImageName, Trace_AsbxSvcFunc2Str(req->msgid));
         }
         AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, dbg);
     }
@@ -396,11 +396,11 @@ _FX void *AsbxDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, 
 
 	/*if (1) {
 		WCHAR txt[128];
-		Asbx_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
+		AsbxDll_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
 		OutputDebugString(txt);
 	}*/
 
-	Asbx_snwprintf(QueueName, 64, L"*%s_%08X", queue, Dll_SessionId);
+	AsbxDll_snwprintf(QueueName, 64, L"*%s_%08X", queue, Dll_SessionId);
 
 	status = AsbxDll_QueuePutReq(QueueName, req, req_len, &req_id, &event);
 	if (NT_SUCCESS(status)) {
@@ -427,7 +427,7 @@ _FX void *AsbxDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, 
 				/*_Ticks += GetTickCount() - Ticks0;
 				if (_Ticks > _Ticks1 + 1000) {
 					WCHAR txt[128];
-					Asbx_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
+					AsbxDll_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
 					OutputDebugString(txt);
 					_Ticks1 = _Ticks;
 				}*/
@@ -811,7 +811,7 @@ _FX void *AsbxDll_CallProxySvr(
 
     /*if (1) {
         WCHAR txt[128];
-        Asbx_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
+        AsbxDll_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
         OutputDebugString(txt);
     }*/
 
@@ -845,7 +845,7 @@ _FX void *AsbxDll_CallProxySvr(
                 /*_Ticks += GetTickCount() - Ticks0;
                 if (_Ticks > _Ticks1 + 1000) {
                     WCHAR txt[128];
-                    Asbx_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
+                    AsbxDll_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
                     OutputDebugString(txt);
                     _Ticks1 = _Ticks;
                 }*/

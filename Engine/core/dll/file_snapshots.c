@@ -333,7 +333,7 @@ _FX ULONG File_GetPathFlagsEx(const WCHAR *TruePath, const WCHAR *CopyPath, WCHA
 
 				WCHAR* TruePath2, * CopyPath2;
 				RtlInitUnicodeString(&objname, TmplRelocation);
-				File_GetName(NULL, &objname, &TruePath2, &CopyPath2, NULL);
+				AsbxDll_FileGetName(NULL, &objname, &TruePath2, &CopyPath2, NULL);
 
 				Dll_PopTlsNameBuffer(TlsData);
 

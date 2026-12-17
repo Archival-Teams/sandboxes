@@ -845,11 +845,11 @@ _FX BOOL Scm_QueryServiceStatusExImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookQueryServiceStatusEx
+// AsbxDll_ScmHookQueryServiceStatusEx
 //---------------------------------------------------------------------------
 
 
-_FX ULONG_PTR Scm_HookQueryServiceStatusEx(VOID* hook)
+_FX ULONG_PTR AsbxDll_ScmHookQueryServiceStatusEx(VOID* hook)
 {
 	__my_QueryServiceStatusEx = hook;
 	return (ULONG_PTR)Scm_QueryServiceStatusExImpl;
@@ -890,11 +890,11 @@ _FX BOOL Scm_QueryServiceStatusImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookQueryServiceStatus
+// AsbxDll_ScmHookQueryServiceStatus
 //---------------------------------------------------------------------------
 
 
-_FX ULONG_PTR Scm_HookQueryServiceStatus(VOID* hook)
+_FX ULONG_PTR AsbxDll_ScmHookQueryServiceStatus(VOID* hook)
 {
 	__my_QueryServiceStatus = hook;
 	return (ULONG_PTR)Scm_QueryServiceStatusImpl;

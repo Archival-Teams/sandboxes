@@ -352,7 +352,7 @@ _FX BOOLEAN Gui_DDE_COPYDATA_Received(
     if (cds->dwData != tzuk)
         return FALSE;
 
-    Asbx_snwprintf(prop_name, 64, ASBX L"_DDE_%08p", (void*)hWnd);
+    AsbxDll_snwprintf(prop_name, 64, ASBX L"_DDE_%08p", (void*)hWnd);
     hClientWnd = Gui_GetPropCommon((HWND)wParam, prop_name, TRUE, 0);
     if (TlsData->gui_dde_client_hwnd != (HWND)-1) {
 #ifdef _WIN64
@@ -501,7 +501,7 @@ _FX BOOLEAN Gui_DDE_Post_In_Box(
     THREAD_DATA *TlsData = Dll_GetTlsData(NULL);
 
     WCHAR prop_name[64];
-    Asbx_snwprintf(prop_name, 64, ASBX L"_DDE_%08p", (void*)hWnd);
+    AsbxDll_snwprintf(prop_name, 64, ASBX L"_DDE_%08p", (void*)hWnd);
     __sys_SetPropW((HWND)wParam, prop_name, (HWND)wParam);
 
     cds.dwData = tzuk;

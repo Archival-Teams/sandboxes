@@ -280,7 +280,7 @@ _FX NTSTATUS File_NtQueryDirectoryFile(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = File_GetName(
+    status = AsbxDll_FileGetName(
                     FileHandle, &objname, &TruePath, &CopyPath, &FileFlags);
 
     //
@@ -817,7 +817,7 @@ _FX NTSTATUS File_OpenForMerge(
 
 				    WCHAR* TruePath2, *CopyPath2;
 				    RtlInitUnicodeString(&objname, Relocation);
-				    File_GetName(NULL, &objname, &TruePath2, &CopyPath2, NULL);
+				    AsbxDll_FileGetName(NULL, &objname, &TruePath2, &CopyPath2, NULL);
 
 				    Dll_PopTlsNameBuffer(TlsData);
 
@@ -1486,7 +1486,7 @@ _FX NTSTATUS File_GetMergedInformation(
 
         //if (ptr_info->FileId.QuadPart == -1) {
         //    WCHAR msg[1024];
-        //    Asbx_snwprintf(msg, 1024, L"File_MergeDummy simulate %s", ptr_info->FileName);
+        //    AsbxDll_snwprintf(msg, 1024, L"File_MergeDummy simulate %s", ptr_info->FileName);
         //    AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
         //}
 
@@ -2084,7 +2084,7 @@ _FX NTSTATUS File_NtCloseImpl(HANDLE FileHandle)
             ULONG FileFlags;
 
             RtlInitUnicodeString(&uni, L"");
-            status = File_GetName(
+            status = AsbxDll_FileGetName(
                 FileHandle, &uni, &TruePath, &CopyPath, &FileFlags);
 
             ULONG len = wcslen(TruePath);
@@ -2412,7 +2412,7 @@ _FX NTSTATUS File_MarkChildrenDeleted(const WCHAR *ParentTruePath)
                 objname.MaximumLength = objname.Length;
                 objname.Buffer = info->FileName;
 
-                status = File_GetName(
+                status = AsbxDll_FileGetName(
                     handle, &objname, &TruePath, &CopyPath, &FileFlags);
 
                 if (NT_SUCCESS(status))
@@ -3036,7 +3036,7 @@ _FX NTSTATUS File_SetReparsePoint(
         InitializeObjectAttributes(
             &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-        status = File_GetName(
+        status = AsbxDll_FileGetName(
                     FileHandle, &objname, &TruePath, &CopyPath, &FileFlags);
         if (! NT_SUCCESS(status))
             __leave;
@@ -3110,7 +3110,7 @@ _FX NTSTATUS File_SetReparsePoint(
         }
         objname.MaximumLength = objname.Length;
 
-        status = File_GetName(NULL, &objname, &TruePath, &CopyPath, NULL);
+        status = AsbxDll_FileGetName(NULL, &objname, &TruePath, &CopyPath, NULL);
         if (! NT_SUCCESS(status))
             __leave;
 

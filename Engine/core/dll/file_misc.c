@@ -322,7 +322,7 @@ _FX void File_ReplaceFileW_3(
 
     __try {
 
-    status = File_GetName(hFile, &objname, &TruePath, &CopyPath, FileFlags);
+    status = AsbxDll_FileGetName(hFile, &objname, &TruePath, &CopyPath, FileFlags);
 
     if (NT_SUCCESS(status)) {
 
@@ -406,7 +406,7 @@ _FX NTSTATUS File_CreateBoxedPath(const WCHAR *PathToCreate)
     // get the file name we're trying to open
     //
 
-    status = File_GetName(NULL, &objname, &TruePath, &CopyPath, &FileFlags);
+    status = AsbxDll_FileGetName(NULL, &objname, &TruePath, &CopyPath, &FileFlags);
 
     if (! NT_SUCCESS(status))
         __leave;
@@ -483,7 +483,7 @@ _FX NTSTATUS File_ResolveAfUnixPath(const WCHAR *Path, BOOLEAN Bind, WCHAR **Res
         WCHAR *TruePath, *CopyPath;
         ULONG flags;
         RtlInitUnicodeString(&name, nt);
-        status = File_GetName(NULL, &name, &TruePath, &CopyPath, &flags);
+        status = AsbxDll_FileGetName(NULL, &name, &TruePath, &CopyPath, &flags);
         if (!NT_SUCCESS(status))
             __leave;
 
@@ -657,7 +657,7 @@ BOOL File_WriteProcessMemory(
                 WCHAR dbg[1024];
                 WCHAR* dbg_ptr = dbg;
                 size_t dbg_size = ARRAYSIZE(dbg);
-                int len = Asbx_snwprintf(dbg_ptr, dbg_size, L"Application Hooking: %s!%S+0x%Ix [", pModule, pExport, ((UINT_PTR)lpBaseAddress - (UINT_PTR)pAddress));
+                int len = AsbxDll_snwprintf(dbg_ptr, dbg_size, L"Application Hooking: %s!%S+0x%Ix [", pModule, pExport, ((UINT_PTR)lpBaseAddress - (UINT_PTR)pAddress));
                 dbg_ptr += len;
                 dbg_size -= len;
                 BufferToHexW(lpBuffer, nSize, dbg_ptr, dbg_size - 1);

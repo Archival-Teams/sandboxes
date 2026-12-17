@@ -194,7 +194,7 @@ int __stdcall WinMain(
     if (!myData) {
         return FALSE;
     }
-	__sys_SetServiceStatus = Scm_HookSetServiceStatus(my_SetServiceStatus);
+	__sys_SetServiceStatus = AsbxDll_ScmHookSetServiceStatus(my_SetServiceStatus);
     myData->tid = 0;
     myData->initFlag = 0;
 

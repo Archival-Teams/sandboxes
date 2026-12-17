@@ -906,11 +906,11 @@ _FX SC_HANDLE Scm_OpenServiceWImpl(
 
 
 //---------------------------------------------------------------------------
-// Scm_HookOpenServiceW
+// AsbxDll_ScmHookOpenServiceW
 //---------------------------------------------------------------------------
 
 
-_FX ULONG_PTR Scm_HookOpenServiceW(VOID* hook)
+_FX ULONG_PTR AsbxDll_ScmHookOpenServiceW(VOID* hook)
 {
 	__my_OpenServiceW = hook;
 	return (ULONG_PTR)Scm_OpenServiceWImpl;
@@ -991,11 +991,11 @@ _FX BOOL Scm_CloseServiceHandleImpl(SC_HANDLE hSCObject)
 
 
 //---------------------------------------------------------------------------
-// Scm_HookCloseServiceHandle
+// AsbxDll_ScmHookCloseServiceHandle
 //---------------------------------------------------------------------------
 
 
-_FX ULONG_PTR Scm_HookCloseServiceHandle(VOID* hook)
+_FX ULONG_PTR AsbxDll_ScmHookCloseServiceHandle(VOID* hook)
 {
 	__my_CloseServiceHandle = hook;
 	return (ULONG_PTR)Scm_CloseServiceHandleImpl;

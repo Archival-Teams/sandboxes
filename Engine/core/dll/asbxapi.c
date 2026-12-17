@@ -57,7 +57,7 @@ HANDLE AsbxApi_DeviceHandle = INVALID_HANDLE_VALUE;
 // AsbxDll does not link in the CRT. Instead, it piggybacks onto the CRT routines that are in ntdll.dll.
 // However, the ntdll.lib from the 7600 DDK does not export everything we need. So we must use runtime dynamic linking.
 
-int __CRTDECL Asbx_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...)
+int __CRTDECL AsbxDll_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...)
 {
 	int _Result;
 	va_list _ArgList;
@@ -74,7 +74,7 @@ int __CRTDECL Asbx_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * con
 	return _Result;
 }
 
-int __CRTDECL Asbx_snprintf(char *_Buffer, size_t Count, const char * const _Format, ...)
+int __CRTDECL AsbxDll_snprintf(char *_Buffer, size_t Count, const char * const _Format, ...)
 {
 	int _Result;
 	va_list _ArgList;
@@ -112,7 +112,7 @@ _FX NTSTATUS AsbxApi_Ioctl(ULONG64 *parms)
     if (Dll_AsbxTrace && parms[0] != API_MONITOR_PUT2) {
         WCHAR dbg[1024];
         extern const wchar_t* Trace_AsbxDrvFunc2Str(ULONG func);
-        Asbx_snwprintf(dbg, 1024, L"AsbxApi_Ioctl: %s %s", Dll_ImageName, Trace_AsbxDrvFunc2Str((ULONG)parms[0]));
+        AsbxDll_snwprintf(dbg, 1024, L"AsbxApi_Ioctl: %s %s", Dll_ImageName, Trace_AsbxDrvFunc2Str((ULONG)parms[0]));
         AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, dbg);
     }
 
@@ -387,13 +387,13 @@ _FX LONG AsbxApi_vLogEx(
 
         extern int(__cdecl *P_vsnprintf)(char *_Buffer, size_t Count, const char * const, va_list Args);
 
-        Asbx_snprintf(tmp1, 510, "%S", format);
+        AsbxDll_snprintf(tmp1, 510, "%S", format);
         P_vsnprintf(tmp2, 510, tmp1, va_args);
 
     } else
         *tmp2 = '\0';
 
-    Asbx_snwprintf((WCHAR *)tmp1, 510, L"%S", tmp2);
+    AsbxDll_snwprintf((WCHAR *)tmp1, 510, L"%S", tmp2);
 
 	status = AsbxApi_LogMsgEx(session_id, msgid, (WCHAR*)tmp1, (USHORT)wcslen((WCHAR *)tmp1) * sizeof(WCHAR));
 
@@ -1749,7 +1749,7 @@ _FX LONG AsbxApi_MonitorPut2Ex(
     __declspec(align(8)) ULONG64 parms[API_NUM_ARGS];
     API_MONITOR_PUT2_ARGS *args = (API_MONITOR_PUT2_ARGS *)parms;
 
-    // Asbx_snwprintf returns -1 on truncation (buffer is still null terminated),
+    // AsbxDll_snwprintf returns -1 on truncation (buffer is still null terminated),
     // callers pass that as an unsigned length
     if (NameLen == (ULONG)-1 && Name)
         NameLen = (ULONG)wcslen(Name);

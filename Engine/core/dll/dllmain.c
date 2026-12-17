@@ -999,7 +999,7 @@ _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
         if (MustRestartProcess) {
 
             WCHAR text[128];
-            Asbx_snwprintf(text, 128, L"Cleanly restarting forced process, reason %d", MustRestartProcess);
+            AsbxDll_snwprintf(text, 128, L"Cleanly restarting forced process, reason %d", MustRestartProcess);
             AsbxApi_MonitorPutMsg(MONITOR_OTHER, text);
 
             extern void Proc_RestartProcessOutOfPcaJob(void);

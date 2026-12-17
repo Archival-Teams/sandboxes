@@ -254,7 +254,7 @@ _FX BOOL Gui_ConnectConsole(ULONG ShowFlag)
 
     if (! NT_SUCCESS(status)) {
         WCHAR errtxt[48];
-        Asbx_snwprintf(errtxt, 48, L"ConsoleInit (%08X)", status);
+        AsbxDll_snwprintf(errtxt, 48, L"ConsoleInit (%08X)", status);
         AsbxApi_Log(2205, errtxt);
         return FALSE;
     }

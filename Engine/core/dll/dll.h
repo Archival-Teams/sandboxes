@@ -36,8 +36,8 @@ typedef long NTSTATUS;
 #include "common/defines.h"
 #include "common/list.h"
 
-extern __declspec(dllexport) int __CRTDECL Asbx_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
-extern __declspec(dllexport) int __CRTDECL Asbx_snprintf(char *_Buffer, size_t Count, const char * const _Format, ...);
+extern __declspec(dllexport) int __CRTDECL AsbxDll_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
+extern __declspec(dllexport) int __CRTDECL AsbxDll_snprintf(char *_Buffer, size_t Count, const char * const _Format, ...);
 
 
 //---------------------------------------------------------------------------

@@ -2106,7 +2106,7 @@ _FX BOOLEAN Sxs_KeyCallback(const WCHAR *path, HANDLE *out_handle)
                     *(ULONG *)info.kvpi.Data != 0) {
 
                     //WCHAR txt[1024];
-                    //Asbx_snwprintf(txt, 1024, L"REDIR KEY - %s\n", path);
+                    //AsbxDll_snwprintf(txt, 1024, L"REDIR KEY - %s\n", path);
                     //OutputDebugString(txt);
 
                     *out_handle = handle;
@@ -2214,7 +2214,7 @@ _FX BOOLEAN Sxs_FileCallback(const WCHAR *path, HANDLE *out_handle)
                             open_info.EndOfFile.QuadPart == FileSize) {
 
                 //WCHAR txt[1024];
-                //Asbx_snwprintf(txt, 1024, L"REDIR FILE - %s\n", path);
+                //AsbxDll_snwprintf(txt, 1024, L"REDIR FILE - %s\n", path);
                 //OutputDebugString(txt);
 
                 *out_handle = handle;

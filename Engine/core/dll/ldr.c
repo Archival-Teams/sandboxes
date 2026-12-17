@@ -579,7 +579,7 @@ _FX void Ldr_CallOneDllCallback(const UCHAR *ImageNameA, ULONG_PTR ImageBase, UL
         __try {
             if (callback == (ULONG_PTR)Ldr_MyDllCallbackA) {
                 WCHAR ImageNameW[128];
-                Asbx_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageNameA);
+                AsbxDll_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageNameA);
                 Ldr_MyDllCallbackNew(ImageNameW, (HMODULE)ImageBase, ImageSize, LoadState);
             }
             else
@@ -817,18 +817,18 @@ _FX NTSTATUS Ldr_LdrLoadDllImpl(
     NTSTATUS status = 0;
 
     //WCHAR text[4096];
-    //Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (loading...)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString);
+    //AsbxDll_snwprintf(text, ARRAYSIZE(text), L"%s (loading...)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString);
     //AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
 
     status = __sys_LdrLoadDll(PathString, DllFlags, ModuleName, ModuleHandle);
 
     if (!NT_SUCCESS(status)) {
         WCHAR text[4096];
-        Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (load failed 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
+        AsbxDll_snwprintf(text, ARRAYSIZE(text), L"%s (load failed 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
         AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
     }
 
-    //Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (... 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
+    //AsbxDll_snwprintf(text, ARRAYSIZE(text), L"%s (... 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
     //AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
 
     return status;
@@ -1167,7 +1167,7 @@ _FX void Ldr_DetectImageType(const WCHAR *ImageName, HMODULE ImageBase, ULONG Im
         if (Dll_ImageType != DLL_IMAGE_UNSPECIFIED) {
 
             WCHAR msg[128];
-            Asbx_snwprintf(msg, 128, L"Detected web browser image");
+            AsbxDll_snwprintf(msg, 128, L"Detected web browser image");
             AsbxApi_MonitorPutMsg(MONITOR_IMAGE | MONITOR_TRACE, msg);
 
             AsbxApi_QueryProcessInfoEx(0, 'spit', Dll_ImageType);
@@ -1189,7 +1189,7 @@ _FX void Ldr_DetectImageType(const WCHAR *ImageName, HMODULE ImageBase, ULONG Im
 _FX void Ldr_MyDllCallbackA(const CHAR *ImageName, HMODULE ImageBase, BOOL LoadState) // Windows Vista, 7, 8.0
 {
     WCHAR ImageNameW[128];
-    Asbx_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageName);
+    AsbxDll_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageName);
 
     Ldr_MyDllCallbackNew(ImageNameW, ImageBase, 0, LoadState);
 }
@@ -1205,9 +1205,9 @@ _FX void Ldr_MyDllCallbackNew(const WCHAR *ImageName, HMODULE ImageBase, ULONG I
 {
     WCHAR text[4096];
     if(LoadState)
-        Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (loaded)", ImageName);
+        AsbxDll_snwprintf(text, ARRAYSIZE(text), L"%s (loaded)", ImageName);
     else
-        Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (unloaded)", ImageName);
+        AsbxDll_snwprintf(text, ARRAYSIZE(text), L"%s (unloaded)", ImageName);
     AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
 
     //

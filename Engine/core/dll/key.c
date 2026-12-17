@@ -62,7 +62,7 @@
 //---------------------------------------------------------------------------
 
 
-ASBXDLL_EXPORT NTSTATUS Key_GetName(
+ASBXDLL_EXPORT NTSTATUS AsbxDll_KeyGetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, BOOLEAN *OutIsBoxedPath);
 
@@ -370,7 +370,7 @@ BOOLEAN Key_Delete_v2 = FALSE;
 #if 0
 #define PRINT_STATUS(x) if (Key_Trace) { \
     WCHAR status_txt[64];                                   \
-    Asbx_snwprintf(status_txt, 64, L#x L" - %08X\n", status);         \
+    AsbxDll_snwprintf(status_txt, 64, L#x L" - %08X\n", status);         \
     OutputDebugString(status_txt);                          \
     }
 #else
@@ -381,7 +381,7 @@ BOOLEAN Key_Delete_v2 = FALSE;
 #if 0
 #define PRINT_PATH(title,ptrstr) if (Key_Trace) { \
     WCHAR path_txt[256];                                    \
-    Asbx_snwprintf(path_txt, 256, title L"%-200.200s\n", *ptrstr);     \
+    AsbxDll_snwprintf(path_txt, 256, title L"%-200.200s\n", *ptrstr);     \
     OutputDebugString(path_txt);                            \
     }
 #else
@@ -497,11 +497,11 @@ _FX BOOLEAN Key_Init(void)
 
 
 //---------------------------------------------------------------------------
-// Key_GetName
+// AsbxDll_KeyGetName
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS Key_GetName(
+_FX NTSTATUS AsbxDll_KeyGetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, BOOLEAN *OutIsBoxedPath)
 {
@@ -964,7 +964,7 @@ _FX NTSTATUS Key_FixNameWow64(
     }
 
     //
-    // otherwise we can now call Key_GetName again
+    // otherwise we can now call AsbxDll_KeyGetName again
     //
 
     if (BackslashPtr) {
@@ -980,7 +980,7 @@ _FX NTSTATUS Key_FixNameWow64(
         memzero(&objname, sizeof(UNICODE_STRING));
     }
 
-    status = Key_GetName(handle, &objname, OutTruePath, OutCopyPath, NULL);
+    status = AsbxDll_KeyGetName(handle, &objname, OutTruePath, OutCopyPath, NULL);
 
     if (NewPtr)
         Dll_Free(NewPtr);
@@ -1045,7 +1045,7 @@ _FX NTSTATUS Key_FixNameWow64_2(WCHAR **OutTruePath, WCHAR **OutCopyPath)
 
             RtlInitUnicodeString(&objname, rpl->KeyPath);
 
-            status = Key_GetName(NULL, &objname,
+            status = AsbxDll_KeyGetName(NULL, &objname,
                                  OutTruePath, OutCopyPath,
                                  NULL);
 
@@ -1426,7 +1426,7 @@ _FX NTSTATUS Key_NtCreateKeyImpl(
     // get the full paths for the true and copy keys
     //
 
-    status = Key_GetName(
+    status = AsbxDll_KeyGetName(
         ObjectAttributes->RootDirectory, ObjectAttributes->ObjectName,
         &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
@@ -1947,7 +1947,7 @@ SkipReadOnlyCheck:
 
     //
     // Relocation, if we opened a relocated location we need to 
-    // store the original true path for the Key_GetName function
+    // store the original true path for the AsbxDll_KeyGetName function
     //
 
     if (TrueOpened && OriginalPath) {
@@ -2005,7 +2005,7 @@ _FX NTSTATUS Key_CreatePath(
 
         __try {
 
-        status = Key_GetName(NULL, objattrs->ObjectName, &TruePath, &CopyPath, NULL);
+        status = AsbxDll_KeyGetName(NULL, objattrs->ObjectName, &TruePath, &CopyPath, NULL);
 
         } __except (EXCEPTION_EXECUTE_HANDLER) {
             status = GetExceptionCode();
@@ -2401,7 +2401,7 @@ _FX NTSTATUS Key_NtDeleteKeyTreeImpl(HANDLE KeyHandle, BOOLEAN DeleteTree)
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -2420,7 +2420,7 @@ _FX NTSTATUS Key_NtDeleteKeyTreeImpl(HANDLE KeyHandle, BOOLEAN DeleteTree)
     // if so, this must be an open key, so we should let the system do it
     //
 
-    status = Key_GetName(
+    status = AsbxDll_KeyGetName(
         handle, &objname, &TruePath, &CopyPath, &IsBoxedPath);
     if (! NT_SUCCESS(status))
         __leave;
@@ -2562,7 +2562,7 @@ _FX NTSTATUS Key_MarkDeletedAndClose(HANDLE KeyHandle)
 
         __try {
 
-        status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+        status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
 
         } __except (EXCEPTION_EXECUTE_HANDLER) {
             status = GetExceptionCode();
@@ -2688,7 +2688,7 @@ _FX NTSTATUS Key_NtDeleteValueKey(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -2913,7 +2913,7 @@ _FX NTSTATUS Key_NtQueryKeyImpl(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -3197,7 +3197,7 @@ _FX NTSTATUS Key_NtEnumerateKey(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -3559,7 +3559,7 @@ _FX NTSTATUS Key_NtQueryValueKey(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -3962,7 +3962,7 @@ _FX NTSTATUS Key_NtEnumerateValueKey(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -4110,7 +4110,7 @@ _FX NTSTATUS Key_NtQueryMultipleValueKey(
 
     RtlInitUnicodeString(&objname, L"");
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (! NT_SUCCESS(status))
         __leave;
 
@@ -4293,7 +4293,7 @@ _FX NTSTATUS Key_NtNotifyChangeMultipleKeys(
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    status = Key_GetName(
+    status = AsbxDll_KeyGetName(
         MasterKeyHandle, &objname, &TruePath, &CopyPath, &IsBoxedPath);
     if (! NT_SUCCESS(status))
         __leave;
@@ -4355,7 +4355,7 @@ _FX NTSTATUS Key_NtNotifyChangeMultipleKeys(
 
     if (Count && SlaveObjects) {
 
-        status = Key_GetName(
+        status = AsbxDll_KeyGetName(
             SlaveObjects->RootDirectory, SlaveObjects->ObjectName,
             &TruePath, &CopyPath, &IsBoxedPath);
 
@@ -4481,7 +4481,7 @@ _FX HANDLE Key_GetTrueHandle(HANDLE KeyHandle, BOOLEAN *pIsOpenPath)
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    status = Key_GetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
+    status = AsbxDll_KeyGetName(KeyHandle, &objname, &TruePath, &CopyPath, NULL);
     if (NT_SUCCESS(status)) {
 
         //
@@ -4546,7 +4546,7 @@ _FX NTSTATUS Key_NtRenameKey(
 
     __try {
 
-        status = Key_GetName(KeyHandle, NULL, &TruePath, &CopyPath, NULL);
+        status = AsbxDll_KeyGetName(KeyHandle, NULL, &TruePath, &CopyPath, NULL);
 
         WCHAR* TruePathSlash = wcsrchr(TruePath, L'\\');
         if (!TruePathSlash){
@@ -4804,7 +4804,7 @@ _FX NTSTATUS Key_NtLoadKeyImpl(
         // query full key path
         //
 
-        status = Key_GetName(TargetObjectAttributes->RootDirectory,
+        status = AsbxDll_KeyGetName(TargetObjectAttributes->RootDirectory,
                              TargetObjectAttributes->ObjectName,
                              &TruePath, &CopyPath, NULL);
 

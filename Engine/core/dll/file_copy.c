@@ -164,7 +164,7 @@ static _FX BOOLEAN File_RefreshNewerCopy(
     mutex_name = Dll_AllocTemp((wcslen(Dll_BoxName) + 32) * sizeof(WCHAR));
     if (!mutex_name)
         return FALSE;
-    Asbx_snwprintf(mutex_name, wcslen(Dll_BoxName) + 32,
+    AsbxDll_snwprintf(mutex_name, wcslen(Dll_BoxName) + 32,
         L"Asbx_CopyNewer_%s_%08X", Dll_BoxName,
         File_CopyNewerHashPath(CopyPath));
 
@@ -206,7 +206,7 @@ static _FX BOOLEAN File_RefreshNewerCopy(
 
     status = STATUS_OBJECT_NAME_COLLISION;
     for (i = 0; i != 4 && status == STATUS_OBJECT_NAME_COLLISION; ++i) {
-        Asbx_snwprintf(temp_path, wcslen(CopyPath) + 32,
+        AsbxDll_snwprintf(temp_path, wcslen(CopyPath) + 32,
             L"%s.CopyNewer.%08X", CopyPath, GetTickCount() + i);
         status = File_MigrateFile(TruePath, temp_path, FALSE, TRUE);
     }
@@ -264,7 +264,7 @@ _FX VOID File_MigrateFile_Message(const WCHAR* TruePath, ULONGLONG file_size, in
     ULONG TruePathNameLen = wcslen(name);
     WCHAR* text = Dll_AllocTemp(
         (TruePathNameLen + 64) * sizeof(WCHAR));
-    Asbx_snwprintf(text, (TruePathNameLen + 64), L"%s [%s / %I64u]",
+    AsbxDll_snwprintf(text, (TruePathNameLen + 64), L"%s [%s / %I64u]",
         name, Dll_BoxName, file_size);
 
     AsbxApi_Log(MsgID, text);
@@ -882,7 +882,7 @@ _FX NTSTATUS File_MigrateFile(
                 Next_Status = Cur_Ticks + 1000; // update progress every second
 
                 WCHAR size_str[32];
-                Asbx_snwprintf(size_str, 32, L"%I64u", file_size);
+                AsbxDll_snwprintf(size_str, 32, L"%I64u", file_size);
                 const WCHAR* strings[] = { Dll_BoxName, TruePath, size_str, NULL };
                 AsbxApi_LogMsgExt(-1, 2198, strings);
             }

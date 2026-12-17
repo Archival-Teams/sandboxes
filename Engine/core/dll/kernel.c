@@ -164,7 +164,7 @@ static LANGID Kernel_GetSystemDefaultLangID();
 
 static BOOL Kernel_GetVolumeInformationByHandleW(HANDLE hFile, LPWSTR lpVolumeNameBuffer, DWORD nVolumeNameSize, LPDWORD lpVolumeSerialNumber, LPDWORD lpMaximumComponentLength, LPDWORD lpFileSystemFlags, LPWSTR  lpFileSystemNameBuffer, DWORD nFileSystemNameSize);
 
-extern NTSTATUS File_GetName(
+extern NTSTATUS AsbxDll_FileGetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, ULONG *OutFlags);
 
@@ -551,7 +551,7 @@ _FX BOOL Kernel_GetVolumeInformationByHandleW(HANDLE hFile, LPWSTR lpVolumeNameB
 			Dll_PushTlsNameBuffer(TlsData);
 
 			WCHAR* TruePath, * CopyPath;
-			File_GetName(hFile, NULL, &TruePath, &CopyPath, NULL);
+			AsbxDll_FileGetName(hFile, NULL, &TruePath, &CopyPath, NULL);
 
 			if (_wcsnicmp(TruePath, L"\\Device\\", 8) == 0)
 			{
