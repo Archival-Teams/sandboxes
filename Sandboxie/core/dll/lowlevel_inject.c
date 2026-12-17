@@ -510,9 +510,9 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 
 		wchar_t KernelDll_str[13]		= L"kernel32.dll";
 
-		wchar_t NativeSbieDll_str[]		= L"...\\SbieDll.dll";
-		wchar_t Arm64ecSbieDll_str[]	= L"...\\64\\SbieDll.dll";
-		wchar_t Wow64SbieDll_str[]		= L"...\\32\\SbieDll.dll";
+		wchar_t NativeSbieDll_str[]		= L"...\\AsbxDll.dll";
+		wchar_t Arm64ecSbieDll_str[]	= L"...\\64\\AsbxDll.dll";
+		wchar_t Wow64SbieDll_str[]		= L"...\\32\\AsbxDll.dll";
 
 		struct INJECT_DATA {
 			// ...

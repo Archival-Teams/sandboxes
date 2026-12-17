@@ -130,10 +130,10 @@ BEGIN
             VALUE "CompanyName", MY_COMPANY_NAME_STRING "\0"
             VALUE "FileDescription", MY_PRODUCT_NAME_STRING " Start\0"
             VALUE "FileVersion", MY_VERSION_STRING "\0"
-   OPTIONAL_VALUE("InternalName", "Start\0")
+   OPTIONAL_VALUE("InternalName", "AsbxStart\0")
             VALUE "LegalCopyright", MY_COPYRIGHT_STRING "\0"
             VALUE "LegalTrademarks", "\0"
-   OPTIONAL_VALUE("OriginalFilename", "Start.exe\0")
+   OPTIONAL_VALUE("OriginalFilename", "AsbxStart.exe\0")
             VALUE "PrivateBuild", "\0"
             VALUE "ProductName", MY_PRODUCT_NAME_STRING "\0"
             VALUE "ProductVersion", MY_VERSION_STRING "\0"

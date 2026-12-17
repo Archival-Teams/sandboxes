@@ -180,7 +180,7 @@ EXTERN_C const CLSID CLSID_EnumerableObjectCollection;*/
 
 _FX BOOLEAN Taskbar_Init(HMODULE module)
 {
-    static const WCHAR *Sandbox = L"Sandbox";
+    static const WCHAR *Sandbox = L"Asbx";
     //WCHAR Version[16];
     ULONG len;
 

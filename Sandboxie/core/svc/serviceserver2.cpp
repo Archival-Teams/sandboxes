@@ -1063,7 +1063,7 @@ void ServiceServer::RunUacSlave2(ULONG_PTR *ThreadArgs)
 
     HWND hWnd = CreateWindowEx(WS_EX_TOPMOST |
                                (rtl ? WS_EX_LAYOUTRTL : 0),
-                               (LPCWSTR)atom, SANDBOXIE,
+                               (LPCWSTR)atom, L"Archival Sandboxes",
                                WS_SYSMENU | WS_MINIMIZEBOX,
                                10, 10, 600, 400,
                                NULL, NULL, NULL, strings);

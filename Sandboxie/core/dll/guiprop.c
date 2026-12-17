@@ -275,7 +275,7 @@ _FX void Gui_InitPropAtoms(void)
         L"OleDropTargetMarshalHwnd";
     static const WCHAR *_OleEndPointID =
         L"OleEndPointID";
-    static const WCHAR *_format = L"Sandbox:%s:%s";
+    static const WCHAR *_format = L"Asbx:%s:%s";
     WCHAR name[128];
 
     if (! Gui_OleDropTargetInterface_Atom) {

@@ -171,7 +171,7 @@ void CIniFile::InitComment()
 {
     m_Sections.push_back(SIniSection{ L"" });
     m_Sections.back().Entries.push_back(SIniEntry{ L"", L"#" });
-    m_Sections.back().Entries.push_back(SIniEntry{ L"", L"# Sandboxie configuration file" });
+    m_Sections.back().Entries.push_back(SIniEntry{ L"", L"# Archival Sandboxes configuration file" });
     m_Sections.back().Entries.push_back(SIniEntry{ L"", L"#" });
 
     m_Sections.push_back(SIniSection{ L"GlobalSettings" });

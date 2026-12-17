@@ -122,7 +122,7 @@ void *IPStoreImpl::open_stream(bool forWrite)
 #ifdef SBIE_PST_DAT
     wcscat(filename, L"\\" SBIE_PST_DAT);
 #else
-    wcscat(filename, L"\\SbiePst.dat");
+    wcscat(filename, L"\\AsbxPst.dat");
 #endif SBIE_PST_DAT
 
     if (forWrite) {

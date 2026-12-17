@@ -961,7 +961,7 @@ BOOL Parse_Command_Line(void)
         wchar_t szPath[MAX_PATH];
         GetModuleFileNameW(NULL, szPath, ARRAYSIZE(szPath));
         *wcsrchr(szPath, L'\\') = L'\0';
-        wcscat_s(szPath, MAX_PATH, L"\\SbieWallpaper.png");
+        wcscat_s(szPath, MAX_PATH, L"\\AsbxWallpaper.png");
 
         /*while (! IsDebuggerPresent())
             Sleep(500);
@@ -997,7 +997,7 @@ BOOL Parse_Command_Line(void)
     // if this is a link to start.exe with a box, extract the target command line
     //
 
-    if (StrStrIW(cmd, L"\\start.exe") != 0) {
+    if (StrStrIW(cmd, L"\\" START_EXE) != 0) {
         wchar_t* tmp = StrStrIW(cmd, L"/box:");
         if (tmp) {
             tmp = StrStrIW(tmp, L" ");

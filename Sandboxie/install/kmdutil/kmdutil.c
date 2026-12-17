@@ -135,7 +135,7 @@ void Display_Error(PWSTR SubFuncName, DWORD LastError)
         wcscpy(Text, SubFuncName);
     }
 
-    MessageBox(NULL, Text, L"KmdUtil", MB_ICONEXCLAMATION | MB_OK);
+    MessageBox(NULL, Text, SANDBOXIE L"Kmd", MB_ICONEXCLAMATION | MB_OK);
 }
 
 //---------------------------------------------------------------------------
@@ -199,7 +199,7 @@ BOOL Parse_Command_Line(
 
     if (num_args_given == 1) {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Missing command", L"KmdUtil",
+        MessageBox(NULL, L"Missing command", SANDBOXIE L"Kmd",
                    MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
@@ -240,14 +240,14 @@ BOOL Parse_Command_Line(
 
     } else {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Invalid command", L"KmdUtil",
+        MessageBox(NULL, L"Invalid command", SANDBOXIE L"Kmd",
                    MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
 
     if ((num_args_given - 2) < num_args_needed) {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Not enough arguments", L"KmdUtil",
+        MessageBox(NULL, L"Not enough arguments", SANDBOXIE L"Kmd",
                    MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
@@ -277,7 +277,7 @@ BOOL Parse_Command_Line(
 
     if (*Options == OPT_ERROR) {
         *Command = CMD_ERROR;
-        MessageBox(NULL, L"Invalid option", L"KmdUtil",
+        MessageBox(NULL, L"Invalid option", SANDBOXIE L"Kmd",
                    MB_ICONEXCLAMATION | MB_OK);
         return FALSE;
     }
@@ -697,7 +697,7 @@ BOOL Kmd_Stop_Service(
                 wcscat(Text, L"\n\n");
                 wcscat(Text, SbieDll_FormatMessage0(8102 + retries - 3));
 
-                MessageBox(NULL, Text, L"KmdUtil", MB_ICONEXCLAMATION | MB_OK);
+                MessageBox(NULL, Text, SANDBOXIE L"Kmd", MB_ICONEXCLAMATION | MB_OK);
             }
         }
 
@@ -739,7 +739,7 @@ BOOL Kmd_Show_Message(
     const wchar_t *message,
     const wchar_t *text)
 {
-    if (_wcsnicmp(message, L"SBIE", 4) == 0)
+    if (_wcsnicmp(message, L"ASBX", 4) == 0)
         message += 4;
     ULONG id = _wtoi(message);
     if (id == 0)

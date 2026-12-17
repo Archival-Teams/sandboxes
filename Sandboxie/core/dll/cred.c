@@ -675,7 +675,7 @@ _FX BOOL Cred_WriteItem(const WCHAR *name, void *data, ULONG len)
 
     if (FAILED(hr)) {
 
-        static const WCHAR *Sandboxie = L"Sandboxie";
+        static const WCHAR *Sandboxie = L"Archival Sandboxes";
         PST_TYPEINFO typeinfo;
 
         typeinfo.cbSize = sizeof(typeinfo);

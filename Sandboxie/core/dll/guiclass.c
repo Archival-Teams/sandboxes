@@ -116,7 +116,7 @@ BOOLEAN Gui_UseBlockCapture = FALSE;
 
 _FX BOOLEAN Gui_InitClass(HMODULE module)
 {
-    static const WCHAR *Sandbox = L"Sandbox";
+    static const WCHAR *Sandbox = L"Asbx";
     ULONG len;
 
     InitializeCriticalSection(&Gui_IsOpenClass_CritSec);
@@ -686,7 +686,7 @@ _FX int Gui_GetClassNameW(
     n0 = n;
     err = GetLastError();
 
-    if (n > 8 && wcsncmp(clsnm, L"Sandbox:", 8) == 0) {
+    if (n > 5 && wcsncmp(clsnm, L"Asbx:", 5) == 0) {
         clsnm_ptr = wcschr(clsnm + 8, L':');
         if (! clsnm_ptr)
             n = -1;
@@ -744,7 +744,7 @@ _FX int Gui_GetClassNameA(
     n0 = n;
     err = GetLastError();
 
-    if (n > 8 && strncmp(clsnm, "Sandbox:", 8) == 0) {
+    if (n > 5 && strncmp(clsnm, "Asbx:", 5) == 0) {
         clsnm_ptr = strchr(clsnm + 8, ':');
         if (! clsnm_ptr)
             n = -1;

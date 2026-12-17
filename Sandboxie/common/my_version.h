@@ -38,47 +38,42 @@
 #endif
 #define MY_ABI_VERSION  0x57230
 
-// These #defines are used by either Resource Compiler or NSIS installer
-#define SBIE_INSTALLER_PATH		"..\\Bin\\"
-#define SBIE_INSTALLER_PATH_32  "..\\Bin\\Win32\\SandboxieInstall32.exe"
-#define SBIE_INSTALLER_PATH_64  "..\\Bin\\x64\\SandboxieInstall64.exe"
-
-#define MY_PRODUCT_NAME_STRING  "Sandboxie"
-#define MY_COMPANY_NAME_STRING  "Sandboxie-Plus.com"
+#define MY_PRODUCT_NAME_STRING  "Archival Sandboxes"
+#define MY_COMPANY_NAME_STRING  "Archival, Inc."
 #define MY_COPYRIGHT_STRING     "Copyright © 2020-2026 by David Xanatos (xanasoft.com)"
 #define MY_COPYRIGHT_STRING_OLD "Copyright © 2004-2020 by Sandboxie Holdings, LLC"
 
-#define SANDBOXIE               L"Sandboxie"
-#define SBIE                    L"SBIE"
+#define SANDBOXIE               L"Asbx"
+#define SBIE                    L"ASBX"
 
 #define SBIE_RID                100 // must be between 80 and 111 inclusive
 
-#define SANDBOXIE_USER			L"Sandboxie"
+#define SANDBOXIE_USER			L"Asbx"
 
 #define SBIE_BOXED_             SBIE L"_BOXED_"
 #define SBIE_BOXED_LEN          (4 + 7)
 
-#define SANDBOXIE_INI           L"Sandboxie.ini"
+#define SANDBOXIE_INI           L"ArchivalSandboxes.ini"
 
-#define SBIEDRV                 L"SbieDrv"
-#define SBIEDRV_SYS             L"SbieDrv.sys"
+#define SBIEDRV                 L"AsbxDrv"
+#define SBIEDRV_SYS             L"AsbxDrv.sys"
 
-#define SBIESVC                 L"SbieSvc"
-#define SBIESVC_EXE             L"SbieSvc.exe"
+#define SBIESVC                 L"AsbxSvc"
+#define SBIESVC_EXE             L"AsbxSvc.exe"
 
 #define SANDBOXIE_CONTROL       L"SandboxieControl"
 #define SBIECTRL_EXE            L"SbieCtrl.exe"
 #define SBIECTRL_               L"SbieCtrl_"
 
-#define START_EXE               L"Start.exe"
+#define START_EXE               L"AsbxStart.exe"
 
-#define SBIEDLL                 L"SbieDll"
+#define SBIEDLL                 L"AsbxDll"
 
-#define SBIEMSG_DLL             L"SbieMsg.dll"
-#define SBIE_IN_MSGS            L"SBIE"
+#define SBIEMSG_DLL             L"AsbxMsg.dll"
+#define SBIE_IN_MSGS            L"ASBX"
 
-#define SBIEINI                 L"SbieIni"
-#define SBIEINI_EXE             L"SbieIni.exe"
+#define SBIEINI                 L"AsbxIni"
+#define SBIEINI_EXE             L"AsbxIni.exe"
 
 #define SANDBOX_VERB            L"sandbox"
 

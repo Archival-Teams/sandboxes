@@ -108,7 +108,7 @@ _FX BOOLEAN Gui_InitTitle(HMODULE module)
         RtlUnicodeStringToAnsiString(&Gui_BoxNameTitleA, &uni, TRUE);
         Gui_BoxNameTitleALen = Gui_BoxNameTitleA.Length;
 
-    } else if (*buf == L'-') // don't alter boxed window titles at all
+    } else if (*buf != L'n' && *buf != L'N') // don't alter boxed window titles at all, unless asked for
         Gui_DisableTitle = TRUE;
     //  else if(*buf == L'n' || *buf == L'N') means show indicator but not box name
 

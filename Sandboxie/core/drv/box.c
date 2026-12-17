@@ -275,11 +275,11 @@ _FX BOOLEAN Box_InitConfExpandArgs(POOL *pool, BOX *box)
 _FX BOOLEAN Box_InitPaths(POOL *pool, BOX *box)
 {
     static const WCHAR *_FileRootPath_Default =
-        L"\\??\\%SystemDrive%\\Sandbox\\%USER%\\%SANDBOX%";
+        L"\\??\\%SystemDrive%\\ArchivalSandboxes\\%USER%\\%SANDBOX%";
     static const WCHAR *_KeyRootPath_Default  =
-        L"\\REGISTRY\\USER\\Sandbox_%USER%_%SANDBOX%";
+        L"\\REGISTRY\\USER\\Asbx_%USER%_%SANDBOX%";
     static const WCHAR *_IpcRootPath_Default  =
-        L"\\Sandbox\\%USER%\\%SANDBOX%\\Session_%SESSION%";
+        L"\\Asbx\\%USER%\\%SANDBOX%\\Session_%SESSION%";
 
     const WCHAR *value;
     WCHAR suffix[80];

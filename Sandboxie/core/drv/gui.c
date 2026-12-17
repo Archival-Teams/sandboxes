@@ -217,7 +217,7 @@ _FX BOOLEAN Gui_InitProcess(PROCESS *proc)
         if (Driver_OsVersion >= DRIVER_WINDOWS_7) {
             ok = Process_AddPath(
                     proc, &proc->open_win_classes, NULL,
-                    TRUE, L"Sandbox:*:ConsoleWindowClass", FALSE);
+                    TRUE, L"Asbx:*:ConsoleWindowClass", FALSE);
             AddMSTaskSwWClass = TRUE;
         } 
 #ifdef XP_SUPPORT

@@ -272,7 +272,7 @@ _FX ULONG Kmd_DoWindow(WCHAR *text, PGM *pgms, BOOLEAN silent)
         wc.hIcon = LoadIcon(NULL, IDI_INFORMATION);
         wc.hCursor = LoadCursor(NULL, IDC_ARROW);
         wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
-        wc.lpszClassName = SANDBOXIE L"SandboxieKmdUtilWindow";
+        wc.lpszClassName = SANDBOXIE L"KmdUtilWindow";
         atom = RegisterClass(&wc);
     }
 
@@ -297,7 +297,7 @@ _FX ULONG Kmd_DoWindow(WCHAR *text, PGM *pgms, BOOLEAN silent)
     OkClicked = FALSE;
 
     hWnd = CreateWindowEx(
-        WS_EX_APPWINDOW, (LPCWSTR)atom, SANDBOXIE,
+        WS_EX_APPWINDOW, (LPCWSTR)atom, L"Archival Sandboxes",
         WS_POPUPWINDOW | WS_CAPTION,
         x, y, w, h, NULL, NULL, NULL, &OkClicked);
 

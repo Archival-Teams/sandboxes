@@ -61,30 +61,30 @@ extern DEVICE_OBJECT *Api_DeviceObject;
 // Defines
 //---------------------------------------------------------------------------
 
-#define WFP_SUBLAYER_NAME L"SbieSublayer"
-#define WFP_SUBLAYER_DESCRIPTION L"A sublayer used by sandboxie to implement internet restrictions"
+#define WFP_SUBLAYER_NAME L"AsbxSublayer"
+#define WFP_SUBLAYER_DESCRIPTION L"A sublayer used by Archival Sandboxes to implement internet restrictions"
 
-DEFINE_GUID(WFP_SUBLAYER_GUID,	// e1d364e9-cd84-4a48-aba4-608ce83e31ee
-	0xe1d364e9, 0xcd84, 0x4a48, 0xab, 0xa4, 0x60, 0x8c, 0xe8, 0x3e, 0x31, 0xee);
+DEFINE_GUID(WFP_SUBLAYER_GUID,	// 1d98e31c-42b4-4b6d-9adc-4d28c73ce684
+	0x1d98e31c, 0x42b4, 0x4b6d, 0x9a, 0xdc, 0x4d, 0x28, 0xc7, 0x3c, 0xe6, 0x84);
 
-#define WFP_CALLOUT_NAME		L"SbieCallout"
-#define WFP_CALLOUT_DESCRIPTION	L"A callout used by sandboxie to implement internet restrictions"
+#define WFP_CALLOUT_NAME		L"AsbxCallout"
+#define WFP_CALLOUT_DESCRIPTION	L"A callout used by Archival Sandboxes to implement internet restrictions"
 
 //DEFINE_GUID(WPF_CALLOUT_GUID_V4,	// 0bf56435-71e4-4de7-bd0b-1af0b4cbb8f4
 //	0x0bf56435, 0x71e4, 0x4de7, 0xbd, 0x0b, 0x1a, 0xf0, 0xb4, 0xcb, 0xb8, 0xf4);
 //DEFINE_GUID(WPF_CALLOUT_GUID_V6,	// 0bf56435-71e4-4de7-bd0b-1af0b4cbb9f5
 //	0x0bf56435, 0x71e4, 0x4de7, 0xbd, 0x0b, 0x1a, 0xf0, 0xb4, 0xcb, 0xb9, 0xf5);
-DEFINE_GUID(WPF_SEND_CALLOUT_GUID_V4,	// 0bf56435-71e4-4de7-bd0b-1af0b4cbb8f6
-	0x0bf56435, 0x71e4, 0x4de7, 0xbd, 0x0b, 0x1a, 0xf0, 0xb4, 0xcb, 0xb8, 0xf6);
-DEFINE_GUID(WPF_SEND_CALLOUT_GUID_V6,	// 0bf56435-71e4-4de7-bd0b-1af0b4cbb9f7
-	0x0bf56435, 0x71e4, 0x4de7, 0xbd, 0x0b, 0x1a, 0xf0, 0xb4, 0xcb, 0xb9, 0xf7);
-DEFINE_GUID(WPF_RECV_CALLOUT_GUID_V4,	// 0bf56435-71e4-4de7-bd0b-1af0b4cbb8f8
-	0x0bf56435, 0x71e4, 0x4de7, 0xbd, 0x0b, 0x1a, 0xf0, 0xb4, 0xcb, 0xb8, 0xf8);
-DEFINE_GUID(WPF_RECV_CALLOUT_GUID_V6,	// 0bf56435-71e4-4de7-bd0b-1af0b4cbb9f9
-	0x0bf56435, 0x71e4, 0x4de7, 0xbd, 0x0b, 0x1a, 0xf0, 0xb4, 0xcb, 0xb9, 0xf9);
+DEFINE_GUID(WPF_SEND_CALLOUT_GUID_V4,	// d8b5b5c4-39aa-44cd-8557-ed2e90a7e126
+	0xd8b5b5c4, 0x39aa, 0x44cd, 0x85, 0x57, 0xed, 0x2e, 0x90, 0xa7, 0xe1, 0x26);
+DEFINE_GUID(WPF_SEND_CALLOUT_GUID_V6,	// d433b094-bab0-4882-942f-c44e1926936a
+	0xd433b094, 0xbab0, 0x4882, 0x94, 0x2f, 0xc4, 0x4e, 0x19, 0x26, 0x93, 0x6a);
+DEFINE_GUID(WPF_RECV_CALLOUT_GUID_V4,	// d8e16143-b783-47d1-afb8-0baa52360f0b
+	0xd8e16143, 0xb783, 0x47d1, 0xaf, 0xb8, 0x0b, 0xaa, 0x52, 0x36, 0x0f, 0x0b);
+DEFINE_GUID(WPF_RECV_CALLOUT_GUID_V6,	// 83c321eb-3806-4b21-90bb-f48af4d09cc3
+	0x83c321eb, 0x3806, 0x4b21, 0x90, 0xbb, 0xf4, 0x8a, 0xf4, 0xd0, 0x9c, 0xc3);
 
-#define WFP_FILTER_NAME L"SbieFilter"
-#define WFP_FILTER_DESCRIPTION L"A filter that uses by sandboxie to implement internet restrictions"
+#define WFP_FILTER_NAME L"AsbxFilter"
+#define WFP_FILTER_DESCRIPTION L"A filter used by Archival Sandboxes to implement internet restrictions"
 
 
 //---------------------------------------------------------------------------

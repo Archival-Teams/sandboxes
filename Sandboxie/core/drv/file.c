@@ -405,11 +405,11 @@ _FX void File_CreateBoxPath_2(HANDLE FileHandle)
             RtlStringCbPrintfA(File_DesktopIniText, 768, 
                         "[.ShellClassInfo]\r\n"
                         "IconFile=%S\\%S\r\n"
-                        "IconIndex=9\r\n"
-                        "IconResource=%S\\%S,9\r\n"
+                        "IconIndex=0\r\n"
+                        "IconResource=%S\\%S,0\r\n"
                         "InfoTip=%s",
-                        Driver_HomePathDos + 4, SBIECTRL_EXE,
-                        Driver_HomePathDos + 4, SBIECTRL_EXE,
+                        Driver_HomePathDos + 4, START_EXE,
+                        Driver_HomePathDos + 4, START_EXE,
                         _Tip);
         }
     }

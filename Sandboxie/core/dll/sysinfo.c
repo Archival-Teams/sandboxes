@@ -244,7 +244,7 @@ _FX NTSTATUS SysInfo_NtQuerySystemInformation(
 
             DWORD type = 0;
             // if not set we return no information, 0 length
-            if (RegOpenKeyExW(HKEY_CURRENT_USER, L"System\\SbieCustom", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, L"System\\AsbxCustom", 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
                 if (RegQueryValueExW(hKey, L"SMBiosTable", NULL, &type, (LPBYTE)lpData, &dwLen) != ERROR_SUCCESS) {
                     dwLen = 0; // In case of failure, reset the length
                 }
@@ -414,12 +414,12 @@ _FX void SysInfo_DiscardProcesses(SYSTEM_PROCESS_INFORMATION *buf)
         else if (hideOther && *boxname && _wcsicmp(boxname, Dll_BoxName) != 0) {
             hideProcess = TRUE;
         }
-        else if (hideSbie && imagename && (_wcsnicmp(imagename, L"Sandboxie", 9) == 0 || _wcsnicmp(imagename, L"Sbie", 4) == 0)) {
+        else if (hideSbie && imagename && _wcsnicmp(imagename, L"Asbx", 4) == 0) {
             hideProcess = TRUE;
         }
 		else if(hiddenProcesses && imagename) {
 
-			if (!*boxname || _wcsnicmp(imagename, L"Sandboxie", 9) == 0) {
+			if (!*boxname || _wcsnicmp(imagename, L"Asbx", 4) == 0) {
 				for (hiddenProcessesPtr = hiddenProcesses; *hiddenProcessesPtr != L'\0'; hiddenProcessesPtr += wcslen(hiddenProcessesPtr) + 1) {
 					if (_wcsicmp(imagename, hiddenProcessesPtr) == 0) {
 						hideProcess = TRUE;

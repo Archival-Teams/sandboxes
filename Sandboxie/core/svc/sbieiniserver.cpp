@@ -1631,7 +1631,7 @@ static bool IsSafeAgentCommand(const WCHAR *pgm, const WCHAR *args)
         }
         if (wcsstr(pgm, L".."))
             return false;
-        if (_wcsicmp(pgm, L"Start.exe") == 0)
+        if (_wcsicmp(pgm, START_EXE) == 0)
             return false;
     }
 

@@ -165,7 +165,7 @@ static _FX BOOLEAN File_RefreshNewerCopy(
     if (!mutex_name)
         return FALSE;
     Sbie_snwprintf(mutex_name, wcslen(Dll_BoxName) + 32,
-        L"Sandboxie_CopyNewer_%s_%08X", Dll_BoxName,
+        L"Asbx_CopyNewer_%s_%08X", Dll_BoxName,
         File_CopyNewerHashPath(CopyPath));
 
     mutex = CreateMutex(NULL, FALSE, mutex_name);

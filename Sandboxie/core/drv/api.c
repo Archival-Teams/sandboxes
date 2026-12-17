@@ -116,7 +116,7 @@ static LOG_BUFFER* Api_LogBuffer = NULL;
 static volatile LONG Api_UseCount = -1;
 
 
-static const WCHAR* Api_ParamPath = L"\\REGISTRY\\MACHINE\\SECURITY\\SBIE";
+static const WCHAR* Api_ParamPath = L"\\REGISTRY\\MACHINE\\SECURITY\\ASBX";
 
 //---------------------------------------------------------------------------
 // Api_Init
