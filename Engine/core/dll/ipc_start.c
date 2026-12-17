@@ -48,7 +48,7 @@ _FX HANDLE Ipc_GetServerEvent(const WCHAR *service, BOOLEAN *create_flag)
     // AppContainerNamedObjects, so we would never see the event signaled by
     // the boxed service.  open it by its BaseNamedObjects path instead, our
     // NtOpenEvent hook maps that to the same boxed object everyone else uses.
-    // never create it: an AppContainer process cannot reach SbieSvc, so it
+    // never create it: an AppContainer process cannot reach AsbxSvc, so it
     // could not start the service anyway
     //
 
@@ -118,11 +118,11 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
     } else {
 
     //
-    // -    SandboxieDcomLaunch is started when SandboxieRpcSs asks
+    // -    AsbxDcomLaunch is started when AsbxRpcSs asks
     //      for the 'actkernel' port.
     //
-    // -    SandboxieRpcSs is started when any process that is not
-    //      SandboxieDcomLaunch asks for the 'epmapper' port
+    // -    AsbxRpcSs is started when any process that is not
+    //      AsbxDcomLaunch asks for the 'epmapper' port
     //
 
         if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS) {
@@ -162,15 +162,15 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
             // is a complicated call that can end up attempting to acquire
             // the loader lock.  while at the same time, some other thread
             // may already have taken the loader lock, and might be waiting
-            // for SandboxieRpcSs to start
+            // for AsbxRpcSs to start
             //
             // v4 note:  CreateProcess uses LoadLibrary and because we are
             // invoked during the DLL init phase, this may cause problems
             // with DLL initialization.  this is in addition to the problem
             // described in the paragraph above, and other problems such as
             // an SRP or AppLocker rule preventing us from starting the
-            // SandboxieRpcSs.  requesting SbieSvc ProcessServevr to run
-            // SandboxieRpcSs for us can fix all of these problems.
+            // AsbxRpcSs.  requesting AsbxSvc ProcessServevr to run
+            // AsbxRpcSs for us can fix all of these problems.
             //
 
             ULONG errnum;
@@ -190,7 +190,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
             if (service == _rpcss) {
 
                 //
-                // starting rpcss: go through SbieSvc ProcessServer
+                // starting rpcss: go through AsbxSvc ProcessServer
                 //
 
                 if (! Proc_ImpersonateSelf(TRUE))
@@ -218,7 +218,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
 
                 //
                 // rpcss starting dcomlaunch:  normal CreateProcess
-                // (SandboxieRpcSs has to be parent of SandboxieDcomLaunch)
+                // (AsbxRpcSs has to be parent of AsbxDcomLaunch)
                 //
 
                 if (! SbieDll_RunFromHome(program, NULL, &si, &pi))
@@ -299,7 +299,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
 
                     if (rc == STATUS_LICENSE_QUOTA_EXCEEDED) {
 
-                        // duplicate copy of SandboxieRpcSs.exe,
+                        // duplicate copy of AsbxRpcSs.exe,
                         // so don't indicate any error.
                         // see also apps/com/rpcss/rpcss.c
 
@@ -332,7 +332,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
         // dcomlaunch server.
         //
         // exception to special case:  (1) if running with 'open COM', then
-        // SandboxieDcomLaunch does not load.  (2) if the DcomLaunch service
+        // AsbxDcomLaunch does not load.  (2) if the DcomLaunch service
         // is not available (i.e. Windows pre XP SP 2)
         //
 

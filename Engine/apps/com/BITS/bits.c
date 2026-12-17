@@ -16,7 +16,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie Background Intelligent Transfer Service (BITS)
+// Archival Sandboxes Background Intelligent Transfer Service (BITS)
 //---------------------------------------------------------------------------
 
 #include <ntstatus.h>

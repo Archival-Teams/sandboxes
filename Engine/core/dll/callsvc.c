@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie DLL (SbieDll) to Sandboxie Service (SbieSvc) RPC Interface
+// Archival Sandboxes DLL (AsbxDll) to Archival Sandboxes Service (AsbxSvc) RPC Interface
 //---------------------------------------------------------------------------
 
 
@@ -122,7 +122,7 @@ _FX NTSTATUS SbieDll_ConnectPort()
             //
             // if we are running in 32-bit mode on a 64-bit OS, we have to
             // adjust sizes and offsets to account for the longer fields
-            // ClientId and ClientViewSize.  Note that the 64-bit SbieSvc
+            // ClientId and ClientViewSize.  Note that the 64-bit AsbxSvc
             // is already adjusted by nature of being a 64-bit process
             //
 

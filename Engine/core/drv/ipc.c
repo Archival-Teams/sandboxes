@@ -127,7 +127,7 @@ typedef struct _DIR_OBJ_HANDLE {
 // PreviousMode (no process *handles*), so Driver Verifier's process-handle
 // checks don't apply - Ipc_Api_DuplicateObject prefers it when available.  It
 // is NOT exported by the Windows 7 kernel, so it must be resolved dynamically
-// (a static import would make SbieDrv fail to load on Win7 with error 127 /
+// (a static import would make AsbxDrv fail to load on Win7 with error 127 /
 // STATUS_PROCEDURE_NOT_FOUND); when it is absent we fall back to the
 // ZwDuplicateObject capture-form.  Resolved in Ipc_Init.
 //
@@ -569,7 +569,7 @@ _FX BOOLEAN Ipc_InitPaths(PROCESS* proc)
         L"*\\BaseNamedObjects*\\EPSON-PrgMtr-*",
         L"*\\BaseNamedObjects*\\RouterPreInitEvent",
         //
-        // sandboxie service
+        // Archival Sandboxes service
         //
         L"\\RPC Control\\" SBIESVC L"Port",
         L"*\\BaseNamedObjects*\\" SANDBOXIE L"_StartMenu_WorkArea_*",
@@ -656,7 +656,7 @@ _FX BOOLEAN Ipc_InitPaths(PROCESS* proc)
         L"*\\BaseNamedObjects*\\CoreMessagingRegistrar",
         L"*\\BaseNamedObjects\\[CoreUI]-*",
         // open paths 11
-        L"*\\BaseNamedObjects\\SM*:WilStaging_*", // 22449.1000 accesses this before sbiedll load
+        L"*\\BaseNamedObjects\\SM*:WilStaging_*", // 22449.1000 accesses this before asbxdll load
 #ifdef _M_ARM64
         L"\\{BEC19D6F-D7B2-41A8-860C-8787BB964F2D}", // 22621.819 used by emulated processes
 #endif _M_ARM64
@@ -847,7 +847,7 @@ _FX BOOLEAN Ipc_InitPaths(PROCESS* proc)
 
     //
     // if process is launched as a COM server process by DcomLaunch service
-    // outside the sandbox, then we will need to restart it as Start.exe
+    // outside the sandbox, then we will need to restart it as AsbxStart.exe
     // (see also Custom_ComServer in core/dll/custom.c)
     //
 
@@ -953,7 +953,7 @@ _FX BOOLEAN Ipc_IsRunRestricted(PROCESS *proc)
 {
     //
     // check Start/Run restrictions
-    // issue message SBIE1308 when Start/Run restrictions apply
+    // issue message ASBX1308 when Start/Run restrictions apply
     //
 
     PATTERN *pattern = List_Head(&proc->closed_ipc_paths);

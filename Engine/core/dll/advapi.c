@@ -271,8 +271,8 @@ _FX BOOLEAN AdvApi_Init(HMODULE module)
     // some Windows services use AccessCheckByType to verify the callers
     // are using the right SIDs.  fake success for the following:
     // wuauclt.exe
-    // SandboxieWUAU (wuauserv service)
-    // SandboxieBITS (bits service)
+    // AsbxWUAU (wuauserv service)
+    // AsbxBITS (bits service)
     //
 
     if (Dll_Windows < 10) {
@@ -501,7 +501,7 @@ _FX ULONG AdvApi_CreateRestrictedToken(
 
 // Chrome 52+ now needs to be able to create a WindowStation and Desktop for its sandbox
 // GetSecurityInfo will fail when chrome tries to do a DACL read on the default WindowStation.
-// To pass this security check sandboxie needs to use the handle to the Sandboxie Dummy WindowStation
+// To pass this security check Archival Sandboxes needs to use the handle to the Archival Sandboxes Dummy WindowStation
 // this will allow chrome to create the required WindowStation and Desktop.  See comment in 
 // GuiServer.cpp: GuiServer::GetWindowStationAndDesktopName.
 
@@ -694,7 +694,7 @@ _FX BOOLEAN Ntmarta_Init(HMODULE module)
 #ifndef _WIN64
             if (Dll_ImageType == DLL_IMAGE_ACROBAT_READER) {
                 //This hook is need for Adobe Acrobat version 2019.010.x to allow
-                //the creation of a desktop with the sandboxie restricted token.
+                //the creation of a desktop with the Archival Sandboxes restricted token.
                 //See Gui_CreateDesktopW in guienum.c
 
                 //Due to the risk of the stack overflow issue limited this hook for

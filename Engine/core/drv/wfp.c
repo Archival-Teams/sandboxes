@@ -288,14 +288,14 @@ _FX BOOLEAN WFP_Load(void)
 
 	map_resize(&WFP_Processes, 128); // prepare some buckets for better performance
 
-	DbgPrint("Sbie WFP enabled\r\n");
+	DbgPrint("AsbxDrv WFP enabled\r\n");
 
 	if (!Mem_GetLockResource(&WFP_InitLock, TRUE))
 		return FALSE;
 
 	NTSTATUS status = FwpmBfeStateSubscribeChanges((void*)Api_DeviceObject, WFP_state_changed, NULL, &WFP_state_handle);
 	if (!NT_SUCCESS(status)) {
-		DbgPrint("Sbie WFP failed to install state change callback\r\n");
+		DbgPrint("AsbxDrv WFP failed to install state change callback\r\n");
 		Mem_FreeLockResource(&WFP_InitLock);
 		WFP_InitLock = NULL;
 		return FALSE;
@@ -316,7 +316,7 @@ _FX BOOLEAN WFP_Load(void)
 		WFP_RegisterLiveProcesses();
 	}
 	else
-		DbgPrint("Sbie WFP is not ready\r\n");
+		DbgPrint("AsbxDrv WFP is not ready\r\n");
 
 	return TRUE;
 }
@@ -456,7 +456,7 @@ _FX BOOLEAN WFP_Install_Callbacks(void)
 	// Cleanup and handle any errors
 Exit:
 	if (!NT_SUCCESS(status)) {
-		DbgPrint("Sbie WFP initialization failed, stage %02x, status 0x%08x\r\n", stage, status);
+		DbgPrint("AsbxDrv WFP initialization failed, stage %02x, status 0x%08x\r\n", stage, status);
 
 		if (in_transaction == TRUE) {
 			FwpmTransactionAbort(WFP_engine_handle);
@@ -476,7 +476,7 @@ Exit:
 		return FALSE;
 	}
 
-	DbgPrint("Sbie WFP initialized successfully\r\n");
+	DbgPrint("AsbxDrv WFP initialized successfully\r\n");
 	return TRUE;
 }
 
@@ -513,7 +513,7 @@ _FX void WFP_Uninstall_Callbacks(void)
 		WFP_engine_handle = NULL;
 	}
 
-	DbgPrint("Sbie WFP uninitialized\r\n");
+	DbgPrint("AsbxDrv WFP uninitialized\r\n");
 }
 
 
@@ -534,7 +534,7 @@ NTSTATUS WFP_RegisterSubLayer()
 	sublayer.weight = 0x0f;
 	status = FwpmSubLayerAdd(WFP_engine_handle, &sublayer, NULL);
 	if (!NT_SUCCESS(status)){
-		//DbgPrint("Failed to register Sbie sublayer, status 0x%08x\r\n", status);
+		//DbgPrint("Failed to register Asbx sublayer, status 0x%08x\r\n", status);
 		goto Exit;
 	}
 
@@ -563,7 +563,7 @@ NTSTATUS WFP_RegisterCallout(const GUID* calloutKey, const GUID* applicableLayer
 	s_callout.flowDeleteFn = WFP_flow_delete;
 	status = FwpsCalloutRegister1((void *)Api_DeviceObject, &s_callout, callout_id); // FwpsCalloutRegister1 is the latest supported by windows 7
 	if (!NT_SUCCESS(status)){
-		//DbgPrint("Failed to register callout functions for sbie callout, status 0x%08x\r\n", status);
+		//DbgPrint("Failed to register callout functions for Asbx callout, status 0x%08x\r\n", status);
 		goto Exit;
 	}
 
@@ -576,7 +576,7 @@ NTSTATUS WFP_RegisterCallout(const GUID* calloutKey, const GUID* applicableLayer
 	m_callout.flags = 0;
 	status = FwpmCalloutAdd(WFP_engine_handle, &m_callout, NULL, NULL);
 	if (!NT_SUCCESS(status)){
-		//DbgPrint("Failed to register sbie callout, status 0x%08x\r\n", status);
+		//DbgPrint("Failed to register Asbx callout, status 0x%08x\r\n", status);
 		goto Exit;
 	}
 
@@ -593,7 +593,7 @@ NTSTATUS WFP_RegisterCallout(const GUID* calloutKey, const GUID* applicableLayer
 	filter.action.calloutKey = *calloutKey;
 	status = FwpmFilterAdd(WFP_engine_handle, &filter, NULL, filter_id);
 	if (status != STATUS_SUCCESS){
-		//DbgPrint("Failed to register Sbie filter, status 0x%08x\r\n", status);
+		//DbgPrint("Failed to register Asbx filter, status 0x%08x\r\n", status);
 		goto Exit;
 	}
 

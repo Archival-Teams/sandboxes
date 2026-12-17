@@ -82,7 +82,7 @@ _FX BOOLEAN Win32_HookWin32SysCalls(HMODULE win32u_base)
     //
     // our syscall data area describes the ZwXxx functions in ntdll,
     // overwrite each export to jump to our assembly SystemService
-    // see also core/drv/syscall.c and core/svc/DriverInjectAssist.cpp
+    // see also core/drv/syscall.c and core/svc/DriverAssistInject.cpp
     //
 
     SyscallPtr = (ULONG *)(syscall_data

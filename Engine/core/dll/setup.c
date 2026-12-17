@@ -249,7 +249,7 @@ _FX BOOLEAN Setup_Init_CfgMgr32(HMODULE module)
     FIND_EP(CM_Add_Driver_Package_ExW);
     // Note: When the Add_Driver_Package is not hooked it will attempt to contact the deviceinstall service,
     // which uses a dynamic rpc port, heence as long as there is no blank OpenIpcPath=* this call will fail
-    // We hook these two functions only to provide the user a SBIE2205 informing, that drivers can't be installed.
+    // We hook these two functions only to provide the user a ASBX2205 informing, that drivers can't be installed.
     if (__sys_CM_Add_Driver_PackageW) {
         DO_CALL_HOOK(
             CM_Add_Driver_PackageW,Setup_CM_Add_Driver_PackageW);

@@ -47,7 +47,7 @@
 //
 // note the window class name is _DDE_ProxyClass1 and there is another
 // proxy window called _DDE_ProxyClass2 created by DdeProxyThreadSlave
-// in the SbieSvc GUI Proxy in file core/svc/GuiServer.cpp
+// in the AsbxSvc GUI Proxy in file core/svc/GuiServer.cpp
 //
 //---------------------------------------------------------------------------
 

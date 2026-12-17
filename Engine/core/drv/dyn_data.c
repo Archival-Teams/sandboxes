@@ -913,7 +913,7 @@ _FX NTSTATUS Dyndata_LoadData()
     //
     // load dyn data from registry
     // 
-    // L"\\REGISTRY\\MACHINE\\SYSTEM\\ControlSet001\\Services\\SbieDrv\\Parameters"
+    // L"\\REGISTRY\\MACHINE\\SYSTEM\\ControlSet001\\Services\\AsbxDrv\\Parameters"
     // L"DynData" / L"DynDataSig"
     //
 
@@ -925,13 +925,13 @@ _FX NTSTATUS Dyndata_LoadData()
     }
     wcscpy(path, Driver_RegistryPath);
     wcscat(path, Parameters);
-    //DbgPrint("Sbie Parameters: %S\r\n", path);
+    //DbgPrint("AsbxDrv Parameters: %S\r\n", path);
 
     status = GetRegValue(path, L"DynData", &Custom, &CustomSize);
     if (NT_SUCCESS(status))
     {
 #ifdef DYN_DEBUG
-        DbgPrint("Sbie loaded custom DYNDATA, Size %d\r\n", CustomSize);
+        DbgPrint("AsbxDrv loaded custom DYNDATA, Size %d\r\n", CustomSize);
 #endif
 
         //
@@ -984,13 +984,13 @@ _FX NTSTATUS Dyndata_LoadData()
         DyndataSize = CustomSize;
 
 #ifdef DYN_DEBUG
-        DbgPrint("Sbie selected DYNDATA version %d\r\n", Dyndata->Version);
+        DbgPrint("AsbxDrv selected DYNDATA version %d\r\n", Dyndata->Version);
 #endif
     }
     else 
     {
 #ifdef DYN_DEBUG
-        DbgPrint("Sbie selected default DYNDATA\r\n");
+        DbgPrint("AsbxDrv selected default DYNDATA\r\n");
 #endif
 
         status = Dyndata_InitDefault(&Default, &DefaultSize);
@@ -1031,7 +1031,7 @@ _FX NTSTATUS Dyndata_LoadData()
             if ((UCHAR*)Data > (UCHAR*)Dyndata + DyndataSize) continue;
 
 #ifdef DYN_DEBUG
-                DbgPrint("Sbie testing DYNDATA %d <= %d <= %d\r\n", Data->OsBuild_min, Driver_OsBuild, Data->OsBuild_max);
+                DbgPrint("AsbxDrv testing DYNDATA %d <= %d <= %d\r\n", Data->OsBuild_min, Driver_OsBuild, Data->OsBuild_max);
 #endif
 
             //
@@ -1041,7 +1041,7 @@ _FX NTSTATUS Dyndata_LoadData()
             if (Driver_OsBuild >= Data->OsBuild_min && Driver_OsBuild <= Data->OsBuild_max)
             {
 //#ifdef DYN_DEBUG
-                DbgPrint("Sbie found DYNDATA %d <= %d <= %d\r\n", Data->OsBuild_min, Driver_OsBuild, Data->OsBuild_max);
+                DbgPrint("AsbxDrv found DYNDATA %d <= %d <= %d\r\n", Data->OsBuild_min, Driver_OsBuild, Data->OsBuild_max);
 //#endif
                 DataMatch = Data;
                 break;
@@ -1063,7 +1063,7 @@ _FX NTSTATUS Dyndata_LoadData()
 
             if (GetRegDword(L"\\Registry\\Machine\\Software\\Microsoft\\WindowsSelfHost\\Applicability", L"EnablePreviewBuilds") != 0) 
             {
-                DbgPrint("Sbie detected insider build %d\r\n", Driver_OsBuild);
+                DbgPrint("AsbxDrv detected insider build %d\r\n", Driver_OsBuild);
 
                 DataMatch = DataExp;
             }
@@ -1071,7 +1071,7 @@ _FX NTSTATUS Dyndata_LoadData()
             //
             // Allow the last offsets to be used with not yet known to be compatible Windows builds
             // 
-            // L"\\REGISTRY\\MACHINE\\SYSTEM\\ControlSet001\\Services\\SbieDrv\\Parameters"
+            // L"\\REGISTRY\\MACHINE\\SYSTEM\\ControlSet001\\Services\\AsbxDrv\\Parameters"
             // L"AllowOutdatedOffsets"
             //
 
@@ -1098,7 +1098,7 @@ _FX NTSTATUS Dyndata_LoadData()
 
     if (!Dyndata_Active) {
 //#ifdef DYN_DEBUG
-        DbgPrint("Sbie no compatible DYNDATA found, OsBuild: %d\r\n", Driver_OsBuild);
+        DbgPrint("AsbxDrv no compatible DYNDATA found, OsBuild: %d\r\n", Driver_OsBuild);
 //#endif
         WCHAR info[12];
         RtlStringCbPrintfW(info, sizeof(info), L"%d", Driver_OsBuild);

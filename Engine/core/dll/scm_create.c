@@ -380,7 +380,7 @@ _FX SC_HANDLE Scm_CreateServiceW(
     }
 
     //
-    // add the service to SbieSvc list of sandboxed services
+    // add the service to AsbxSvc list of sandboxed services
     //
 
     status = Scm_AddBoxedService(lpServiceName);
@@ -763,7 +763,7 @@ _FX BOOL Scm_DeleteService(SC_HANDLE hService)
     }
 
     //
-    // open keys for the service itself and for SbieSvc
+    // open keys for the service itself and for AsbxSvc
     //
 
     hkey = Scm_OpenKeyForService(ServiceName, TRUE);
@@ -794,7 +794,7 @@ _FX BOOL Scm_DeleteService(SC_HANDLE hService)
     }
 
     //
-    // delete the service from SbieSvc list of sandboxed services
+    // delete the service from AsbxSvc list of sandboxed services
     //
 
     hMutex = Scm_AcquireMutex();
@@ -841,7 +841,7 @@ _FX BOOL SbieDll_StartBoxedService(const WCHAR *ServiceName, BOOLEAN WithAdd)
     SbieApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
-    // when invoked from SandboxieRpcSs to handle StartProcess,
+    // when invoked from AsbxRpcSs to handle StartProcess,
     // specify WithAdd to add the service to the sandbox
     //
 
@@ -977,9 +977,9 @@ _FX ULONG Scm_StartBoxedService2(const WCHAR *name, SERVICE_QUERY_RPL *qrpl)
     BOOL free_path;
 
     //
-    // special handling for Sandboxie services:
-    // either run directly (for SandboxieCrypto)
-    // or build a path to the Sandboxie executable
+    // special handling for Archival Sandboxes services:
+    // either run directly (for AsbxCrypto)
+    // or build a path to the Archival Sandboxes executable
     //
 
     free_path = FALSE;
@@ -1037,7 +1037,7 @@ _FX ULONG Scm_StartBoxedService2(const WCHAR *name, SERVICE_QUERY_RPL *qrpl)
     }
 
     //
-    // otherwise start service through SbieSvc
+    // otherwise start service through AsbxSvc
     //
 
     path_len = (wcslen(path) + 1) * sizeof(WCHAR);
@@ -1229,7 +1229,7 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
     //
     // SERVICE_WIN32_OWN_PROCESS service is not required to pass the
     // correct service name, so we have Scm_StartBoxedService2 pass
-    // the service name to SbieSvc, which passes that name to us
+    // the service name to AsbxSvc, which passes that name to us
     // through an environment variable
     //
 

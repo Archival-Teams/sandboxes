@@ -123,22 +123,22 @@ UCHAR SandboxieAdminSid[16] = { // S-1-5-100-544
 void DriverAssist::InitSIDs()
 {
     //
-    // add Sandboxie domain "Sandboxie"
+    // add Archival Sandboxes domain "Archival Sandboxes"
     //
 
     AddSidName(SandboxieSid, SANDBOXIE, NULL);
 
     //
-    // add Sandboxie box user "Sandboxie\\All Sandboxes"
+    // add Archival Sandboxes box user "Archival Sandboxes\\All Sandboxes"
     //
 
     AddSidName(SandboxieAllSid, SANDBOXIE, L"All Sandboxes");
 
     //
-    // add Sandboxie box user "Sandboxie\\Sandboxed Admin"
+    // add Archival Sandboxes box user "Archival Sandboxes\\Sandboxed Admin"
     //
 
-    //AddSidName(SandboxieAdminSid, SANDBOXIE, L"Sandboxed Admin");
+    //AddSidName(SandboxieAdminSid, Archival Sandboxes, L"Sandboxed Admin");
 }
 
 
@@ -166,7 +166,7 @@ bool DriverAssist::GetSandboxieSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSi
         return true;
 
     //
-    // add Sandboxie box user "Sandboxie\\[BoxName]"
+    // add Archival Sandboxes box user "Archival Sandboxes\\[BoxName]"
     //
 
     UNICODE_STRING Name;

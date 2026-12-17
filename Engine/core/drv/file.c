@@ -875,7 +875,7 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
     }
 
     //
-    // if this is a Sandboxie program (like SandboxieRpcSs), don't allow
+    // if this is an Archival Sandboxes program (like AsbxRpcSs), don't allow
     // the Windows compatibility (shim) DLLs to be loaded
     //
 
@@ -1278,7 +1278,7 @@ _FX NTSTATUS File_Generic_MyParseProc(
         }
 
         //
-        // give read-only access to Sandboxie home folder,
+        // give read-only access to Archival Sandboxes home folder,
         // disregarding any settings that might affect it
         //
 
@@ -1513,9 +1513,9 @@ _FX NTSTATUS File_Generic_MyParseProc(
         KeLowerIrql(irql);
 
         //
-        // if process is trying to load a special DLL before SbieDll
+        // if process is trying to load a special DLL before AsbxDll
         // has been initialized, then pretend the file does not exist,
-        // and add the DLL path so it can be loaded by SbieDll
+        // and add the DLL path so it can be loaded by AsbxDll
         //
 
         if ((! proc->sbiedll_loaded) && status == STATUS_SUCCESS
@@ -1569,8 +1569,8 @@ skip_due_to_home_folder:
             //
             // we can't allow write access on sandbox directories as this
             // can be used to create a directory reparse point (junction) in
-            // a call to NtFsControlFile.  instead, SbieDll will use the
-            // SbieSvc FileServer proxy to adjust attributes on directories.
+            // a call to NtFsControlFile.  instead, AsbxDll will use the
+            // AsbxSvc FileServer proxy to adjust attributes on directories.
             //
             // note that the the sandbox cannot be circumvented by this, but
             // deleting the sandbox (recursively) would delete the contents
@@ -1660,7 +1660,7 @@ skip_due_to_home_folder:
                        && RemainingName && RemainingName->Length == 0) {
 
         // this block can only be reached when (! ShouldMonitorAccess)
-        // which means we never issue SBIE1313 for paths that match
+        // which means we never issue ASBX1313 for paths that match
         // ClosedFilePath or ReadFilePath
 
         if (proc->file_warn_direct_access) {
@@ -2392,7 +2392,7 @@ _FX NTSTATUS File_Api_Open(PROCESS *proc, ULONG64 *parms)
     //
     // if the path matches a ClosedFilePath setting, we only allow opening
     // directory files, and only for query attribute access;  this is used
-    // by File_NtQueryFullAttributesFile in SbieDll
+    // by File_NtQueryFullAttributesFile in AsbxDll
     //
 
     DesiredAccess = FILE_GENERIC_READ;
@@ -2603,7 +2603,7 @@ get_program:
             if (proc->file_warn_internet && args->issue_message.val) {
 
                 //
-                // issue message SBIE1307 when Internet restrictions apply
+                // issue message ASBX1307 when Internet restrictions apply
                 //
 
                 Process_LogMessage(proc, MSG_INTERNET_ACCESS_DENIED);

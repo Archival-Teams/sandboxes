@@ -261,8 +261,8 @@ _FX void InitComplete(PROCESS_DATA *data) {
 _FX BOOL my_SetServiceStatus(SERVICE_STATUS_HANDLE hServiceStatus, LPSERVICE_STATUS lpServiceStatus) {
     int i = 0;
     //
-    // update service status in SbieDll
-    // needed for SandboxieCrypto which hooks SetServiceStatus
+    // update service status in AsbxDll
+    // needed for AsbxCrypto which hooks SetServiceStatus
     //
 #ifdef SANDBOXIECRYPTO
 
@@ -368,7 +368,7 @@ SC_HANDLE my_OpenServiceW(
     }
     else {
 
-        // fallback to SbieDll SCM implementation
+        // fallback to AsbxDll SCM implementation
 
         typedef SC_HANDLE(*P_OpenService)(
             SC_HANDLE hSCManager,
@@ -526,7 +526,7 @@ BOOL my_QueryServiceStatusEx(
         }
         else {
 
-            // fallback to SbieDll SCM implementation
+            // fallback to AsbxDll SCM implementation
 
             typedef BOOL(*P_QueryServiceStatusEx)(
                 SC_HANDLE hService, SC_STATUS_TYPE InfoLevel,

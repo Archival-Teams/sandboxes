@@ -3193,7 +3193,7 @@ _FX NTSTATUS File_SetReparsePoint(
 
     /*
     //
-    // send request to SbieSvc
+    // send request to AsbxSvc
     //
 
     if (SourcePath && TargetPath) {

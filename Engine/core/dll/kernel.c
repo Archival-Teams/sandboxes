@@ -186,7 +186,7 @@ _FX BOOLEAN Kernel_Init()
 	if (ProcessParms && ProcessParms->ImagePathName.Buffer) {
 		ULONG image_len = ProcessParms->ImagePathName.Length / sizeof(WCHAR);
 		// Check both DOS and native home-directory paths when excluding
-		// Sandboxie executables from command-line transformations.
+		// Archival Sandboxes executables from command-line transformations.
 		if (Dll_HomeNtPath && Dll_HomeNtPathLen > 0) {
 			ULONG len = Dll_HomeNtPathLen;
 			if (image_len >= len &&

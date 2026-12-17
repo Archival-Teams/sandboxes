@@ -547,7 +547,7 @@ _FX NTSTATUS Key_GetName(
             //
             // Note: some keys like L"\\REGISTRY\\MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Perflib\\007"
             // do not return valid results when querying using NtQueryKey and returns a STATUS_INVALID_HANDLE
-            // using Obj_GetObjectName seems to break SBIE on Windows 10 1803, strangely on W7 it is fine
+            // using Obj_GetObjectName seems to break the engine on Windows 10 1803, strangely on W7 it is fine
             // hence this alternative access mode is made optional
             //
 
@@ -730,7 +730,7 @@ check_sandbox_prefix:
     }
 
     //
-    // on Windows Vista, SandboxieRpcSs.exe must not be allowed to see
+    // on Windows Vista, AsbxRpcSs.exe must not be allowed to see
     // the key for the Windows Firewall service, otherwise it tries to
     // manage it, and fails
     //
@@ -1020,7 +1020,7 @@ _FX NTSTATUS Key_FixNameWow64_2(WCHAR **OutTruePath, WCHAR **OutCopyPath)
     //
     // for a 64-bit program trying to open a 32-bit registry key, the
     // call to NtOpenKey does not do registry redirection, as there is
-    // no Wow64 thunking layer, so call SbieSvc to open the key using
+    // no Wow64 thunking layer, so call AsbxSvc to open the key using
     // RegOpenKeyEx
     //
 
@@ -1923,7 +1923,7 @@ SkipReadOnlyCheck:
         if (status == STATUS_ACCESS_DENIED && CreateOptions != tzuk) {
 
             //
-            // SbieDrv might block NtCreateKey
+            // AsbxDrv might block NtCreateKey
             // so try one more time using NtOpenKey
             //
 
@@ -3892,8 +3892,8 @@ _FX NTSTATUS Key_NtQueryValueKeyFakeForCreateProcess(
     //
     // the AuthenticodeEnabled registry value for SRP is queried during
     // CreateProcess processing.  if enabled it causes a recursive
-    // CreateProcess call to SandboxieCrypto, which will hang if
-    // loading SandboxieRpcSs, a dependency of SandboxieCrypto
+    // CreateProcess call to AsbxCrypto, which will hang if
+    // loading AsbxRpcSs, a dependency of AsbxCrypto
     //
 
     } else if (ValueNameLen == 19 &&
@@ -4825,7 +4825,7 @@ _FX NTSTATUS Key_NtLoadKeyImpl(
     Dll_PopTlsNameBuffer(TlsData);
 
     //
-    // invoke SbieSvc and finish
+    // invoke AsbxSvc and finish
     //
 
     if (NT_SUCCESS(status)) {

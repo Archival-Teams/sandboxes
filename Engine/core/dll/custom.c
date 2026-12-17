@@ -177,7 +177,7 @@ _FX UCHAR GetSetCustomLevel(UCHAR SetLevel)
         // if not it means the box was previously a V1 box,
         // hence return 0 and re run customization
         // 
-        // note: DeleteShellAssocKeys deletes the sandboxie shell integration keys
+        // note: DeleteShellAssocKeys deletes the Archival Sandboxes shell integration keys
         // so the existence of a RegPaths.dat in a customized box is a reliable indicator
         //
 
@@ -1075,7 +1075,7 @@ _FX WCHAR *SbieDll_ExpandEnvironmentStrings(
     cmdline[len] = L'\0';
 
     //
-    // expand sandboxie variables
+    // expand Archival Sandboxes variables
     //
 
     len = BufferChars * sizeof(WCHAR);
@@ -1243,9 +1243,9 @@ _FX void Custom_ComServer(void)
     // with untrusted privileges so the real COM will not let it sign up
     // as a COM server.  (COM returns error "out of memory" when we try
     // to use CoRegisterClassObject.)  to work around this, the comserver
-    // module was moved into SbieSvc, and here we just issue a special
-    // SbieDll_RunSandboxed request which runs an instance of SbieSvc
-    // outside the sandbox.  SbieSvc (in file core/svc/comserver9.c) then
+    // module was moved into AsbxSvc, and here we just issue a special
+    // SbieDll_RunSandboxed request which runs an instance of AsbxSvc
+    // outside the sandbox.  AsbxSvc (in file core/svc/comserver9.c) then
     // talks to real COM to get the target url or file, then it starts the
     // requested server program in the sandbox.
     //
@@ -1293,7 +1293,7 @@ _FX void Custom_ComServer(void)
 
     //
     // we are a COM server process that was started by DcomLaunch outside
-    // the sandbox but forced to run in the sandbox.  we need to run SbieSvc
+    // the sandbox but forced to run in the sandbox.  we need to run AsbxSvc
     // outside the sandbox so it can talk to COM to get the invoked url,
     // and then restart the server program in the sandbox
     //
@@ -1309,8 +1309,8 @@ _FX void Custom_ComServer(void)
 
     if (Proc_ImpersonateSelf(TRUE)) {
 
-        // *COMSRV* as cmd line tells SbieSvc ProcessServer to run
-        // SbieSvc SANDBOXIE_ComProxy_ComServer:BoxName
+        // *COMSRV* as cmd line tells AsbxSvc ProcessServer to run
+        // AsbxSvc SANDBOXIE_ComProxy_ComServer:BoxName
         // see also core/svc/ProcessServer.cpp
         // and      core/svc/comserver9.c
         BOOL ok = SbieDll_RunSandboxed(L"", L"*COMSRV*", L"", 0,
@@ -2191,7 +2191,7 @@ _FX BOOLEAN Custom_SYSFER_DLL(HMODULE hmodule)
 }*/
 
 //---------------------------------------------------------------------------
-// Handles ActivClient's acscmonitor.dll which crashes firefox in sandboxie.
+// Handles ActivClient's acscmonitor.dll which crashes firefox in Archival Sandboxes.
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------

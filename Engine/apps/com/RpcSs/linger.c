@@ -275,7 +275,7 @@ int DoLingerLeader(void)
 
             //
             // see which of the LingerProcess programs were already active
-            // before SandboxieRpcSs started.  they will not be considered
+            // before AsbxRpcSs started.  they will not be considered
             // LingerProcess programs and will not be terminated
             //
 
@@ -411,14 +411,14 @@ int DoLingerLeader(void)
         for (i = 0; i < process_count; ++i) {
 
             //
-            // if the process in question was started by Start.exe,
+            // if the process in question was started by AsbxStart.exe,
             // then we do not treat the process as lingering.  except:
             //
             // - if the process is running as LocalSystem, it was probably
-            // spawned using Start.exe by SbieSvc::ServiceServer.
+            // spawned using AsbxStart.exe by AsbxSvc::ServiceServer.
             //
-            // - if the process is SandboxieCrypto, which can get invoked
-            // by Start.exe in some cases
+            // - if the process is AsbxCrypto, which can get invoked
+            // by AsbxStart.exe in some cases
             //
 
             BOOLEAN excluded_from_linger = FALSE;
@@ -448,11 +448,11 @@ int DoLingerLeader(void)
                 {
                     //
                     // then check if the process was started explicitly
-                    // (via forced mechanism or as a child of start.exe)
+                    // (via forced mechanism or as a child of AsbxStart.exe)
                     // and then don't terminate it as a linger
                     //
                     // (note that service processes running as local system
-                    // are also children of start.exe, but in that case,
+                    // are also children of AsbxStart.exe, but in that case,
                     // is_local_system_sid would be TRUE and we would not
                     // reach this point.)
                     //

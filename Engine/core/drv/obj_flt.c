@@ -208,7 +208,7 @@ _FX OB_PREOP_CALLBACK_STATUS Obj_PreOperationCallback(
         break;
 
     default:
-        DbgPrint("Sbie ObCallback: unexpected callback type\n");
+        DbgPrint("AsbxDrv ObCallback: unexpected callback type\n");
         goto Exit;
     }
 
@@ -231,7 +231,7 @@ _FX OB_PREOP_CALLBACK_STATUS Obj_PreOperationCallback(
         *DesiredAccess = Thread_CheckObject_CommonEx(TargetProcessId, ProcessObject, InitialDesiredAccess, FALSE, TRUE);
     }
     else {
-        DbgPrint("Sbie ObCallback: unexpected object type\n");
+        DbgPrint("AsbxDrv ObCallback: unexpected object type\n");
         goto Exit;
     }
 

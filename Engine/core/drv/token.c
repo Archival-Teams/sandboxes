@@ -286,7 +286,7 @@ _FX BOOLEAN Token_Init(void)
 //	{
 //		wcscpy(AccountName.Buffer + (AccountName.Length / sizeof(WCHAR)), L"\\" SANDBOXIE_USER);
 //		AccountName.Length += (1 + wcslen(SANDBOXIE_USER)) * sizeof(WCHAR);
-//		//DbgPrint("Sbie, AccountName: %S\n", AccountName.Buffer);
+//		//DbgPrint("AsbxDrv, AccountName: %S\n", AccountName.Buffer);
 //
 //		SID_NAME_USE use;
 //		ULONG userSize = sizeof(SandboxieLogonSid), domainSize = 0;
@@ -294,7 +294,7 @@ _FX BOOLEAN Token_Init(void)
 //		UNICODE_STRING DomainName = { 0, sizeof(DomainBuff), DomainBuff };
 //
 //		SecLookupAccountName(&AccountName, &userSize, (PSID)SandboxieLogonSid, &use, &domainSize, &DomainName);
-//		//DbgPrint("Sbie, SecLookupAccountName: %x; size:%d %d\n", status, userSize, domainSize);
+//		//DbgPrint("AsbxDrv, SecLookupAccountName: %x; size:%d %d\n", status, userSize, domainSize);
 //	}
 //
 //    return TRUE;
@@ -403,11 +403,11 @@ _FX BOOLEAN Token_Init_SepFilterToken(void)
     }
 
     if (!Token_SepFilterToken) {
-        DbgPrintEx(DPFLTR_DEFAULT_ID, 0xFFFFFFFF, "Sbie Token_Init_SepFilterToken failed\n");
+        DbgPrintEx(DPFLTR_DEFAULT_ID, 0xFFFFFFFF, "AsbxDrv Token_Init_SepFilterToken failed\n");
         Log_Msg1(MSG_1108, uni.Buffer);
         return FALSE;
     }
-    DbgPrintEx(DPFLTR_DEFAULT_ID, 0xFFFFFFFF, "Sbie Token_Init_SepFilterToken found %p\n", Token_SepFilterToken);
+    DbgPrintEx(DPFLTR_DEFAULT_ID, 0xFFFFFFFF, "AsbxDrv Token_Init_SepFilterToken found %p\n", Token_SepFilterToken);
     return TRUE;
 }
 
@@ -1144,7 +1144,7 @@ _FX void *Token_RestrictHelper1(
             &TempNewTokenObject);
 
 		//
-		// Note: Sandboxie originally called here SeFilterToken already,
+		// Note: Archival Sandboxes originally called here SeFilterToken already,
 		// this duplicated NewTokenObject and discarded it.
 		//
 		// However the blunt method used in the code below to replace the
@@ -1218,7 +1218,7 @@ _FX void *Token_RestrictHelper1(
 				        || (RtlLengthSid(SidInToken) < RtlLengthSid(proc->SandboxieLogonSid))
 						    ) {
 
-						    //DbgPrint("Sbie, hacking token pointer\n");
+						    //DbgPrint("AsbxDrv, hacking token pointer\n");
 
 							OrigTokenSid = SidAndAttrsInToken->Sid;
 
@@ -1258,7 +1258,7 @@ _FX void *Token_RestrictHelper1(
 				// Windows 8.1 update
 				if (SidAndAttrsInToken->Sid == (PSID)proc->SandboxieLogonSid)
 				{
-					//DbgPrint("Sbie, restore token pointer\n");
+					//DbgPrint("AsbxDrv, restore token pointer\n");
 
 					SidAndAttrsInToken->Sid = OrigTokenSid;
 				}
@@ -1561,12 +1561,12 @@ _FX NTSTATUS Token_AssignPrimaryHandle(
         ULONG MitigationFlags_Offset = 0;   // EPROCESS.MitigationFlags
 
         //
-        // GlobalSettings DisableMitigationClearing=y lets an admin stop Sbie
+        // GlobalSettings DisableMitigationClearing=y lets an admin stop the engine
         // from relaxing a boxed process' mitigations (dynamic-code / CFG /
         // signature level).  The offset-based EPROCESS writes below depend on
         // correct dyndata offsets; this is a fallback for when those offsets
         // are wrong, stale, or the relaxation is simply not wanted.  Modern
-        // Sandboxie does not require it to sandbox a process (the primary
+        // Archival Sandboxes does not require it to sandbox a process (the primary
         // token is still swapped via Flags2_Offset below).  Default: off, so
         // the historic behavior is preserved.
         //
@@ -2016,7 +2016,7 @@ ULONG GetThreadTokenOwnerPid()
     {
         // first field is token source
         TOKEN_SOURCE* tokenName = (TOKEN_SOURCE*)impToken;
-        // Is this a Sandboxie token?
+        // Is this an Archival Sandboxes token?
         if (memcmp(tokenName->SourceName, Sbie_Token_SourceName, sizeof(Sbie_Token_SourceName)) == 0)
         {
             ulResult = tokenName->SourceIdentifier.LowPart;

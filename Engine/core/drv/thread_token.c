@@ -413,7 +413,7 @@ _FX NTSTATUS Thread_SetInformationProcess_PrimaryToken(
         //
         // a process in the sandbox should only issue NtSetInformationProcess
         // with ProcessAccessToken as part of our CreateProcessInternalW hook
-        // in SbieDll, and in this case, InfoBuffer should contain zeroes,
+        // in AsbxDll, and in this case, InfoBuffer should contain zeroes,
         // and SpecialCallFromSbieDll will be set by the code sequenece above
         //
 
@@ -424,7 +424,7 @@ _FX NTSTATUS Thread_SetInformationProcess_PrimaryToken(
         } else {
 
             //
-            // the special call from SbieDll is a request to copy the active
+            // the special call from AsbxDll is a request to copy the active
             // impersonation token into the new process as its primary token,
             // or if no impersonation, copy the original unrestricted primary
             // token of this parent process into the new child process
@@ -636,7 +636,7 @@ _FX void *Thread_SetInformationProcess_PrimaryToken_3(
     }
 
     //
-    // permit also if the caller is SandboxieDcomLaunch, which is running
+    // permit also if the caller is AsbxDcomLaunch, which is running
     // without system privileges (i.e. no SeAssignPrimaryTokenPrivilege)
     //
 
@@ -1430,7 +1430,7 @@ _FX NTSTATUS Thread_CheckTokenForImpersonation(
 _FX NTSTATUS Thread_SetInformationThread_ChangeNotifyToken(PROCESS *proc)
 {
     //
-    // the call to SetProcessWindowStation by SbieDll during process
+    // the call to SetProcessWindowStation by AsbxDll during process
     // initialization will fail in a non-zero session because the
     // \Session\N object directory does not grant access to Everyone,
     // and our highly restricted process token does not include the

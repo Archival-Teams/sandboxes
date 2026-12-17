@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie DLL -- private include
+// Archival Sandboxes DLL -- private include
 //---------------------------------------------------------------------------
 
 
@@ -240,7 +240,7 @@ typedef struct _THREAD_DATA {
     BOOL            gui_should_suppress_msgbox;
 
     //
-    // sbieapi:  SbieSvc port handle
+    // asbxapi:  AsbxSvc port handle
     //
 
     HANDLE          PortHandle;

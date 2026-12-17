@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Support Functions for Programs Using SbieDll
+// Support Functions for Programs Using AsbxDll
 //---------------------------------------------------------------------------
 
 
@@ -763,7 +763,7 @@ _FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
     ULONG err = GetLastError();
 
     //
-    // get the handle for SbieMsg.dll
+    // get the handle for AsbxMsg.dll
     //
 
     if (! SbieMsgDll) {

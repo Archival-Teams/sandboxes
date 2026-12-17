@@ -175,7 +175,7 @@ _FX BOOLEAN Conf_GetUserNameForSid(
             return TRUE;
 
         //
-        // we couldn't find the SID, so ask SbieSvc to translate
+        // we couldn't find the SID, so ask AsbxSvc to translate
         //
 
         if (! message_sent) {
@@ -200,7 +200,7 @@ _FX BOOLEAN Conf_GetUserNameForSid(
         }
 
         //
-        // now wait for SbieSvc to report back
+        // now wait for AsbxSvc to report back
         //
 
         /*Conf_AdjustUseCount(TRUE);
@@ -444,7 +444,7 @@ NTSTATUS Conf_Api_SetUserName(PROCESS *proc, ULONG64 *parms)
     KIRQL irql;
 
     //
-    // this API must be invoked by the Sandboxie service
+    // this API must be invoked by the Archival Sandboxes service
     //
 
     if (proc || (PsGetCurrentProcessId() != Api_ServiceProcessId)) {

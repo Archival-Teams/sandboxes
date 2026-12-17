@@ -501,7 +501,7 @@ _FX BOOLEAN Key_ShouldNotMerge(const WCHAR *TruePath, const WCHAR *CopyPath)
     // exists in the sandbox, in the normal case it does not and then we
     // can short-circuit the merge process.
     //
-    // we use SbieSvc to check if the key exists because in the case of
+    // we use AsbxSvc to check if the key exists because in the case of
     // Adobe Reader X, the NtOpenKey function in OpenForMerge is hooked
     // and sent to the Adobe Reader broker process and will succeed even
     // if there is no sandboxed registry key.

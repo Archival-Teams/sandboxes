@@ -721,7 +721,7 @@ _FX PROCESS *Process_Create(
 
     if(IsWin32KFilterEnabledForProcess && IsWin32KFilterEnabledForProcess(ProcessObject)) {
 
-        DbgPrint("Sandboxie: Process %u has Win32KFilterEnabled\n", (DWORD)ProcessId);
+        DbgPrint("AsbxDrv: Process %u has Win32KFilterEnabled\n", (DWORD)ProcessId);
 
         //
         // Windows Internals 7th Edition:
@@ -1152,7 +1152,7 @@ _FX BOOLEAN Process_NotifyProcess_Create(
     //
     // determine if new process should be sandboxed:
     //
-    // 1.  if process was created by the thread in SbieSvc which called
+    // 1.  if process was created by the thread in AsbxSvc which called
     //     Process_Api_Start, in this case we are called by this API
     //     handler function, and the box argument is valid
     //
@@ -1170,7 +1170,7 @@ _FX BOOLEAN Process_NotifyProcess_Create(
     if (ParentId == Api_ServiceProcessId) {
 
         //
-        // 1.  process created by SbieSvc
+        // 1.  process created by AsbxSvc
         //
 
         add_process_to_job = TRUE;
@@ -1453,7 +1453,7 @@ _FX BOOLEAN Process_NotifyProcess_Create(
 
                     //
                     // on windows 8 and later we can have nested jobs so assigning a 
-                    // boxed job to a process will not interfere with the job assigned by SbieSvc
+                    // boxed job to a process will not interfere with the job assigned by AsbxSvc
                     //
 
                     new_proc->can_use_jobs = Conf_Get_Boolean(new_proc->box->name, L"AllowBoxedJobs", 0, FALSE);
@@ -1463,8 +1463,8 @@ _FX BOOLEAN Process_NotifyProcess_Create(
                 // on Windows Vista, a forced process may start inside a
                 // Program Compatibility Assistant (PCA) job, if its parent
                 // process was in a PCA job.  in this case we can't put it
-                // into a job in SbieSvc GuiServer::InitProcess, instead
-                // we have SbieDll restart the process without a job.
+                // into a job in AsbxSvc GuiServer::InitProcess, instead
+                // we have AsbxDll restart the process without a job.
                 // see also Proc_RestartProcessOutOfPcaJob in core/dll/proc.c
                 //
 

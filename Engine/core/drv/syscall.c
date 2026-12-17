@@ -459,7 +459,7 @@ _FX BOOLEAN Syscall_Init_ServiceData(void)
 
     //
     // save a copy of some syscall functions in ntdll, we will pass
-    // these to SbieSvc, which in turn will pass them to SbieLow
+    // these to AsbxSvc, which in turn will pass them to SbieLow
     // (see core/svc/DriverAssistInject.cpp and core/low/lowdata.h)
     //
 
@@ -755,7 +755,7 @@ _FX NTSTATUS Syscall_Api_Invoke(PROCESS *proc, ULONG64 *parms)
         //    {
         //        HANDLE  hHandle;
         //        hHandle = (HANDLE*)user_args[0];
-        //        DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "SBIE [syscall] p=%06d t=%06d - %s, handle = %X >>>>>>\n",
+        //        DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_ERROR_LEVEL, "Asbx [syscall] p=%06d t=%06d - %s, handle = %X >>>>>>\n",
         //            PsGetCurrentProcessId(), PsGetCurrentThreadId(),
         //            entry->name,
         //            hHandle);
@@ -785,7 +785,7 @@ _FX NTSTATUS Syscall_Api_Invoke(PROCESS *proc, ULONG64 *parms)
                 hHandle = *(HANDLE*)user_args[0];
                 puStr = (UNICODE_STRING*)user_args[1];
 
-                //DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_INFO_LEVEL, "SBIE [syscall] p=%06d t=%06d - %s, '%.*S', status = 0x%X, handle = %X\n",
+                //DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_INFO_LEVEL, "Asbx [syscall] p=%06d t=%06d - %s, '%.*S', status = 0x%X, handle = %X\n",
                 //    PsGetCurrentProcessId(), PsGetCurrentThreadId(),
                 //    entry->name,
                 //    (puStr->Length / 2), puStr->Buffer,
@@ -803,7 +803,7 @@ _FX NTSTATUS Syscall_Api_Invoke(PROCESS *proc, ULONG64 *parms)
                 if (pObjectAttributes)
                     puStr = (UNICODE_STRING*)pObjectAttributes->ObjectName;
 
-                //DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_INFO_LEVEL, "SBIE [syscall] p=%06d t=%06d - %s, '%.*S', status = 0x%X, handle = %X\n",
+                //DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_INFO_LEVEL, "Asbx [syscall] p=%06d t=%06d - %s, '%.*S', status = 0x%X, handle = %X\n",
                 //    PsGetCurrentProcessId(), PsGetCurrentThreadId(),
                 //    entry->name,
                 //    (puStr->Length / 2), puStr->Buffer,
@@ -819,7 +819,7 @@ _FX NTSTATUS Syscall_Api_Invoke(PROCESS *proc, ULONG64 *parms)
             {
                 hHandle = (HANDLE*)user_args[0];
 
-                //DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_INFO_LEVEL, "SBIE [syscall] p=%06d t=%06d - %s, status = 0x%X, handle = %X\n",
+                //DbgPrintEx(DPFLTR_DEFAULT_ID, DPFLTR_INFO_LEVEL, "Asbx [syscall] p=%06d t=%06d - %s, status = 0x%X, handle = %X\n",
                 //    PsGetCurrentProcessId(), PsGetCurrentThreadId(),
                 //    entry->name,
                 //    status, hHandle);
@@ -878,7 +878,7 @@ _FX NTSTATUS Syscall_Api_Invoke(PROCESS *proc, ULONG64 *parms)
 
         if (!traced && ((proc->call_trace & TRACE_ALLOW) || ((status != STATUS_SUCCESS) && (proc->call_trace & TRACE_DENY))))
         {
-            // Suppress Sbie's own calls to DeviceIoControlFile
+            // Suppress the engine's own calls to DeviceIoControlFile
             if ((strcmp(entry->name, "DeviceIoControlFile") != 0) || user_args[5] != API_SBIEDRV_CTLCODE)
             {
                 WCHAR trace_str[128];
@@ -984,7 +984,7 @@ _FX NTSTATUS Syscall_Api_Query(PROCESS *proc, ULONG64 *parms)
     //
 
     buf_len = sizeof(ULONG)         // size of buffer
-            + sizeof(ULONG)         // offset to extra data (for SbieSvc)
+            + sizeof(ULONG)         // offset to extra data (for AsbxSvc)
             + (NATIVE_FUNCTION_SIZE * NATIVE_FUNCTION_COUNT) // saved code from ntdll
             + List_Count(&Syscall_List) * ((sizeof(ULONG) * 2) + (add_names ? 64 : 0))
             + sizeof(ULONG) * 2     // final terminator entry
@@ -997,7 +997,7 @@ _FX NTSTATUS Syscall_Api_Query(PROCESS *proc, ULONG64 *parms)
     //
     // populate the buffer with syscall data.  first we store
     // the size of the buffer, and then we leave room for ULONG used
-    // by SbieSvc, and for the code for four ZwXxx stub functions
+    // by AsbxSvc, and for the code for four ZwXxx stub functions
     //
 
     ptr = user_buf;

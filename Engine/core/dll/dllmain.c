@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie DLL
+// Archival Sandboxes DLL
 //---------------------------------------------------------------------------
 
 
@@ -236,7 +236,7 @@ _FX BOOL WINAPI DllMain(
 _FX BOOLEAN Dll_InitGeneric(HINSTANCE hInstance)
 {
     //
-    // Dll_InitGeneric initializes SbieDll in a general way, suitable
+    // Dll_InitGeneric initializes AsbxDll in a general way, suitable
     // for a program which may or may not be in the sandbox
     //
 
@@ -322,7 +322,7 @@ _FX void Dll_InitInjected(void)
     Trace_Init();
 
     //
-    // query Sandboxie home folder
+    // query Archival Sandboxes home folder
     //
 
     Dll_HomeNtPath = Dll_AllocTemp(1024 * sizeof(WCHAR));
@@ -591,7 +591,7 @@ _FX void Dll_InitExeEntry(void)
     Gui_InitConsole2();
 
     //
-    // if we are SplWow64, register our pid with SbieSvc GUI Proxy
+    // if we are SplWow64, register our pid with AsbxSvc GUI Proxy
     //
 
     Gdi_SplWow64(TRUE);
@@ -621,7 +621,7 @@ _FX void Dll_InitExeEntry(void)
         UserEnv_Init(Dll_KernelBase);
 
     //
-    // start SandboxieRpcSs
+    // start AsbxRpcSs
     //
 
     SbieDll_StartCOM(TRUE);
@@ -957,7 +957,7 @@ _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
     if (!bHostInject)
     {
         //
-        // SbieDll was already partially initialized in Dll_InitGeneric,
+        // AsbxDll was already partially initialized in Dll_InitGeneric,
         // complete the initialization for a sandboxed process
         //
         HANDLE heventProcessStart = 0;

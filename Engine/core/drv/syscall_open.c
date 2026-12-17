@@ -256,11 +256,11 @@ _FX NTSTATUS Syscall_OpenHandle(
     void *OpenedObject;
     OBJECT_HANDLE_INFORMATION HandleInfo;
 
-    // HACK ALERT! Starting in Win 10 1903, MS has started doing strange things in WOW64. See jira SBIE-33.
+    // HACK ALERT! Starting in Win 10 1903, MS has started doing strange things in WOW64. See upstream Sandboxie jira SBIE-33.
     // Inside wow64!Wow64HideThreadFromGuestByClientId, they are attempting to open threads from several processes in the host.
     // Then they read various chunks of memory out of these threads. The purpose is unknown at this time.
     // They are requesting THREAD_GET_CONTEXT | THREAD_SET_CONTEXT access on the NtOpenThread call, but they really do not require THREAD_SET_CONTEXT.
-    // Sandboxie will block all OpenThread calls that request write access and return ACCESS_DENIED. It also terminates the offending process in the sandbox.
+    // Archival Sandboxes will block all OpenThread calls that request write access and return ACCESS_DENIED. It also terminates the offending process in the sandbox.
     // So, if we see an OpenThread call, with only THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, and the target process is running outside the sandbox,
     // We will remove the THREAD_SET_CONTEXT option and request r/o.
     // The theory is that if some other process is attempting an OpenThread with write access, it will fail later on when it actually tries to write.
@@ -275,7 +275,7 @@ _FX NTSTATUS Syscall_OpenHandle(
 
     //
     // During early process initializarion stage OpenDirectoryObject is invoked with DIRECTORY_ALL_ACCESS
-    // so we strip the "write" permissions here until the SbieDll finishes loading
+    // so we strip the "write" permissions here until the AsbxDll finishes loading
     //
 
     if (strcmp(syscall_entry->name, "OpenDirectoryObject") == 0 && proc->ipc_namespace_isoaltion && !proc->sbiedll_loaded){
@@ -734,7 +734,7 @@ _FX NTSTATUS Syscall_DuplicateHandle(
     }
 
     //  if (! NT_SUCCESS(status)) {
-    //      if(!wcsicmp(proc->image_name,L"SandboxieBITS.exe") && status == STATUS_ACCESS_DENIED) { 
+    //      if(!wcsicmp(proc->image_name,L"AsbxBITS.exe") && status == STATUS_ACCESS_DENIED) { 
     //          return status;
     //      }
     //

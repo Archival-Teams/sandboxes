@@ -16,7 +16,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie Windows Automatic Update Service (WUAUSERV)
+// Archival Sandboxes Windows Automatic Update Service (WUAUSERV)
 //---------------------------------------------------------------------------
 
 #include <ntstatus.h>
@@ -71,10 +71,10 @@ BOOL my_CreateProcessW(
         LPPROCESS_INFORMATION lpProcessInformation);
 
     //
-    // make sure SandboxieWUAU only launches one copy of WUAUCLT.EXE
-    // at a time.  the sequence is SandboxieWUAU launching WUAUCLT.
+    // make sure AsbxWUAU only launches one copy of WUAUCLT.EXE
+    // at a time.  the sequence is AsbxWUAU launching WUAUCLT.
     // then WUAUCLT calls CoRegisterClassObject for some unregistered
-    // CLSID and signals SandboxieWUAU.  then SandboxieWUAU tries
+    // CLSID and signals AsbxWUAU.  then AsbxWUAU tries
     // CoCreateInstance on that CLSID.  It fails REGDB_E_CLASSNOTREG,
     // and then retries from the top, spawning another instance of
     // WUAUCLT.  this hack prevents more than one instance of WUAUCLT.

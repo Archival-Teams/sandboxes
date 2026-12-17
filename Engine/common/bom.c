@@ -25,7 +25,7 @@ ULONG Read_BOM(UCHAR** data, ULONG* len)
         *len -= 3;
 
         encoding = 1;
-        //DbgPrint("sbie read ini, found UTF-8 Signature\n");
+        //DbgPrint("Asbx read ini, found UTF-8 Signature\n");
     }
     else if (*len >= 2 && (*data)[0] == 0xFF && (*data)[1] == 0xFE)
     {
@@ -33,7 +33,7 @@ ULONG Read_BOM(UCHAR** data, ULONG* len)
         *len -= 2;
 
         encoding = 0;
-        //DbgPrint("sbie read ini, found Unicode (UTF-16 LE) BOM\n");
+        //DbgPrint("Asbx read ini, found Unicode (UTF-16 LE) BOM\n");
     }
     else if (*len >= 2 && (*data)[0] == 0xFE && (*data)[1] == 0xFF)
     {
@@ -41,7 +41,7 @@ ULONG Read_BOM(UCHAR** data, ULONG* len)
         *len -= 2;
 
         encoding = 2;
-        //DbgPrint("sbie read ini, found Unicode (UTF-16 BE) BOM\n");
+        //DbgPrint("Asbx read ini, found Unicode (UTF-16 BE) BOM\n");
     }
     else
     {
@@ -62,20 +62,20 @@ ULONG Read_BOM(UCHAR** data, ULONG* len)
         if (!LooksUnicodeLE && !LooksUnicodeBE)
         {
             encoding = 1;
-            //DbgPrint("sbie read ini, looks UTF-8 encoded\n");
+            //DbgPrint("Asbx read ini, looks UTF-8 encoded\n");
         }
         else if (!LooksUnicodeLE && LooksUnicodeBE)
         {
             encoding = 2;
-            //DbgPrint("sbie read ini, looks Unicode (UTF-16 BE) encoded\n");
+            //DbgPrint("Asbx read ini, looks Unicode (UTF-16 BE) encoded\n");
         }
         else
         {
             encoding = 0;
             //if (LooksUnicodeLE && !LooksUnicodeBE)
-            //  DbgPrint("sbie read ini, looks Unicode (UTF-16 LE) encoded\n");
+            //  DbgPrint("Asbx read ini, looks Unicode (UTF-16 LE) encoded\n");
             //else
-            //  DbgPrint("sbie read ini, encoding looks broken, assuming (UTF-16 LE)\n");
+            //  DbgPrint("Asbx read ini, encoding looks broken, assuming (UTF-16 LE)\n");
         }
     }
 

@@ -148,7 +148,7 @@ void RestartHostInjectedSvcs()
     {
         ENUM_SERVICE_STATUS_PROCESS     *pService = &((ENUM_SERVICE_STATUS_PROCESS*)pProcBuf)[i];
 
-        if ((_wcsicmp(pService->lpServiceName, SBIESVC) == 0) )         // ignore the Sbie service
+        if ((_wcsicmp(pService->lpServiceName, SBIESVC) == 0) )         // ignore the AsbxSvc service
             continue;
 
         set<wstring>::iterator itr = g_setSvcNames.find(pService->lpServiceName);   // is service name in the map?

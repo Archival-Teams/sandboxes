@@ -243,7 +243,7 @@ _FX BOOLEAN Gui_InitEnum(HMODULE module)
     SBIEDLL_HOOK_GUI(OpenDesktopA);
 
     // Chrome 52+ now requires the CreateDesktop call for
-    // the chrome sandbox desktop. Note:  the sandboxie hook
+    // the chrome sandbox desktop. Note:  the Archival Sandboxes hook
     // raises an error when CreateDesktop is call.  This hook
     // is removed for chrome.  See advapi.c: AdvApi_GetSecurityInfo
 
@@ -398,7 +398,7 @@ _FX ULONG_PTR Gui_NtUserQueryWindow(HWND hWnd, ULONG_PTR type)
 
     //
     // if this isn't type 0,1,2 or the window is not accessible the process,
-    // take the indirect route through SbieSvc GUI Proxy
+    // take the indirect route through AsbxSvc GUI Proxy
     //
 
     req.msgid = GUI_QUERY_WINDOW;
@@ -687,7 +687,7 @@ _FX HDESK Gui_CreateDesktopW(
 
         //Also see comment in Ntmarta_Init at SBIEDLL_HOOK2(Ntmarta_,GetSecurityInfo) for
         //Acrobat Reader.  This is needed to allow this process to create a desktop with
-        //the sandboxie restricted token by dropping the security context.  This won't
+        //the Archival Sandboxes restricted token by dropping the security context.  This won't
         //work without the GetSecurityInfo hook.
 
         rc = __sys_CreateDesktopW(lpszDesktop, NULL, NULL, dwFlags, dwDesiredAccess, NULL);

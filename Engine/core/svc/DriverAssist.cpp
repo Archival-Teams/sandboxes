@@ -137,7 +137,7 @@ bool DriverAssist::InitializePortAndThreads()
 
     //
     // create LPC port which the driver will use to send us messages
-    // the port must have a name, or LpcRequestPort in SbieDrv will fail
+    // the port must have a name, or LpcRequestPort in AsbxDrv will fail
     //
 
     wsprintf(PortName, L"%s-internal-%d",
@@ -566,7 +566,7 @@ void DriverAssist::CancelProcess(void *_msg)
 
     if (msg->reason == 0)
         SbieApi_LogEx(msg->session_id, 2314, msg->process_name);
-	else if (msg->reason != -1) // in this case we have SBIE1308 and don't want any other messages
+	else if (msg->reason != -1) // in this case we have ASBX1308 and don't want any other messages
 		SbieApi_LogEx(msg->session_id, 2314, L"%S [%d / %d]", msg->process_name, msg->process_id, msg->reason);
 }
 
@@ -576,7 +576,7 @@ extern void RestartHostInjectedSvcs();
 void DriverAssist::RestartHostInjectedSvcs()
 {
     //
-    // SbieCtrl issues a refresh on every setting change,
+    // a configuration client may issue a refresh on every setting change,
     // resulting in this function getting triggered way to often, 
     // hence we implement a small workaround.
     // The first thread to hit this monitors how many 
@@ -761,7 +761,7 @@ void DriverAssist::UnmountHive(void *_msg)
     }
 
     //
-    // it could be that we are invoked because Start.exe terminated, but
+    // it could be that we are invoked because AsbxStart.exe terminated, but
     // its spawned child process has not yet asked to mount the registry
     // for it.  I.e.,  the registry use count has dropped to zero, even
     // though another process is going to ask for that registry very soon.
@@ -790,7 +790,7 @@ void DriverAssist::UnmountHive(void *_msg)
     //
     // unmount.  on Windows 2000, the process may appear to disappear
     // even before its handles were all closed (in particular, registry
-    // handles), which could lead to SBIE2208 being reported.  so we
+    // handles), which could lead to ASBX2208 being reported.  so we
     // retry the operation
     //
 

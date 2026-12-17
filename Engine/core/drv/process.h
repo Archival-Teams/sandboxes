@@ -485,7 +485,7 @@ void Process_LogMessage(PROCESS *proc, ULONG msgid);
 
 BOOLEAN Process_TerminateProcess(PROCESS *proc);
 
-// Cancel process through SbieSvc
+// Cancel process through AsbxSvc
 
 BOOLEAN Process_CancelProcess(PROCESS *proc);
 
@@ -493,7 +493,7 @@ BOOLEAN Process_CancelProcess(PROCESS *proc);
 
 BOOLEAN Process_ScheduleKill(PROCESS *proc, LONG delay_ms);
 
-// Check if a process is part of the sandboxie installation
+// Check if a process is part of the Archival Sandboxes installation
 
 VOID Process_IsSbieImage(const WCHAR *image_path, BOOLEAN *image_sbie, BOOLEAN *is_start_exe);
 

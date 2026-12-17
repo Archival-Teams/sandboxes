@@ -160,7 +160,7 @@ _FX void Log_Popup_MsgEx(
 	Api_AddMessage(error_code, strings, lengths, session_id, (ULONG)pid);
 
     //
-    // log message to SbieSvc and trigger SbieSvc to wake up and collect it
+    // log message to AsbxSvc and trigger AsbxSvc to wake up and collect it
     //
 
     ULONG data = 0;
@@ -282,7 +282,7 @@ _FX void Log_Status_Ex_Process(
 
 _FX void Log_Debug_Msg(ULONG type, const WCHAR *message, const WCHAR *name)
 {
-    //DbgPrint("(%06d) SBIE %S %S\n",
+    //DbgPrint("(%06d) AsbxDrv %S %S\n",
     //    PsGetCurrentProcessId(), message, name);
 	if (Session_MonitorCount) {
 	

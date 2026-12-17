@@ -128,7 +128,7 @@ _FX NTSTATUS Key_Callback(void *Context, void *Arg1, void *Arg2)
     ULONG spid;  //sandboxed process id
 
     // In later versions of Win 10, there are several cases where sandboxed IE will be making RPC calls into host processes for certain functions.
-    // We can detect this because the host process will be using an Sbie thread token.
+    // We can detect this because the host process will be using a sandbox thread token.
     // In these situations, we must manually redirect the host registry settings into the sandbox.
     //
     // 1 example is when IE reads/sets proxy server settings (e.g. winhttp!ReadProxySettings).
@@ -151,7 +151,7 @@ _FX NTSTATUS Key_Callback(void *Context, void *Arg1, void *Arg2)
         spid = GetThreadTokenOwnerPid();    // Get pid for the sandboxed process that created this token
         if (NotifyEvent == RegNtPreQueryValueKey)
         {
-            if ((!proc) && spid)    // if current process not in sandbox (i.e. a host process), and current thread is using an Sbie token
+            if ((!proc) && spid)    // if current process not in sandbox (i.e. a host process), and current thread is using a sandbox token
             {
                 Process_GetProcessName(Driver_Pool, (ULONG_PTR)PsGetCurrentProcessId(), &nbuf, &nlen, &nptr);
                 if (nbuf)
@@ -199,7 +199,7 @@ _FX NTSTATUS Key_Callback(void *Context, void *Arg1, void *Arg2)
 
     Info = (REG_OPEN_CREATE_KEY_INFORMATION_VISTA *)Arg2;
 
-    // HACK ALERT! If you click a link in a Word doc, it will try to start an embedded IE, which cannot be forced into Sandboxie.
+    // HACK ALERT! If you click a link in a Word doc, it will try to start an embedded IE, which cannot be forced into Archival Sandboxes.
     // Hiding this key appears to fix that problem. It causes IE to start a normal IE process, which can be forced into the sandbox
 
     if (SearchUnicodeString(Info->CompleteName, L"CLSID\\{0002df01-0000-0000-c000-000000000046}", TRUE))
@@ -355,12 +355,12 @@ NTSTATUS Key_StoreValue(PROCESS *proc, REG_SET_VALUE_KEY_INFORMATION *pSetInfo, 
 				ExFreePoolWithTag(ValueName, tzuk);
 			}
 
-            //DbgPrint("SBIE: Write redirect to sandbox: %x, %S, disp = %d\n",rc,targetName,Disp);
+            //DbgPrint("AsbxDrv: Write redirect to sandbox: %x, %S, disp = %d\n",rc,targetName,Disp);
             ZwClose(handle);
         }
         if (rc != STATUS_SUCCESS)
         {
-            //DbgPrint("SBIE: Write target creation failed blocking: rc = %x, %S\n",rc,targetName);
+            //DbgPrint("AsbxDrv: Write target creation failed blocking: rc = %x, %S\n",rc,targetName);
             status = rc; //block write to host registry
         }
         else
@@ -434,7 +434,7 @@ NTSTATUS Key_PreDataInject(REG_QUERY_VALUE_KEY_INFORMATION *pPreInfo, ULONG spid
             if (rc == STATUS_SUCCESS)
             {
                 status = STATUS_CALLBACK_BYPASS;
-                //DbgPrint("SBIE: QueryValue redirect to sandbox: length = %d, Result = %d, %S\n",pPreInfo->Length,*pPreInfo->ResultLength,targetName);
+                //DbgPrint("AsbxDrv: QueryValue redirect to sandbox: length = %d, Result = %d, %S\n",pPreInfo->Length,*pPreInfo->ResultLength,targetName);
             }
             else if (rc == STATUS_OBJECT_NAME_NOT_FOUND)    // Value not in sandbox - read from host return success to continue to host value read
             {
@@ -442,18 +442,18 @@ NTSTATUS Key_PreDataInject(REG_QUERY_VALUE_KEY_INFORMATION *pPreInfo, ULONG spid
             }
             else
             {
-                //DbgPrint("SBIE: Sandbox target not read reason %x, status = %x: %S\n",rc,status,targetName);
+                //DbgPrint("AsbxDrv: Sandbox target not read reason %x, status = %x: %S\n",rc,status,targetName);
                 status = rc;  //pass all other error codes: note "buffer too small" error code is set here
             }
             ZwClose(handle);
         }
         //if (rc)
-            //  DbgPrint("SBIE: Sandbox target not read reason %x, status = %x: %S\n",rc,status,targetName);
+            //  DbgPrint("AsbxDrv: Sandbox target not read reason %x, status = %x: %S\n",rc,status,targetName);
 
         ExFreePoolWithTag(targetName, tzuk);
     }
 
-    //  DbgPrint("SBIE: Exit status = %x, rc = %x, flag = %d\n",status,rc,flag);
+    //  DbgPrint("AsbxDrv: Exit status = %x, rc = %x, flag = %d\n",status,rc,flag);
     return status;
 }
 
@@ -556,7 +556,7 @@ PUNICODE_STRING Key_GetKeyName(void * Object)
         rc = ObQueryNameString(Object, (POBJECT_NAME_INFORMATION)KeyName, nSize, &ActualLength);
         if (NT_SUCCESS(rc) && KeyName->Length)
         {
-            //DbgPrint("SBIE: KeyName = %S\n",KeyName->Buffer);
+            //DbgPrint("AsbxDrv: KeyName = %S\n",KeyName->Buffer);
             return KeyName;
         }
         ExFreePoolWithTag(KeyName, tzuk);

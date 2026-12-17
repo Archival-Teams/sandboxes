@@ -932,7 +932,7 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
     *ptr1 = '*';
 
     //
-    // send the request message through an SbieSvc queue
+    // send the request message through an AsbxSvc queue
     //
 
     for (retries = 0; retries < 3; ++retries) {
@@ -984,7 +984,7 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
         if (status == STATUS_PRIVILEGE_NOT_HELD) {
 
             //
-            // SbieSvc could not open our caller process, for instance Avira
+            // AsbxSvc could not open our caller process, for instance Avira
             // blocks access to its avscan.exe process
             //
 
@@ -1016,7 +1016,7 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
     }
 
     //
-    // check for special and esoteric case where SandboxieRpcSs
+    // check for special and esoteric case where AsbxRpcSs
     // is telling us to call the system CreateActCtx instead.
     // see also Sxs_Request and Sxs_GenerateHelper in apps/com/RpcSs/sxs.c
     //
@@ -1116,7 +1116,7 @@ _FX HANDLE Sxs_CreateActCtxW(ACTCTX *ActCtx)
     HANDLE hActCtx = INVALID_HANDLE_VALUE;
 
     //
-    // special processing if we are running in the context of SandboxieRpcSs
+    // special processing if we are running in the context of AsbxRpcSs
     //
 
     if (Sxs_UseAltCreateActCtx)
@@ -1245,7 +1245,7 @@ _FX HANDLE Sxs_CreateActCtxW(ACTCTX *ActCtx)
         if (MappedBase) {
 
             //
-            // process result from SXS service in SandboxieRpcSs
+            // process result from SXS service in AsbxRpcSs
             //
 
             NTSTATUS status = __sys_RtlCreateActivationContext(
@@ -1308,13 +1308,13 @@ finish:
 _FX HANDLE Sxs_CreateActCtxW_Alt(ACTCTX *ActCtx)
 {
     //
-    // the SandboxieRpcSs process implements our SXS service, so it is
-    // not reliable to use our SXS service from the SandboxieRpcSs process
+    // the AsbxRpcSs process implements our SXS service, so it is
+    // not reliable to use our SXS service from the AsbxRpcSs process
     // for at least two reasons.
     //
     // - the service pipe may not be ready for use yet
     // - even if the service pipe (and related thread) are ready,
-    // some other thread in the SandboxieRpcSs process may block the
+    // some other thread in the AsbxRpcSs process may block the
     // request.  for example, by holding the loader lock.
     //
     // workaround:  in the context of RpcSs, use the real SXS from CSRSS.
@@ -1648,7 +1648,7 @@ _FX BOOLEAN Sxs_InitKernel32(void)
         //
         // disable in-sandbox SXS resolutions in three cases:
         //
-        // if this is the SandboxieRpcSs process which itself implements
+        // if this is the AsbxRpcSs process which itself implements
         // the in-sandbox SXS service
         //
         // if the sandbox setting DisableBoxedWinSxS=y
@@ -1684,7 +1684,7 @@ _FX BOOLEAN Sxs_InitKernel32(void)
     module = Dll_Ntdll;
 
     //
-    // Opera hooks NtSetInformationThread. SboxDll calls __sys_NtSetInformationThread to bypass Opera hook.
+    // Opera hooks NtSetInformationThread. AsbxDll calls __sys_NtSetInformationThread to bypass Opera hook.
     // See the comment about Thread_SetInformationThread_ChangeNotifyToken in Gui_ConnectToWindowStationAndDesktop
     // 
     // Tested with opera 117 and this workaround seems no longer required
@@ -1984,7 +1984,7 @@ _FX ULONG Sxs_CheckManifestForCreateProcess(const WCHAR *DosPath)
                 (HighestAvailable && ElvType != TokenElevationTypeDefault)) {
 
             //
-            // if we are running in the SbieSvc UAC elevation process
+            // if we are running in the AsbxSvc UAC elevation process
             // then we cannot return ERROR_ELEVATION_REQUIRED because
             // that would cause an infinite loop
             //
@@ -2040,7 +2040,7 @@ _FX BOOLEAN Sxs_KeyCallback(const WCHAR *path, HANDLE *out_handle)
     //
     // this callback is invoked by Key_NtCreateKey when it is used during
     // CreateProcess.  this allows us to intercept the open for SideBySide
-    // key so we can redirect to the SbieSvc service key which includes
+    // key so we can redirect to the AsbxSvc service key which includes
     // a pre-set value for PreferExternalManifest
     //
 

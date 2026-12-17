@@ -1052,7 +1052,7 @@ BOOL ProcessServer::RunSandboxedSetDacl(
     BOOL ok;
 
     //
-    // When SbieSvc launches a service process as SYSTEM, make sure the
+    // When AsbxSvc launches a service process as SYSTEM, make sure the
     // default DACL of the new process includes the caller's SID.  This
     // resolves a problem where a client MsiExec invokes the service
     // MsiExec, which in turn invokes a custom action MsiExec process,
@@ -1088,13 +1088,13 @@ BOOL ProcessServer::RunSandboxedSetDacl(
         if (ok && idProcess != NULL) // this is used when starting a service
         {
             //
-            // in Sandboxie version 4, the primary process token is going to be
+            // in Archival Sandboxes version 4, the primary process token is going to be
             // the anonymous token which isn't very useful here, so get the
             // textual SID string and convert it into a SID value
             //
 
             //
-            // since Sandboxie version 5.57 instead of using the anonymous SID 
+            // since Archival Sandboxes version 5.57 instead of using the anonymous SID 
             // we can use box specific custom SIDs,
             // when comparing we skip the revision and the SubAuthorityCount
             // also we compare only the domain portion of the SID as the rest 
@@ -1257,7 +1257,7 @@ BOOL ProcessServer::RunSandboxedStartProcess(
         } else
 #endif
 
-        // check if special request to run Start.exe outside the sandbox
+        // check if special request to run AsbxStart.exe outside the sandbox
         if (wcscmp(cmd, L"*COMSRV*") == 0 && BoxNameOrModelPid < 0) {
             cmd = RunSandboxedComServer((ULONG) -BoxNameOrModelPid);
             if (! cmd) {
@@ -1409,7 +1409,7 @@ WCHAR *ProcessServer::RunSandboxedComServer(ULONG CallerProcessId)
 
     //
     // create a new command line:
-    // SbieSvc.exe SANDBOXIE_ComProxy_ComServer:BoxName
+    // AsbxSvc.exe SANDBOXIE_ComProxy_ComServer:BoxName
     //
 
 #ifdef _WIN64

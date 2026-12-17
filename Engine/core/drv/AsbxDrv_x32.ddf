@@ -1,4 +1,4 @@
-; \Sandbox\Projects\core\drv\AsbxDrv_x32.ddf
+; Engine\core\drv\AsbxDrv_x32.ddf
     ;
     .OPTION EXPLICIT     ; Generate errors
     .Set CabinetFileCountThreshold=0
@@ -11,6 +11,6 @@
     .Set Cabinet=on
     .Set Compress=on
     .Set CabinetNameTemplate=AsbxDrv_x32.cab
-    .Set DestinationDir=..\Projects\Bin\AsbxRelease
+    .Set DestinationDir=AsbxDrv
     AsbxDrv.inf
     ..\..\Bin\Win32\AsbxRelease\AsbxDrv.sys

@@ -171,7 +171,7 @@ _FX WCHAR *Scm_GetServiceConfigString(SERVICE_QUERY_RPL *rpl, UCHAR type)
     if (Dll_IsWow64) {
 
         //
-        // 32-bit caller but SERVICE_QUERY_RPL returned from 64-bit SbieSvc:
+        // 32-bit caller but SERVICE_QUERY_RPL returned from 64-bit AsbxSvc:
         // rpl contains a QUERY_SERVICE_CONFIG_64 structure
         //
 
@@ -188,7 +188,7 @@ _FX WCHAR *Scm_GetServiceConfigString(SERVICE_QUERY_RPL *rpl, UCHAR type)
     {
 
         //
-        // if not Wow64 then caller bitness matches bitness of SbieSvc
+        // if not Wow64 then caller bitness matches bitness of AsbxSvc
         // (both 32-bit or both 64-bit)
         //
 
@@ -261,7 +261,7 @@ _FX void *Scm_QueryBoxedServiceByName(
         if (Dll_IsWow64) {
 
             //
-            // if this is Wow64, then SbieSvc is 64-bit, which returns
+            // if this is Wow64, then AsbxSvc is 64-bit, which returns
             // QUERY_SERVICE_CONFIG with 64-bit pointers rather than
             // 32-bit pointers, so we have to fake the same thing,
             // and set up extra space for the five pointers:
@@ -626,7 +626,7 @@ after_service_status:
         WCHAR *next;
 
         //
-        // if this is Wow64, then SbieSvc is 64-bit, which returns
+        // if this is Wow64, then AsbxSvc is 64-bit, which returns
         // QUERY_SERVICE_CONFIG with 64-bit pointers rather than
         // 32-bit pointers, so we have to get the right offsets
         // for the pointer fields
@@ -767,7 +767,7 @@ _FX void *Scm_QueryServiceByName(
     }
 
     //
-    // this is a real service, so query through SbieSvc
+    // this is a real service, so query through AsbxSvc
     //
 
     u.req.name_len = wcslen(ServiceNm);
@@ -942,7 +942,7 @@ _FX BOOL Scm_QueryServiceConfigW(
     if (Dll_IsWow64) {
 
         //
-        // if this is a 32-bit process in a 64-bit machine, then SbieSvc
+        // if this is a 32-bit process in a 64-bit machine, then AsbxSvc
         // returns a 64-bit QUERY_SERVICE_CONFIGW while our caller has
         // provided a 32-bit QUERY_SERVICE_CONFIGW
         //

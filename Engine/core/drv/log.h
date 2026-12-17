@@ -42,7 +42,6 @@
 #define MSG_DLL_GET_PROC                                    MSG_1112
 #define MSG_HOOK_NT_SERVICE                                 MSG_1113
 #define MSG_HOOK_ZW_SERVICE                                 MSG_1114
-//#define MSG_PROCESS_NO_IMAGE                                MSG_1215
 #define MSG_PROCESS_NOTIFY                                  MSG_1116
 #define MSG_API_DEVICE                                      MSG_1119
 #define MSG_GUI_SERVICE_MISMATCH                            MSG_1120
@@ -59,21 +58,15 @@
 //#define MSG_PROCESS_CREATE                                  MSG_1211
 #define MSG_FILE_CREATE_BOX_PATH                            MSG_1212
 #define MSG_IPC_CREATE_BOX_PATH                             MSG_1213
-//#define MSG_PROCESS_INJECT_SBIEDLL                          MSG_1214
-//#define MSG_PROCESS_SID                                     MSG_1216
 //#define MSG_SECURE_CREATE_RESTRICTED_TOKEN                  MSG_1222
-//#define MSG_SECURE_REPLACE_TOKEN                            MSG_1223
 #define MSG_MOUNT_FAILED                                    MSG_1241
 #define MSG_MONITOR_OVERFLOW                                MSG_1242
 
 //#define MSG_PROCESS_NON_SANDBOXED                           MSG_1301
-//#define MSG_TOO_MANY_BOXES                                  MSG_1303
-//#define MSG_GUI_FAKE_INPUT                                  MSG_1304
 #define MSG_CANNOT_UNLOAD_DRIVER                            MSG_1306
 #define MSG_INTERNET_ACCESS_DENIED                          MSG_1307
 #define MSG_STARTRUN_ACCESS_DENIED                          MSG_1308
 #define MSG_PASSWORD_CHANGE_DENIED                          MSG_1309
-//#define MSG_GUI_WALLPAPER                                   MSG_1311
 #define MSG_BLOCKED_16_BIT                                  MSG_1312
 #define MSG_BLOCKED_DIRECT_DISK_ACCESS                      MSG_1313
 

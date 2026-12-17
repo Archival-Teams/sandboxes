@@ -380,7 +380,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
     //
     // our syscall data area describes the ZwXxx functions in ntdll,
     // overwrite each export to jump to our assembly SystemService
-    // see also core/drv/syscall.c and core/svc/DriverInjectAssist.cpp
+    // see also core/drv/syscall.c and core/svc/DriverAssistInject.cpp
     //
 
     SyscallPtr = (ULONG *)(data->syscall_data
@@ -518,9 +518,9 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
                 *(ULONG *)&jTableTarget[8] = (ULONG)(ULONG_PTR)(SystemServiceAsm - (jTableTarget + 12));
 
             }
-            //  *(ULONGLONG *) &jTableTarget[-8] = 0x9090909090909090; /*patch location for sboxdll hook. jtable elements need to be at 0x18 in size for this*/
+            //  *(ULONGLONG *) &jTableTarget[-8] = 0x9090909090909090; /*patch location for AsbxDll hook. jtable elements need to be at 0x18 in size for this*/
             // jump table: using push rcx instead of push rax to differentiate from the chrome sandbox hook
-            // the sboxdll.dll needs this distinction to handle the chrome type hook properly and to not search
+            // the AsbxDll.dll needs this distinction to handle the chrome type hook properly and to not search
             // for the chrome target in a sbox 64 bit jtable hook
 
             // using ret is not compatible with CET - Hardware-enforced Stack Protection
@@ -624,16 +624,16 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
     ULONG uError = 0;
 
     //
-    // Sandboxie on ARM64 requires x86 applications NOT to use the CHPE (Compiled Hybrid Portable Executable)
+    // Archival Sandboxes on ARM64 requires x86 applications NOT to use the CHPE (Compiled Hybrid Portable Executable)
     // binaries as when hooking a hybrid binary it is required to hook the internal native functions.
     // 
-    // This can be done quite easily for ARM64EC (x64 on ARM64) by compiling SbieDll.dll as ARM64EC
-    // and resolving the FFS sequence targets, which then can be hooked with the native SbieDll.dll functions.
+    // This can be done quite easily for ARM64EC (x64 on ARM64) by compiling AsbxDll.dll as ARM64EC
+    // and resolving the FFS sequence targets, which then can be hooked with the native AsbxDll.dll functions.
     // 
     // For CHPE MSFT how ever does not provide any public build tool chain, hence it would be required
     // to hand craft native detour targets and then properly transition to x86 code which is not documented.
     // When the use of hybrid binaries for x86 is disabled all loaded DLL's, except the native ntdll.dll
-    // are pure x86 binaries and can be easily hooked with SbieDll.dll's x86 functions.
+    // are pure x86 binaries and can be easily hooked with AsbxDll.dll's x86 functions.
     // 
     // To prevent the kernel from loading the CHPE version of ntdll.dll we can pass PsAttributeChpe = 0
     // in the AttributeList of NtCreateUserProcess, however then the created process will still try to 
@@ -643,7 +643,7 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
     // the regular x86 binaries from the SysWOW64 directory and initialize properly.
     // 
     // Note: This hook affects only the native function and is only installed on x86 processes
-    //          hence we install a similar hook in SbieDll.dll!Proc_Init which causes 
+    //          hence we install a similar hook in AsbxDll.dll!Proc_Init which causes 
     //          CreateProcessInternalW to set PsAttributeChpe = 0 when creating new processes.
     //
 

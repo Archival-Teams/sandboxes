@@ -1404,8 +1404,6 @@ _FX ULONG_PTR Gui_NtUserSendInput(
 
                 if (proc->block_fake_input_hwnd != active_hwnd) {
                     proc->block_fake_input_hwnd = active_hwnd;
-                    //Log_Msg1(MSG_GUI_FAKE_INPUT, proc->image_name);
-                    //Process_LogMessage(proc, MSG_GUI_FAKE_INPUT);
                 }
 
                 break;
@@ -1474,8 +1472,6 @@ _FX ULONG_PTR Gui_NtUserBlockInput(ULONG_PTR fBlockIt)
 
             if (proc->block_fake_input_hwnd != active_hwnd) {
                 proc->block_fake_input_hwnd = active_hwnd;
-                //Log_Msg1(MSG_GUI_FAKE_INPUT, proc->image_name);
-                //Process_LogMessage(proc, MSG_GUI_FAKE_INPUT);
             }
 
             return 0;

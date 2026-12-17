@@ -231,7 +231,7 @@ void *CallSbieSvcGetUser(void)
 
     //
     // issue request to get current user section,
-    // try to start SbieSvc until we get a reply
+    // try to start AsbxSvc until we get a reply
     //
 
     for (retries = 0; retries < 12; ++retries) {
@@ -262,7 +262,7 @@ void *CallSbieSvcGetUser(void)
 BOOL Validate_Box_Name(void)
 {
     //
-    // make sure Sandboxie components are all started
+    // make sure Archival Sandboxes components are all started
     //
 
     if (! CallSbieSvcGetUser()) {
@@ -419,7 +419,7 @@ BOOL Parse_Command_Line(void)
 
     PWSTR tmp;
 
-    // eat first parameter - the program name for Start.exe
+    // eat first parameter - the program name for AsbxStart.exe
 
     PWSTR cmd = GetCommandLine();
     cmd = Eat_String(cmd);
@@ -733,7 +733,7 @@ BOOL Parse_Command_Line(void)
 
         if (! SbieApi_QueryProcessInfo(
                         (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
-            // this is the instance of Start.exe outside the sandbox
+            // this is the instance of AsbxStart.exe outside the sandbox
             // so just resend the auto_run command line to the
             // instance that will restart in the sandbox
             ChildCmdLine = cmd;
@@ -831,7 +831,7 @@ BOOL Parse_Command_Line(void)
     }
 
     //
-    // if this is a link to start.exe with a box, extract the target command line
+    // if this is a link to AsbxStart.exe with a box, extract the target command line
     //
 
     if (StrStrIW(cmd, L"\\" START_EXE) != 0) {
@@ -976,7 +976,7 @@ int Program_Start(void)
     // service programs expect to be started by CreateProcess, and may not
     // expect modifications to the command line by ShellExecuteEx.
     // if we are running a service (as started by ServiceServer::RunHandler
-    // in SbieSvc), then use CreateProcess instead of ShellExecuteEx
+    // in AsbxSvc), then use CreateProcess instead of ShellExecuteEx
     //
 
     if (GetEnvironmentVariable(
@@ -1066,7 +1066,7 @@ int Program_Start(void)
 
         //
         // note: this workaround does not work the path is still blocked 
-        // and we still get problems, hence now the derive has an exemption for start.exe
+        // and we still get problems, hence now the derive has an exemption for AsbxStart.exe
         //
 
         //LoadLibrary(L"apphelp.dll");
@@ -1098,7 +1098,7 @@ int Program_Start(void)
         //
         // trying to run a document as administrator will fail, in this
         // case we use the runas verb to invoke a second instance of
-        // Start.exe which will then open the document normally
+        // AsbxStart.exe which will then open the document normally
         //
 
         /*if ((! ok) && (err == ERROR_NO_ASSOCIATION) && run_elevated_2) {
@@ -1195,9 +1195,9 @@ int Program_Start(void)
     } while (0);
 
     //
-    // if successful, then wait for SandboxieRpcSs initialization to complete
+    // if successful, then wait for AsbxRpcSs initialization to complete
     // because we don't want to release the ServiceInitComplete event before
-    // we know for sure that SandboxieRpcSs has opened it
+    // we know for sure that AsbxRpcSs has opened it
     //
 
     if (ok) {
@@ -1246,7 +1246,7 @@ int Program_Start(void)
     else if (GetModuleHandle(L"protect.dll")) {
 
         //
-        // hack for FortKnox firewall -- keep Start.exe around for a few
+        // hack for FortKnox firewall -- keep AsbxStart.exe around for a few
         // more seconds in case the firewall tries to get our process name
         //
 
@@ -1713,7 +1713,7 @@ ULONG RestartInSandbox(void)
     }
 
     // we should have foreground rights at this point, but the second
-    // instance of Start.exe that we run through SbieDll_RunSandboxed
+    // instance of AsbxStart.exe that we run through SbieDll_RunSandboxed
     // does not inherit our foreground rights automatically
 
     AllowSetForegroundWindow(ASFW_ANY);
@@ -1721,7 +1721,7 @@ ULONG RestartInSandbox(void)
     //
     // build command line.  note that we pass the current directory as an
     // environment variable which will be queried by Program_Start.  this
-    // is because SbieSvc ProcessServer (used by SbieDll_RunSandboxed)
+    // is because AsbxSvc ProcessServer (used by SbieDll_RunSandboxed)
     // does not necessarily share our dos device map, and will not be able
     // to change to a drive letter that isn't in its dos device map
     //

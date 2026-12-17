@@ -16,7 +16,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie User-Mode Server Service
+// Archival Sandboxes User-Mode Server Service
 //---------------------------------------------------------------------------
 
 #include "stdafx.h"

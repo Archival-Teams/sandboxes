@@ -2809,7 +2809,7 @@ _FX ULONG File_MatchPath2(const WCHAR *path, ULONG *FileFlags, BOOLEAN bCheckObj
     }
 
     //
-    // give read-only access to Sandboxie home folder,
+    // give read-only access to Archival Sandboxes home folder,
     // disregarding any settings that might affect it
     //
 
@@ -2868,8 +2868,8 @@ _FX ULONG File_MatchPath2(const WCHAR *path, ULONG *FileFlags, BOOLEAN bCheckObj
     // \Device\Mup\;LanmanRedirector\;Q:000000000000b09f\server\share\f1.txt
     // then translate to
     // \Device\Mup\server\share\f1.txt
-    // and test again.  We do this because the SbieDrv records paths
-    // in the \Device\Mup format.  See SbieDrv::File_TranslateShares.
+    // and test again.  We do this because the AsbxDrv records paths
+    // in the \Device\Mup format.  See AsbxDrv::File_TranslateShares.
     //
 
     if (PrefixLen) {
@@ -3350,7 +3350,7 @@ _FX NTSTATUS File_NtCreateFileImpl(
 
     //
     // remove creation options that can't be honored because the
-    // SbieDrv has removed privileges
+    // AsbxDrv has removed privileges
     //
 
     if (!Dll_CompartmentMode)
@@ -3602,7 +3602,7 @@ ReparseLoop:
         //
 
         // (By Curt) This code makes no sense to me at all. If a path is open, then we should be done here.
-        // An Sbie user pointed out that currently folders in an open path are being created in the sandbox.
+        // An upstream Sandboxie user pointed out that currently folders in an open path are being created in the sandbox.
 
         //if (status != STATUS_OBJECT_PATH_NOT_FOUND)
             __leave;
@@ -4045,7 +4045,7 @@ ReparseLoop:
                 }
 
                 //
-                // special case for SandboxieCrypto on Windows Vista,
+                // special case for AsbxCrypto on Windows Vista,
                 // which tries to open catdb that are locked by
                 // the real CryptSvc process.  convert read-only access
                 // to write access so the files can be migrated
@@ -7539,7 +7539,7 @@ _FX NTSTATUS File_SetAttributes(
 has_copy_path:
 
     //
-    // ask the FileServer proxy in SbieSvc to do the job.  this is needed
+    // ask the FileServer proxy in AsbxSvc to do the job.  this is needed
     // because the driver always blocks FILE_WRITE_ATTRIBUTE access on
     // directory files, even in the sandbox, to block junction points
     //

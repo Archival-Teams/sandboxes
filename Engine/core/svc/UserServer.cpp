@@ -405,13 +405,13 @@ typedef struct USER_JOB {
 void UserServer::RunWorker(const WCHAR *cmdline)
 {
     //
-    // select between a normal SbieSVC User Worker
+    // select between a normal AsbxSvc User Worker
     //
 
     UserServer *pThis = GetInstance();
 
     //
-    // get process id for parent (which should be the main SbieSvc process)
+    // get process id for parent (which should be the main AsbxSvc process)
     //
 
     NTSTATUS status;

@@ -103,9 +103,6 @@ ULONG AddTextEntry(
     } else if (_wcsnicmp(ptr, L"txt;", 4) == 0) {
         code |= 0x000 << 16;    // Facility=Text
         ptr += 4;
-    } else if (_wcsnicmp(ptr, L"ins;", 4) == 0) {
-        code |= 0xFFF << 16;    // NSIS text
-        ptr += 4;
     } else {
         why = 3;
         goto err;
@@ -172,26 +169,6 @@ ULONG AddTextEntry(
     wcscpy(msg->text, ptr);
 
     List_Insert_After(msgs, NULL, msg);
-
-    if ((code & 0xFFF0000) == 0xFFF0000) {
-
-        // eliminate terminating dot for NSIS text
-
-        ULONG len = wcslen(msg->text);
-        if (len && msg->text[len - 1] == L'.') {
-
-            while (len) {
-                --len;
-                if (! len)
-                    break;
-                if (msg->text[len - 1] != L'\n' &&
-                    msg->text[len - 1] != L'\r')
-                    break;
-            }
-
-            msg->text[len] = L'\0';
-        }
-    }
 
     // printf("Added code %08X/%02X text <%S>\n", msg->code, msg->ver, msg->text);
 
@@ -353,8 +330,6 @@ const WCHAR *GetMsgForError(struct MSG *msg)
 
     if (fac == 0)
         wcscat(text, L"txt;");
-    else if (fac == 0xFFF)
-        wcscat(text, L"ins;");
     else {
 
         if ((fac & 0x101) == 0x101)
@@ -690,135 +665,6 @@ void WriteMessageFile(LIST *langs)
 
 
 //---------------------------------------------------------------------------
-// FindCopyTextForNsis
-//---------------------------------------------------------------------------
-
-
-WCHAR *FindCopyTextForNsis(struct MSG *mf, LIST *msgs)
-{
-    if (_wcsnicmp(mf->text, L"=copy:", 6) == 0) {
-
-        ULONG code = _wtoi(mf->text + 6);
-        struct MSG *msg = List_Head(msgs);
-        while (msg) {
-            if (msg->code == code) {
-
-                // eliminate terminating dot for NSIS text
-
-                ULONG len = wcslen(msg->text);
-                WCHAR *text = Alloc((len + 1) * sizeof(WCHAR));
-                memcpy(text, msg->text, (len + 1) * sizeof(WCHAR));
-                if (len && text[len - 1] == L'.') {
-
-                    while (len) {
-                        --len;
-                        if (! len)
-                            break;
-                        if (text[len - 1] != L'\n' &&
-                            text[len - 1] != L'\r')
-                            break;
-                    }
-
-                    text[len] = L'\0';
-                }
-
-                return text;
-            }
-
-            msg = List_Next(msg);
-        }
-    }
-
-    return mf->text;
-}
-
-
-//---------------------------------------------------------------------------
-// WriteNsisFiles
-//---------------------------------------------------------------------------
-
-
-void WriteNsisFiles(LIST *langs)
-{
-    struct LANG *lang;
-    WCHAR text[4096];
-    WCHAR uplang[64];
-    HANDLE hFile;
-    LIST *English;
-    struct MSG *me, *mf;
-
-    //
-    // create output file
-    //
-
-    lang = List_Head(langs);
-    English = &lang->msgs;
-    while (lang) {
-
-        swprintf(text, L"AsbxRelease\\NsisText_%s.txt", lang->name);
-
-        hFile = CreateFile(text, FILE_GENERIC_WRITE, FILE_SHARE_WRITE, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-        if (hFile == INVALID_HANDLE_VALUE) {
-            fprintf(stderr, "can\'t create output file - %S\n", text);
-            exit(EXIT_FAILURE);
-        }
-
-        text[0] = 0xFEFF;
-        text[1] = L'\0';
-        Put(hFile, text);
-
-        wcscpy(uplang, lang->name);
-        _wcsupr(uplang);
-
-        me = List_Head(English);
-        while (me) {
-
-            ULONG fac = (me->code >> 16) & 0xFFF;
-            if (fac == 0xFFF) {
-
-                WCHAR *iptr, *optr;
-
-                mf = FindTextEntry(&lang->msgs, me->code, me->ver);
-                if (mf) {
-
-                    swprintf(text, L"LangString MSG_%04d ${LANG_%s} \"",
-                             mf->code & 0xFFFF, uplang);
-
-                    iptr = FindCopyTextForNsis(mf, &lang->msgs);
-                    optr = text + wcslen(text);
-                    while (*iptr) {
-
-                        if ((*iptr == L'\r') || (*iptr == L'\n')) {
-                            ++iptr;
-                            if ((*iptr == L'\r') || (*iptr == L'\n'))
-                                ++iptr;
-                            wcscpy(optr, L"$\\n");
-                            optr += 3;
-
-                        } else {
-                            *optr = *iptr;
-                            ++iptr;
-                            ++optr;
-                        }
-                    }
-
-                    wcscpy(optr, L"\"\r\n");
-
-                    Put(hFile, text);
-                }
-            }
-
-            me = List_Next(me);
-        }
-
-        CloseHandle(hFile);
-
-        lang = List_Next(lang);
-    }
-}
-
-
-//---------------------------------------------------------------------------
 // main
 //---------------------------------------------------------------------------
 
@@ -859,7 +705,6 @@ int __cdecl main(int argc, char *argv[])
     }
 
     WriteMessageFile(&Langs);
-    WriteNsisFiles(&Langs);
 
     return 0;
 }

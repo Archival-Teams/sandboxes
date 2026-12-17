@@ -252,7 +252,7 @@ _FX void Key_HookWaitForSingleObject(void)
     //
     // on Windows XP with ZoneAlarm installed, we have to hook
     // KeWaitForSingleObject to intercept waits for 86400 seconds
-    // occurring within the SbieSvc process
+    // occurring within the AsbxSvc process
     //
 
     if (Driver_OsVersion != DRIVER_WINDOWS_XP)

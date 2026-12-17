@@ -152,7 +152,7 @@ extern "C" BOOL Kmd_FixDacls()
 {
     WCHAR HomePath[MAX_PATH];
     SbieApi_GetHomePath(NULL, 0, HomePath, MAX_PATH);
-    if (!*HomePath) // sbie not installed or not running
+    if (!*HomePath) // engine not installed or not running
         return FALSE;
 
     //

@@ -713,7 +713,7 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
         // kernel32.dll!AicpCreateBindingHandle
         // kernel32.dll!AicGetPackageActivationTokenForSxS
         // KernelBase.dll!CreateProcessInternalW
-        // SbieDll.dll!Proc_CreateProcessInternalW_RS5
+        // AsbxDll.dll!Proc_CreateProcessInternalW_RS5
 
         if (RpcRt_TestCallingModule(pRetAddr, pkernel32)) {
             use_RpcMgmtSetComTimeout = TRUE;
@@ -774,7 +774,7 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
     {
         WCHAR msg[512];
 
-        //Sbie_snwprintf(msg, 512, L"SBIE p=%06d t=%06d RpcBindingFromStringBindingW StringBinding = '%s', BindingHandle = 0x%X, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
+        //Sbie_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingFromStringBindingW StringBinding = '%s', BindingHandle = 0x%X, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
         Sbie_snwprintf(msg, 512, L"StringBinding = '%s', wstrPortName = '%s', BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'",
             StringBinding, wstrPortName, *OutBinding, status, use_RpcMgmtSetComTimeout,
             CallingModule ? CallingModule : L"unknown");
@@ -887,7 +887,7 @@ _FX RPC_STATUS RpcRt_RpcBindingCreateW(
     {
         WCHAR msg[512];
 
-        //Sbie_snwprintf(msg, 512, L"SBIE p=%06d t=%06d RpcBindingCreateW Endpoint = '%s', UUID = %s, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
+        //Sbie_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingCreateW Endpoint = '%s', UUID = %s, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
         Sbie_snwprintf(msg, 512, L"Endpoint = '%s', UUID = %s, BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'", 
             Template && Template->StringEndpoint ? Template->StringEndpoint : L"null",
             StringUuid, *Binding, status, use_RpcMgmtSetComTimeout,

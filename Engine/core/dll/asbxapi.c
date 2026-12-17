@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie Application Programming Interface
+// Archival Sandboxes Application Programming Interface
 //---------------------------------------------------------------------------
 
 #include "dll.h"
@@ -54,7 +54,7 @@ static NTSTATUS SbieApi_IoctlTrace(ULONG64 *parms);
 
 HANDLE SbieApi_DeviceHandle = INVALID_HANDLE_VALUE;
 
-// SboxDll does not link in the CRT. Instead, it piggybacks onto the CRT routines that are in ntdll.dll.
+// AsbxDll does not link in the CRT. Instead, it piggybacks onto the CRT routines that are in ntdll.dll.
 // However, the ntdll.lib from the 7600 DDK does not export everything we need. So we must use runtime dynamic linking.
 
 int __CRTDECL Sbie_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...)
@@ -103,7 +103,7 @@ _FX NTSTATUS SbieApi_Ioctl(ULONG64 *parms)
     UNICODE_STRING uni;
     IO_STATUS_BLOCK MyIoStatusBlock;
 
-    if (parms == NULL) { // close request as used by kmdutil
+    if (parms == NULL) { // close request as used by AsbxKmd
         if(SbieApi_DeviceHandle != INVALID_HANDLE_VALUE)
             NtClose(SbieApi_DeviceHandle);
         SbieApi_DeviceHandle = INVALID_HANDLE_VALUE;
@@ -145,7 +145,7 @@ _FX NTSTATUS SbieApi_Ioctl(ULONG64 *parms)
 
         //
         // note that all requests are synchronous which means
-        // NtDeviceIoControlFile will wait until SbieDrv has finished
+        // NtDeviceIoControlFile will wait until AsbxDrv has finished
         // processing a request before sending the next request
         //
 
@@ -261,7 +261,7 @@ _FX LONG SbieApi_GetVersionEx(
 
 
 //---------------------------------------------------------------------------
-// KmdUtil
+// AsbxKmd
 //---------------------------------------------------------------------------
 
 

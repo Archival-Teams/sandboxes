@@ -263,7 +263,7 @@ NTSTATUS CIniFile::SetValue(const WCHAR* section, const WCHAR* setting, const WC
         }*/
 
         //
-        // Note: SbieCtrl passes a \n separated list to replace all values in a string list
+        // Note: a caller may pass a \n separated list to replace all values in a string list
         //
 
         for (const WCHAR* ptr = value; *ptr != L'\0'; ) 

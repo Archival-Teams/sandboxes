@@ -468,7 +468,7 @@ _FX BOOLEAN Process_GetPaths(
 
         if (closed && (*value == L'!')) {
 
-            // don't close paths for sbie components
+            // don't close paths for engine components
             if (closed_ipc && proc->image_sbie)
                 continue; 
 
@@ -1493,7 +1493,7 @@ _FX BOOLEAN Process_IsInAppPkg(HANDLE ProcessId)
                 attr->ValueCount > 0)
             {
                 IsInAppPkg = TRUE;
-				DbgPrint("SBIE: Process is in App Package: %wZ\n", attr->Values.pString);
+				DbgPrint("AsbxDrv: Process is in App Package: %wZ\n", attr->Values.pString);
                 break;
             }
         }
@@ -1598,7 +1598,7 @@ _FX BOOLEAN Process_ScheduleKill(PROCESS *proc, LONG delay_ms)
 
             if (proc->reason == 0)
                 RtlStringCbPrintfW(text, len, L"%s", proc->image_name);
-            else if (proc->reason != -1) // in this case we have SBIE1308 and don't want any other messages
+            else if (proc->reason != -1) // in this case we have ASBX1308 and don't want any other messages
                 RtlStringCbPrintfW(text, len, L"%s [%d]", proc->image_name, proc->reason);
             else
                 *text = 0;

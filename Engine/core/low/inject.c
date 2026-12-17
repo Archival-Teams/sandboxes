@@ -138,7 +138,7 @@ ULONG_PTR DetourFunc(INJECT_DATA *inject)
     status = ((P_LdrLoadDll)inject->LdrLoadDll)(NULL, 0, pDllPath, &ModuleHandle);
     
     //
-    // load sbiedll.dll
+    // load asbxdll.dll
     //
 
     if (status == 0) {
@@ -150,7 +150,7 @@ ULONG_PTR DetourFunc(INJECT_DATA *inject)
     }
 
     //
-    // get ordinal 1 from sbiedll
+    // get ordinal 1 from asbxdll
     //
 
     if (status == 0) {
@@ -158,7 +158,7 @@ ULONG_PTR DetourFunc(INJECT_DATA *inject)
         status = ((P_LdrGetProcedureAddress)inject->LdrGetProcAddr)(ModuleHandle, NULL, 1, (ULONG_PTR*)&SbieDllOrdinal1);
 #ifdef _M_ARM64
         //
-        // on ARM64EC we hook the native code, hence we need to obtain the address of the native ordinal 1 from our SbieDll.dll
+        // on ARM64EC we hook the native code, hence we need to obtain the address of the native ordinal 1 from our AsbxDll.dll
         // instead of the FFS sequence as given by NtGetProcedureAddress when in ARM64EC mode
         //
 
@@ -171,7 +171,7 @@ ULONG_PTR DetourFunc(INJECT_DATA *inject)
     }
 
     //
-    // call ordinal 1 of sbiedll.dll
+    // call ordinal 1 of asbxdll.dll
     //
 
     if (status == 0) {
@@ -380,7 +380,7 @@ _FX void InitInject(SBIELOW_DATA *data, void *DetourCode)
 #endif
 
     //
-    // select the right version of SbieDll.dll
+    // select the right version of AsbxDll.dll
     //
 
 #ifdef _M_ARM64

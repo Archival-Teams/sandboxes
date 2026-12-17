@@ -3721,7 +3721,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
         return hr;
 
     // UseFakeShellDispatch=n leaves desktop shell dispatch untouched.
-    // When enabled, Sandboxie keeps the forced synthetic path in compartment
+    // When enabled, Archival Sandboxes keeps the forced synthetic path in compartment
     // mode, but otherwise prefers a usable real desktop dispatch first and
     // falls back to the synthetic chain only when the real shell path is not
     // available or not usable.
@@ -3731,7 +3731,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
     if ((swfwOptions & SH32_SWFO_NEEDDISPATCH) && ppdispOut) {
 
         // In compartment mode we still force the synthetic dispatch chain so
-        // ShellExecute remains routed through Sandboxie-controlled code.
+        // ShellExecute remains routed through Archival Sandboxes-controlled code.
         if (Dll_CompartmentMode) {
             if (*ppdispOut) {
                 SH32_ComRelease(*ppdispOut);

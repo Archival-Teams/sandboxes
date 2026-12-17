@@ -23,8 +23,8 @@ typedef long NTSTATUS;
 #include "win32_ntddk.h"
 
 //
-// Do not include any external CRT into sboxdll (SbieDll.dll) project !!!
-// This DLL is injected early into the process start up sequence and adding dependencies may break Sandboxie. 
+// Do not include any external CRT into AsbxDll (AsbxDll.dll) project !!!
+// This DLL is injected early into the process start up sequence and adding dependencies may break Archival Sandboxes. 
 // Normally we link directly to the CRT build into ntdll.dll.
 //
 // As more recent versions of ntdll.lib are not offering many CRT functions we have to create own libs.

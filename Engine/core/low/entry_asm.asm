@@ -475,7 +475,7 @@ endif 		; 32-bit or 64-bit
 ;		jmp	RtlFindActivationContextSectionStringError
 ;LdrLoadDll_Good:
 ;		;
-;		; call LdrLoadDll for sbiedll
+;		; call LdrLoadDll for asbxdll
 ;		;
 ;
 ;		lea	eax, [esi].InjectData.ModuleHandle
@@ -490,8 +490,8 @@ endif 		; 32-bit or 64-bit
 ;		jnz	RtlFindActivationContextSectionStringError
 ;
 ;		;
-;		; call LdrGetProcedureAddress for sbiedll ordinal 1,
-;		; which forces ntdll to initialize sbiedll
+;		; call LdrGetProcedureAddress for asbxdll ordinal 1,
+;		; which forces ntdll to initialize asbxdll
 ;		;
 ;		
 ;		lea	eax, [esi].InjectData.SbieDllOrdinal1
@@ -613,7 +613,7 @@ endif 		; 32-bit or 64-bit
 ;		mov rbx, qword ptr [rsi].InjectData.RtlFindActCtx_Bytes
 ;
 ;		;
-;		; call LdrLoadDll for sbiedll
+;		; call LdrLoadDll for asbxdll
 ;		;
 ;
 ;		xor	rcx, rcx
@@ -626,8 +626,8 @@ endif 		; 32-bit or 64-bit
 ;		jnz	RtlFindActivationContextSectionStringError
 ;		
 ;		;
-;		; call LdrGetProcedureAddress for sbiedll ordinal 1,
-;		; which forces ntdll to initialize sbiedll
+;		; call LdrGetProcedureAddress for asbxdll ordinal 1,
+;		; which forces ntdll to initialize asbxdll
 ;		;
 ;		
 ;		mov	rcx, qword ptr [rsi].InjectData.ModuleHandle
@@ -710,7 +710,7 @@ endif 		; 32-bit or 64-bit
 
 
 ;----------------------------------------------------------------------------
-; Parameters stored by SbieSvc
+; Parameters stored by AsbxSvc
 ;----------------------------------------------------------------------------
 
 SbieLowData	LABEL	QWORD
@@ -722,7 +722,7 @@ SbieLowData	LABEL	QWORD
 ; Tail Signature
 ;----------------------------------------------------------------------------
 ; Replaced Tail signature in zzzz section with the two symbol locations 
-; _Start and SbiLowData used by SbieSvc
+; _Start and SbiLowData used by AsbxSvc
 
 		.code	zzzz
 	

@@ -16,7 +16,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie RPCSS Service
+// Archival Sandboxes RPCSS Service
 //---------------------------------------------------------------------------
 
 #include <ntstatus.h>
@@ -399,7 +399,7 @@ _FX int __stdcall WinMain(
 
     if (! CheckSingleInstance()) {
         // return special error code to indicate elective termination
-        // because this is a duplicate copy of SandboxieRpcSs.exe
+        // because this is a duplicate copy of AsbxRpcSs.exe
         // see also core/dll/ipc_start.c
         return STATUS_LICENSE_QUOTA_EXCEEDED;
     }

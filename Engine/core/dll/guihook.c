@@ -232,7 +232,7 @@ _FX HHOOK Gui_SetWindowsHookExW(
 
     //
     // the boxed "global" hook mechanism should only be used for global hooks
-    // using it for hooks that specify a thread ID like done in SBIE 5.33.6 
+    // using it for hooks that specify a thread ID like done in upstream Sandboxie 5.33.6 
     // and earlier results in a non standard conform behaviour:
     // the hook in handled as a global one and injected into all processes.
     //

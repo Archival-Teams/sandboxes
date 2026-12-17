@@ -971,7 +971,7 @@ _FX NTSTATUS Ipc_GetName(
     // inside the sandbox, and Secure_NtQueryInformationToken will fake
     // a high integrity result
     //
-    // on Sandboxie 4 with highly restricted process token, we always need
+    // on upstream Sandboxie 4 with highly restricted process token, we always need
     // to adjust the SplWow64 object path
     //
 
@@ -2323,11 +2323,11 @@ _FX NTSTATUS Ipc_ImpersonateSelf(PORT_MESSAGE *PortMsg)
 
             //
             // the following scenario needs special consideration:
-            // - SandboxeRpcSs/SandboxieDcomLaunch are started under a
+            // - SandboxeRpcSs/AsbxDcomLaunch are started under a
             //   limited user account
             // - the program creates an instance of some LocalServer32 COM
             //   object which requires elevation and is therefore started
-            //   (by SandboxieDcomLaunch) under an administrator user account
+            //   (by AsbxDcomLaunch) under an administrator user account
             // - the LocalServer32 starts and issues CoRegisterClassObject,
             //   which causes SandboxeRpcSs to connect to it via ALPC
             // - the LocalServer32 tries to impersonate SandboxeRpcSs which
@@ -2465,9 +2465,9 @@ _FX NTSTATUS Ipc_NtAlpcImpersonateClientOfPort(
     ULONG_PTR UnknownParameter3)
 {
     //
-    // in a scenario where SandboxieRpcSs is running with low privileges
+    // in a scenario where AsbxRpcSs is running with low privileges
     // (typically in Windows Vista with UAC enabled), while the caller is
-    // running as SYSTEM, NtAlpcImpersonateClientOfPort in SandboxieRpcSs
+    // running as SYSTEM, NtAlpcImpersonateClientOfPort in AsbxRpcSs
     // might fail, or else silently impersonate at identification level
     // depending on the situation.  (identification-level impersonation
     // will cause STATUS_BAD_IMPERSONATION_LEVEL in NtAlpcSendWaitReceive,
@@ -4299,7 +4299,7 @@ _FX NTSTATUS Ipc_NtMapViewOfSection(
                 if (NT_SUCCESS(status) &&  (sbi.AllocationAttributes & SEC_IMAGE) == 0) {
 
                     // Not an image section, likely the thunk allocation
-					// Upgrade to RWX so that the SbieDll.dll in the child can install the required hooks
+					// Upgrade to RWX so that the AsbxDll.dll in the child can install the required hooks
                     // else NtProtectVirtualMemory will bug out with STATUS_SECTION_PROTECTION !
 
                     //SbieApi_MonitorPutMsg(MONITOR_HOOK, L"BAM: Firefox NtMapViewOfSection hack");
@@ -5431,7 +5431,7 @@ _FX NTSTATUS Ipc_ConnectProxyPort(
     req_len += info_len;
 
     //
-    // issue request to SbieSvc to connect to an LPC port
+    // issue request to AsbxSvc to connect to an LPC port
     //
 
     req = Dll_AllocTemp(req_len);
@@ -5772,7 +5772,7 @@ _FX NTSTATUS Ipc_NtAlpcSendWaitReceivePort(
 
                 //
                 // flag 0x40000000 indicates that a section view was mapped
-                // with response data.  in this case SbieSvc copied the data
+                // with response data.  in this case AsbxSvc copied the data
                 // from the mapped view into the reply buffer.  now we need
                 // to copy this data into a VirtualAlloc-ed area to emulate
                 // the behavior of this memory being mapped externally

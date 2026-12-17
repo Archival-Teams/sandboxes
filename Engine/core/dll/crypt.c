@@ -131,7 +131,7 @@ _FX void Crypt_InitPromptData(
     }
 
     //
-    // if ComServer::CryptProtectDataSlave in the SbieSvc COM Proxy
+    // if ComServer::CryptProtectDataSlave in the AsbxSvc COM Proxy
     // wants to display UI through CryptProtectData/CryptUnprotectData,
     // we want to allow the dialog box to go to the foreground
     //
@@ -173,7 +173,7 @@ _FX BOOL Crypt_CryptUnprotectData(
     Crypt_CallSbieSvc = TRUE;
 
     //
-    // otherwise call SbieSvc decrypt service
+    // otherwise call AsbxSvc decrypt service
     //
 
     if (pOptionalEntropy)
@@ -279,7 +279,7 @@ _FX BOOL Crypt_CryptProtectData(
     Crypt_CallSbieSvc = TRUE;
 
     //
-    // otherwise call SbieSvc crypt service
+    // otherwise call AsbxSvc crypt service
     //
 
     if (pOptionalEntropy)

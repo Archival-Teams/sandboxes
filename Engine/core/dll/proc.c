@@ -399,7 +399,7 @@ _FX BOOLEAN Proc_Init(void)
     //Dll_ElectronWorkaround = Config_GetSettingsForImageName_bool(L"UseElectronWorkaround", FALSE);
 
     //
-    // if launched by Start.exe as a boxed service, capture and clear the
+    // if launched by AsbxStart.exe as a boxed service, capture and clear the
     // service-name environment variable so child processes cannot inherit it
     //
 
@@ -487,7 +487,7 @@ _FX BOOLEAN Proc_Init(void)
     // SetProcessMitigationPolicy
     //
 
-    // fix for SBIE2303 Could not hook ... (33, 1655) due to mitigation policies
+    // fix for ASBX2303 Could not hook ... (33, 1655) due to mitigation policies
     if (Dll_OsBuild >= 8400)    // win8
     {
         void* SetProcessMitigationPolicy = NULL;
@@ -708,7 +708,7 @@ _FX BOOL Proc_UpdateProcThreadAttribute(
             return TRUE;
     }
 
-	// some mitigation flags break SbieDll.dll Injection, so we disable them
+	// some mitigation flags break AsbxDll.dll Injection, so we disable them
 	if (Attribute == 0x00020007) //PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY
 	{
 		DWORD64* policy_value_1 = cbSize >= sizeof(DWORD64) ? lpValue : NULL;
@@ -771,7 +771,7 @@ _FX BOOL Proc_SetProcessMitigationPolicy(
     _In_reads_bytes_(dwLength) PVOID lpBuffer,
     _In_ SIZE_T dwLength)
 {
-    // fix for SBIE2303 Could not hook ... (33, 1655)
+    // fix for ASBX2303 Could not hook ... (33, 1655)
     // This Mitigation Policy breaks our ability to hook functions once its enabled,
     // As we need to be able to hook them we prevent the activation of this policy.
     if (MitigationPolicy == ProcessDynamicCodePolicy)
@@ -919,7 +919,7 @@ _FX BOOL Proc_CreateAppContainerToken(
                 // own user SID speaks for, and next to nothing is ACL'd to a
                 // bare user SID - such a token cannot open even \KnownDlls, so
                 // a child launched with it dies with STATUS_ACCESS_DENIED
-                // before SbieDll is injected, and the parent waits forever for
+                // before AsbxDll is injected, and the parent waits forever for
                 // a worker that never answers.  The real AppContainer token we
                 // are standing in for would have been served by its package
                 // SID; we have none, so keep the broad groups enabled instead.
@@ -1207,7 +1207,7 @@ _FX BOOL Proc_CreateProcessInternalW(
         {
             //
             // MSEdge Compatibility hack
-            // workers of type cdm can't open SbieSvc's ALPC port
+            // workers of type cdm can't open AsbxSvc's ALPC port
             //
 
             if (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME && lpCommandLine
@@ -1263,11 +1263,11 @@ _FX BOOL Proc_CreateProcessInternalW(
     ++TlsData->proc_create_process;
 
 
-    // Processes in Windows 10 RS5 will start with the Sandboxie restricted token.  
+    // Processes in Windows 10 RS5 will start with the Archival Sandboxes restricted token.  
     // Thus the expected failure of the original call to CreateProcessInternalW doesn't 
     // happen.  Proc_CreateProcessInternalW_RS5 handles this case.  The main difference
     // added to RS5 is the first call to CreateProcessInteralW need to be suspended so
-    // the special call to the sbieDrv to change the restricted primary token to the original
+    // the special call to AsbxDrv to change the restricted primary token to the original
     // token can happen properly.
 
     // see also Thread_SetInformationProcess_PrimaryToken
@@ -1420,11 +1420,11 @@ _FX BOOL Proc_CreateProcessInternalW(
             lpCommandLine = TlsData->proc_command_line;
 
         //
-        // if this is one of our service process (e.g. SandboxieDcomLaunch)
+        // if this is one of our service process (e.g. AsbxDcomLaunch)
         // which is running without system privileges and does not have the
         // SeAssignPrimaryTokenPrivilege, the CreateProcessAsUser call will
         // fail to replace the process token later when it calls
-        // NtSetInformationProcess.  to work around this, we use SbieSvc
+        // NtSetInformationProcess.  to work around this, we use AsbxSvc
         // to start the new process
         //
 
@@ -1933,7 +1933,7 @@ finish:
     /*if ((! ok) && (err == ERROR_ELEVATION_REQUIRED)) {
 
         insert env var SBIE_OVERRIDE_PARENT_PID
-        run through SbieSvc
+        run through AsbxSvc
         hook NtQueryInformationProcess if env var SBIE_OVERRIDE_PARENT_PID exists
     }*/
 
@@ -2444,7 +2444,7 @@ _FX NTSTATUS Proc_LdrQueryImageFileExecutionOptionsEx(
     BOOLEAN Wow64)
 {
     //
-    // Sandboxie on ARM64 requires x86 applications NOT to use the CHPE binaries.
+    // Archival Sandboxes on ARM64 requires x86 applications NOT to use the CHPE binaries.
     //
     // This hook causes CreateProcessInternalW to set PsAttributeChpe = 0 which
     // makes the kernel load the regular non hybrid version of ntdll into the new process.
@@ -2727,7 +2727,7 @@ _FX BOOLEAN SbieDll_RunFromHome(
     ULONG creation_flags;
 
     //
-    // get the full path to 'pgm' in the Sandboxie directory:
+    // get the full path to 'pgm' in the Archival Sandboxes directory:
     // ""\path\to\pgmName" pgmArgs"
     //
 
@@ -3456,13 +3456,13 @@ _FX void Proc_RestartProcessOutOfPcaJob(void)
     // if this is a forced process that was started by a parent process
     // which is inside a Program Compatibility Assistant (PCA) job, then
     // this current process is also in the same PCA job, and can't be
-    // placed in the sandbox job by GuiServer::InitProcess in SbieSvc.
+    // placed in the sandbox job by GuiServer::InitProcess in AsbxSvc.
     //
     // this scenario is detected by Process_NotifyProcess_Create
     // in core/drv/process.c and the SBIE_FLAG_PROCESS_IN_PCA_JOB is set
     // which causes Dll_Ordinal1 to call us.
     //
-    // we work around the PCA job problem by getting SbieSvc to start
+    // we work around the PCA job problem by getting AsbxSvc to start
     // a new instance of the current process, which would be outside
     // the PCA job, and therefore can be put into the sandbox job.
     //

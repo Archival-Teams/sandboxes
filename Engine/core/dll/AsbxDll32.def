@@ -56,7 +56,7 @@ SbieApi_SessionLeader=_SbieApi_SessionLeader@8
 SbieApi_SetUserName=_SbieApi_SetUserName@8
 
 ;;;
-;;; SbieDll
+;;; AsbxDll
 ;;;
 
 SbieDll_CallServer=_SbieDll_CallServer@4

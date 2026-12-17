@@ -1768,8 +1768,8 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
 
     //
     // a sandboxed process starting under the SYSTEM account does not
-    // have the local DosDevices directory that it parent, Start.exe,
-    // had.  but SbieDll may have recorded the directory, and we
+    // have the local DosDevices directory that it parent, AsbxStart.exe,
+    // had.  but AsbxDll may have recorded the directory, and we
     // can now restore it
     //
     // note:  the new processes initially inherits the device map of
@@ -1798,7 +1798,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
             // the process may not be able to open its own device map,
             // for example if the device map has a DACL that specifies
             // only Administrators, and Drop Rights removed that group.
-            // work around that by getting SbieSvc to open the device map
+            // work around that by getting AsbxSvc to open the device map
             //
 
             PROCESS_OPEN_DEVICE_MAP_REQ req;
@@ -1828,7 +1828,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
 
                 //
                 // 32-bit process on 64-bit Windows can't set its device map
-                // due to an error in the wow64 api layer, so ask SbieSvc
+                // due to an error in the wow64 api layer, so ask AsbxSvc
                 // to do it for us.  see also core/svc/ProcessServer.cpp
                 //
 

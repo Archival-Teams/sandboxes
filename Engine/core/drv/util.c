@@ -539,8 +539,6 @@ _FX BOOLEAN MyIsCallerSigned(void)
 
     if (!NT_SUCCESS(status)) {
 
-        //Log_Status(MSG_1330, 0, status);
-
         return FALSE;
     }
 
@@ -643,7 +641,7 @@ _FX BOOLEAN Util_IsProtectedProcess(HANDLE pid)
     //
     // Check if this process is a protected process,
     // as protected processes are integral windows processes or trusted antimalware services
-    // we allow such processes to access even confidential sandboxed programs.
+    // we allow such processes to access even sandboxed programs that set DenyHostAccess.
     //
 
     status = PsLookupProcessByProcessId(pid, &ProcessObject);

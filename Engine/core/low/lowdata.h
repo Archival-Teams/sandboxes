@@ -35,10 +35,10 @@
 typedef struct _SBIELOW_J_TABLE_ENTRY 
 {
 #ifdef _M_ARM64
-//  unsigned char code[0x28]; //for jtable with hotpatch location for sboxdll hooking
+//  unsigned char code[0x28]; //for jtable with hotpatch location for AsbxDll hooking
     unsigned char code[0x20]; //for jtable
 #else
-//  unsigned char code[0x18]; //for jtable with hotpatch location for sboxdll hooking
+//  unsigned char code[0x18]; //for jtable with hotpatch location for AsbxDll hooking
     unsigned char code[0x10]; //for jtable
 #endif
 } SBIELOW_J_TABLE_ENTRY;
@@ -136,7 +136,7 @@ typedef struct _SBIELOW_DATA {
 #define SBIELOW_SYMBOL_SECTION     "zzzz"
 
 //
-// additional strings that are used to inject SbieDll are passed in
+// additional strings that are used to inject AsbxDll are passed in
 // the syscall data area.  the second ULONG in the syscall data area
 // specifies the offset to this extra data structure
 //

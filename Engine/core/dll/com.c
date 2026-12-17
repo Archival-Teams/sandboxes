@@ -305,7 +305,7 @@ static const GUID IID_INetFwRule = {
 _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsids, const WCHAR* BoxName)
 {
     //
-    // for SbieSvc, re-create the list every time, in case
+    // for AsbxSvc, re-create the list every time, in case
     // the configuration was reloaded
     //
     if (BoxName) {
@@ -392,7 +392,7 @@ _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsi
             guid = &(*pClsids)[guid_index++];
 
             if (!__sys_IIDFromString) {
-                // if called from SbieSvc
+                // if called from AsbxSvc
                 HMODULE module =
                     GetModuleHandle(DllName_ole32_or_combase);
                 GETPROCADDR_SYS(IIDFromString);
@@ -1065,7 +1065,7 @@ _FX HRESULT __fastcall Com_CoUnmarshalInterface_W8(
 
     //
     // first invoke the COM unmarshaller.  it returns OR_INVALID_OXID
-    // when the interface was marshalled in SbieSvc, because SbieSvc
+    // when the interface was marshalled in AsbxSvc, because AsbxSvc
     // uses a different epmapper than the sandboxed epmapper
     //
 
@@ -1113,7 +1113,7 @@ _FX HRESULT __fastcall Com_CoUnmarshalInterface_W81(
 
     //
     // first invoke the COM unmarshaller.  it returns OR_INVALID_OXID
-    // when the interface was marshalled in SbieSvc, because SbieSvc
+    // when the interface was marshalled in AsbxSvc, because AsbxSvc
     // uses a different epmapper than the sandboxed epmapper
     //
 
@@ -1151,7 +1151,7 @@ _FX HRESULT Com_CoUnmarshalInterface(
 
     //
     // first invoke the COM unmarshaller.  it returns OR_INVALID_OXID
-    // when the interface was marshalled in SbieSvc, because SbieSvc
+    // when the interface was marshalled in AsbxSvc, because AsbxSvc
     // uses a different epmapper than the sandboxed epmapper
     //
 
@@ -1218,7 +1218,7 @@ _FX HRESULT Com_CoUnmarshalInterface_Common(
     }
 
     //
-    // construct a request to unmarshal the interface in SbieSvc,
+    // construct a request to unmarshal the interface in AsbxSvc,
     // where the real epmapper is accessible
     //
 
@@ -1232,7 +1232,7 @@ _FX HRESULT Com_CoUnmarshalInterface_Common(
 
     //
     // execute request and build our specialized proxy which
-    // can invoke the remote interface unmarshalled in SbieSvc
+    // can invoke the remote interface unmarshalled in AsbxSvc
     //
 
     rpl = (COM_UNMARSHAL_INTERFACE_RPL *)SbieDll_CallServer(&req->h);
@@ -1302,7 +1302,7 @@ static HRESULT Com_CoMarshalInterface(
     } else {
 
         //
-        // create a dummy object in SbieSvc, marshal it in SbieSvc,
+        // create a dummy object in AsbxSvc, marshal it in AsbxSvc,
         // and write the marshal buffer into the stream
         //
 
@@ -2439,7 +2439,7 @@ _FX HRESULT Com_OuterIUnknown_QueryInterface(
         // IID_IStdIdentity is an internal COM interface used by
         // IGlobalInterfaceTable::RegisterInterfaceInGlobal and
         // perhaps other places.  if we issue a "query interface"
-        // request to SbieSvc for this interface, it fails during
+        // request to AsbxSvc for this interface, it fails during
         // SbieDll_ComCreateStub and might mess up the proxy object.
         //
 

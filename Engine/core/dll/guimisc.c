@@ -512,7 +512,7 @@ _FX HCURSOR Gui_SetCursor(HCURSOR hCursor)
 
         //
         // the cursor handle is probably not yet accessible to our
-        // job object so ask SbieSvc GUI Proxy server to grant us access
+        // job object so ask AsbxSvc GUI Proxy server to grant us access
         //
 
         if (Gui_GrantHandle((ULONG_PTR)hCursor)) {
@@ -537,7 +537,7 @@ _FX BOOL Gui_GetIconInfo(HICON hIcon, PICONINFO piconinfo)
 
         //
         // the icon handle is probably not yet accessible to our
-        // job object so ask SbieSvc GUI Proxy server to grant us access
+        // job object so ask AsbxSvc GUI Proxy server to grant us access
         //
 
         if (Gui_GrantHandle((ULONG_PTR)hIcon)) {
@@ -769,7 +769,7 @@ _FX BOOL Gui_GetUserObjectInformationW(
 // data to the clipboard with integrity level zero.  this prevents a
 // process outside the sandbox from pasting (perhaps a bug in win32k).
 //
-// to work around both issues we use the SbieSvc GUI Proxy.
+// to work around both issues we use the AsbxSvc GUI Proxy.
 //
 //---------------------------------------------------------------------------
 
@@ -808,7 +808,7 @@ _FX BOOL Gui_CloseClipboard(void)
     // (registered via SetClipboardViewer or AddClipboardFormatListener),
     // in which case we have a race condition:  do we get to fix the
     // clipboard before the viewer gets the clipboard notification?
-    // SbieSvc is an "above normal" priority process, so we rely on that.
+    // AsbxSvc is an "above normal" priority process, so we rely on that.
     //
 
     BOOL ok = __sys_CloseClipboard();
@@ -911,7 +911,7 @@ _FX HANDLE Gui_GetClipboardData(UINT uFormat)
     // access to handles outside the job, and the clipboard data belongs
     // to a process outside the job
     //
-    // in either case, we go to SbieSvc GUI Proxy Server to ask for the
+    // in either case, we go to AsbxSvc GUI Proxy Server to ask for the
     // clipboard data
     //
 
@@ -927,7 +927,7 @@ _FX HANDLE Gui_GetClipboardData(UINT uFormat)
 
     //
     // we have to close the clipboard before another process can access it
-    // (the other process being the SbieSvc GuiProxy process)
+    // (the other process being the AsbxSvc GuiProxy process)
     //
     // if we can't close the clipboard (which means the thread has not
     // actually opened the clipboard), then abort
@@ -947,7 +947,7 @@ _FX HANDLE Gui_GetClipboardData(UINT uFormat)
     }
 
     //
-    // ask SbieSvc to call GetClipboardData for us
+    // ask AsbxSvc to call GetClipboardData for us
     //
 
     req.msgid = GUI_GET_CLIPBOARD_DATA;
@@ -1096,7 +1096,7 @@ _FX void Gui_GetClipboardData_BMP(void *buf, ULONG fmt)
 {
     //
     // GetClipboardData(CF_BITMAP) returns an HBITMAP that is valid in the
-    // context of SbieSvc.  GuiServer::GetClipboardBitmapSlave already sent
+    // context of AsbxSvc.  GuiServer::GetClipboardBitmapSlave already sent
     // us the bitmap data in the reply buffer, we just need to turn it into
     // a local HBITMAP handle
     //
@@ -1182,8 +1182,8 @@ _FX void Gui_GetClipboardData_MF(void *buf, ULONG sz, ULONG fmt)
 
     //
     // GetClipboardData(CF_METAFILEPICT) returns a structure which contains
-    // an HMETAFILE handle that is valid in the context of SbieSvc, so we
-    // make a secondary call to SbieSvc to get the data bytes so that we can
+    // an HMETAFILE handle that is valid in the context of AsbxSvc, so we
+    // make a secondary call to AsbxSvc to get the data bytes so that we can
     // create a local HMETAFILE handle
     //
 

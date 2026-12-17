@@ -675,11 +675,11 @@ _FX BOOL Cred_WriteItem(const WCHAR *name, void *data, ULONG len)
 
     if (FAILED(hr)) {
 
-        static const WCHAR *Sandboxie = L"Archival Sandboxes";
+        static const WCHAR *ProductName = L"Archival Sandboxes";
         PST_TYPEINFO typeinfo;
 
         typeinfo.cbSize = sizeof(typeinfo);
-        typeinfo.szDisplayName = (WCHAR *)Sandboxie;
+        typeinfo.szDisplayName = (WCHAR *)ProductName;
         hr = IPStore_CreateType(
             Cred_PStore, PST_KEY_CURRENT_USER,
             &GUID_SANDBOXIE, &typeinfo, 0);

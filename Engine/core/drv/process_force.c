@@ -261,7 +261,7 @@ _FX BOX *Process_GetForcedStartBox(
         box = Process_CheckBoxPath(&boxes, ImagePath2);
 
         //
-        // when the process is start.exe we ignore the CurDir and DocArg
+        // when the process is AsbxStart.exe we ignore the CurDir and DocArg
         //
 
         Process_IsSbieImage(ImagePath, &image_sbie, &is_start_exe);
@@ -306,7 +306,7 @@ _FX BOX *Process_GetForcedStartBox(
 
         //
         // Check if the parent process has its children forced to be sandboxes
-        // exempt sandboxie components from this as start.exe can be used to 
+        // exempt Archival Sandboxes components from this as AsbxStart.exe can be used to 
         // open selected processes in other boxes or set Dfp when desired.
         // 
         // we also must exempt conhost.exe for console applications
@@ -352,10 +352,10 @@ _FX BOX *Process_GetForcedStartBox(
             if (Conf_Get_Boolean(NULL, L"ForceMarkOfTheWeb", 0, FALSE)) {
 
                 //
-                // Check the program and check the passed document (except for start.exe)
+                // Check the program and check the passed document (except for AsbxStart.exe)
                 //
 
-                if (Process_CheckMoTW(ImagePath2) || (!(is_start_exe || _wcsicmp(ImageName, L"sandman.exe") == 0) && DocArg && Process_CheckMoTW(DocArg))) {
+                if (Process_CheckMoTW(ImagePath2) || (!is_start_exe && DocArg && Process_CheckMoTW(DocArg))) {
 
                     const WCHAR* MoTW_Box = Conf_Get(NULL, L"MarkOfTheWebBox", 0);
                     if (!MoTW_Box || !*MoTW_Box)
@@ -1444,7 +1444,7 @@ _FX BOX *Process_CheckForceFolder(
         return NULL;
 
     //
-    // never force a program from the Sandboxie home directory
+    // never force a program from the Archival Sandboxes home directory
     //
 
     if (wcslen(path) > Driver_HomePathNt_Len + 1
@@ -1563,7 +1563,7 @@ _FX BOX *Process_CheckForceProcess(
     FORCE_BOX *box;
 
     //
-    // never force a program from the Sandboxie home directory
+    // never force a program from the Archival Sandboxes home directory
     //
 
     if (wcslen(path) > Driver_HomePathNt_Len + 1
@@ -1590,7 +1590,7 @@ _FX BOX *Process_CheckForceProcess(
             return box->box;
         }
 
-        if (ParentName && Process_CheckForceProcessList(box->box, &box->ForceChildren, ParentName, ParentPath) && _wcsicmp(name, L"Sandman.exe") != 0) { // except for sandman exe
+        if (ParentName && Process_CheckForceProcessList(box->box, &box->ForceChildren, ParentName, ParentPath)) {
             if (alert) {
                 *IsAlert = 1;
                 return NULL;
@@ -1598,11 +1598,6 @@ _FX BOX *Process_CheckForceProcess(
 
             return box->box;
         }
-
-        //if (Process_IsWindowsExplorerParent(ParentId) && Conf_Get_Boolean(box->box->name, L"ForceExplorerChild", 0, FALSE)) {
-        //    if (_wcsicmp(name, L"Sandman.exe") != 0)
-        //        return box->box;
-        //}
 
         box = List_Next(box);
     }
@@ -1753,7 +1748,7 @@ _FX BOOLEAN Process_IsBreakoutProcess(
     }
 
     //
-    // never break out a program from the Sandboxie home directory
+    // never break out a program from the Archival Sandboxes home directory
     //
 
     if (wcslen(ImagePath2) > Driver_HomePathNt_Len + 1

@@ -215,7 +215,7 @@ _FX NTSTATUS Process_Api_Query(PROCESS *proc, ULONG64 *parms)
     KIRQL irql;
 
     //
-    // this is the first SbieApi call by SbieDll
+    // this is the first SbieApi call by AsbxDll
     //
 
     if (proc && !proc->sbiedll_loaded) {
@@ -224,8 +224,8 @@ _FX NTSTATUS Process_Api_Query(PROCESS *proc, ULONG64 *parms)
 
         //
         // On windows 10 it was observed that the PCA service is assigning its job 
-        // after sandboxie's job was already assigned, so we re check here,
-        // and when needed restart the process from the sbiedll outside a PCA job.
+        // after Archival Sandboxes's job was already assigned, so we re check here,
+        // and when needed restart the process from the asbxdll outside a PCA job.
         //
 
         if (proc->forced_process && Driver_OsVersion >= DRIVER_WINDOWS_10) {
@@ -779,7 +779,7 @@ _FX NTSTATUS Process_Api_QueryPathList(PROCESS *proc, ULONG64 *parms)
 
     //
     // caller can either be a sandboxed process asking its own path list,
-    // or the Sandboxie Service asking the path list of a sandboxed process
+    // or the Archival Sandboxes Service asking the path list of a sandboxed process
     //
 
     if (proc) {

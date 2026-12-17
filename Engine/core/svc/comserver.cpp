@@ -687,7 +687,7 @@ void *ComServer::LockSlave(HANDLE idProcess, ULONG msgid)
 
     //
     // identify the calling sandboxed program so we can select or
-    // create the proper SbieSvc proxy COM server for it
+    // create the proper AsbxSvc proxy COM server for it
     //
 
     LONG rc = SbieApi_QueryProcess(
@@ -1393,7 +1393,7 @@ void ComServer::RunSlave(const WCHAR *cmdline)
     } __debugbreak();*/
 
     //
-    // locate IPC objects set up by the parent process SbieSvc
+    // locate IPC objects set up by the parent process AsbxSvc
     //
 
     if (wcslen(cmdline) > 128)
@@ -1403,7 +1403,7 @@ void ComServer::RunSlave(const WCHAR *cmdline)
 
         //
         // this is a request to run a simulated COM server,
-        // rather than a proxy slave for SbieSvc ComServer
+        // rather than a proxy slave for AsbxSvc ComServer
         //
         // see also Custom_ComServer in core/dll/custom.c
         // and core/svc/ProcessServer.cpp
@@ -1478,7 +1478,7 @@ void ComServer::RunSlave(const WCHAR *cmdline)
     while (1) {
 
         //
-        // wait for a request or for the parent process SbieSvc to end
+        // wait for a request or for the parent process AsbxSvc to end
         // (would get STATUS_ABANDONED on the mutex object)
         //
 

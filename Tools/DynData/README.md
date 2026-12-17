@@ -1,8 +1,8 @@
 # DynData — dynamic-offset table updater
 
-Internal maintenance tool. It keeps the Sandboxie driver's dynamic-offset table
-(`Engine/core/drv/dyn_data.c`, the body of `Dyndata_InitDefault`) honest by
-checking the per-build `EPROCESS` / `TOKEN` / `ETHREAD` / `KTHREAD` member
+Internal maintenance tool. It keeps the driver's (AsbxDrv) dynamic-offset
+table (`Engine/core/drv/dyn_data.c`, the body of `Dyndata_InitDefault`) honest
+by checking the per-build `EPROCESS` / `TOKEN` / `ETHREAD` / `KTHREAD` member
 offsets against real Microsoft symbols.
 
 It is **not** shipped and is **not** part of a normal build — run it on a dev
@@ -52,7 +52,7 @@ machine, review the diff, commit.
 - Winbindex x64: reproduces the whole table with a **2-line diff** — it
   independently derives the 24H2 fix (via sibling build 26100 it corrects the
   `26040+` entry `MitigationFlags 0x9d0 -> 0x750`, `SignatureLevel 0x878 ->
-  0x5F8`, i.e. PR #5781) and changes nothing else.
+  0x5F8`, i.e. upstream Sandboxie PR #5781) and changes nothing else.
 - `--identities` (kphdyn.xml), x64 + arm64: samples **26040 directly** (exact
   boundary, not a sibling) for the same x64 fix, **and** corrects the arm64
   `26040+` entry `MitigationFlags 0xA90 -> 0x810`, `SignatureLevel 0x938 ->
@@ -93,15 +93,16 @@ arch-agnostic. Two sources:
   We borrow **only build identities** from `kphdyn.xml`; the offset *values* are
   always re-read from the PDBs by our own DIA pass. kphdyn's own `<fields>` are
   System Informer-specific and are never consumed. The file is a dev-time input
-  (kept in the ignored cache dir), not shipped in Sandboxie.
+  (kept in the ignored cache dir), never shipped.
 
   Attribution: `kphdyn.xml` © Winsider Seminars & Solutions, Inc., MIT License.
 
 ## Build
 
-Open `SandboxieTools.sln` (VS 2022, v143), build **DynData** for **x64** (the
-build is arch-agnostic — it reads PDBs of any target). The VS DIA SDK is wired
-in automatically and `msdia140.dll` is copied next to the exe post-build.
+Open `Tools/DynData/DynData.vcxproj` (VS 2022, v143; it is not part of the
+Engine solutions) and build **DynData** for **x64** (the build is
+arch-agnostic — it reads PDBs of any target). The VS DIA SDK is wired in
+automatically and `msdia140.dll` is copied next to the exe post-build.
 
 ## Usage
 

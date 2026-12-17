@@ -218,7 +218,7 @@ driver_started:
 #ifdef _M_ARM64
 
         //
-        // Sandboxie on ARM64 requires x86 applications NOT to use the CHPE binaries.
+        // Archival Sandboxes on ARM64 requires x86 applications NOT to use the CHPE binaries.
         // 
         // So when ever the service starts it uses the global xtajit config to disable the use of CHPE binaries,
         // for x86 processes and restores the original value on service shutdown.

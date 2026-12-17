@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// SbieDLL Hook Management
+// AsbxDll Hook Management
 //---------------------------------------------------------------------------
 
 
@@ -1197,8 +1197,7 @@ finish:
 // Hook_CheckChromeHook validates its own result and should never hand out a
 // non code address, this is a last line of defense for the cases it can not
 // cover, like the ARM64 scanner, or a future layout change. When it triggers
-// we report SBIE2328 with code 2 so the bad detection is visible rather than
-// silently degrading, and fall back to hooking the already patched stub.
+// we record ChromeError 2 and fall back to hooking the already patched stub.
 //
 
 static BOOLEAN Hook_IsCodeAddress(void* address)

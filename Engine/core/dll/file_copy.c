@@ -385,7 +385,7 @@ _FX void File_InitCopyLimit(void)
     static const WCHAR* _CopyLimitSilent = L"CopyLimitSilent";
 
     //
-    // if this is one of SandboxieCrypto, SandboxieWUAU or WUAUCLT,
+    // if this is one of AsbxCrypto, AsbxWUAU or WUAUCLT,
     // or TrustedInstaller, then we don't impose a CopyLimit
     //
 

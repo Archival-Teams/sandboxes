@@ -556,8 +556,8 @@ _FX BOOLEAN File_IsRecoverable(
     // \Device\Mup\;LanmanRedirector\;Q:000000000000b09f\server\share\f1.txt
     // then translate to
     // \Device\Mup\server\share\f1.txt
-    // and test again.  We do this because the SbieDrv records paths
-    // in the \Device\Mup format.  See SbieDrv::File_TranslateShares.
+    // and test again.  We do this because the AsbxDrv records paths
+    // in the \Device\Mup format.  See AsbxDrv::File_TranslateShares.
     //
 
     save_TruePath = TruePath;
@@ -776,7 +776,7 @@ _FX void File_NotifyRecover(HANDLE FileHandle, void* CloseParams)
     IO_STATUS_BLOCK IoStatusBlock;
    
     //
-    // send request to SbieCtrl (if recoverable file)
+    // queue the file for Immediate Recovery (if recoverable)
     //
 
     Dll_PushTlsNameBuffer(TlsData);
@@ -939,7 +939,7 @@ _FX void File_DoAutoRecover_2(BOOLEAN force, ULONG ticks)
 
         //
         // on Windows 8.1, NtQuerySystemInformation fails, probably because
-        // we are running without any privileges, so go through SbieSvc
+        // we are running without any privileges, so go through AsbxSvc
         //
 
         MSG_HEADER req;

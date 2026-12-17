@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie Ini Server -- using PipeServer
+// Archival Sandboxes Ini Server -- using PipeServer
 //---------------------------------------------------------------------------
 
 #include "stdafx.h"
@@ -120,7 +120,6 @@ MSG_HEADER *SbieIniServer::Handler(void *_this, MSG_HEADER *msg)
 MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
 {
     //
-    // handle run sbie ctrl request from any process, otherwise
     // caller must not be sandboxed, and we impersonate caller
     //
 
@@ -135,7 +134,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
         return SHORT_REPLY(STATUS_NOT_SUPPORTED);
 
     //
-    // Get/Set *.dat files in Sandboxie's home directory
+    // Get/Set *.dat files in Archival Sandboxes' home directory
     //
 
     if (msg->msgid == MSGID_SBIE_INI_SET_DAT) {
@@ -1369,7 +1368,7 @@ ULONG SbieIniServer::RefreshConf()
     }
 
     //
-    // overwrite Sandboxie.ini
+    // overwrite ArchivalSandboxes.ini
     //
 
     UnlockConf();
@@ -1380,7 +1379,7 @@ ULONG SbieIniServer::RefreshConf()
     }
 
     //
-    // apply new Sandboxie.ini into the driver
+    // apply new ArchivalSandboxes.ini into the driver
     //
 
     status = SbieApi_ReloadConf(m_session_id, 0);
@@ -1431,7 +1430,7 @@ bool SbieIniServer::GetIniPath(WCHAR **IniPath, BOOLEAN *IsHomePath)
     else if (rc == 0 && *path == L'H') {
 
         //
-        // Sandboxie.ini was last read from Sandboxie's home directory
+        // ArchivalSandboxes.ini was last read from Archival Sandboxes' home directory
         //
 
         STARTUPINFOW si;

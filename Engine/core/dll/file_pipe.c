@@ -625,9 +625,9 @@ _FX NTSTATUS File_NtCreateFilePipe(
     // as an OpenFilePath, de-administrator-ize and open the true path
     //
     // keep list of permitted pipes in sync with
-    // SbieSvc::NamedPipeServer::OpenHandler
+    // AsbxSvc::NamedPipeServer::OpenHandler
     // and with
-    // SbieDrv::openPipesCM
+    // AsbxDrv::openPipesCM
     //
 
     if (PipeType == TYPE_NAMED_PIPE) {
@@ -842,7 +842,7 @@ _FX void *File_GetBoxedPipeName(
 
 //---------------------------------------------------------------------------
 //
-// Named Pipe using the Named Pipe Proxy Server in SbieSvc
+// Named Pipe using the Named Pipe Proxy Server in AsbxSvc
 //
 // Some named pipes (lsarpc, and others; see File_NtCreateFilePipe) will
 // allow the caller to manage the computer if they are a member of the
@@ -854,8 +854,8 @@ _FX void *File_GetBoxedPipeName(
 // the token last used to communicate on the pipe, not the token used
 // to open the pipe.
 //
-// To work around these problems, the SbieDll will access these pipes via
-// a proxy in SbieSvc, which impersonates using a non-Administrator token.
+// To work around these problems, the AsbxDll will access these pipes via
+// a proxy in AsbxSvc, which impersonates using a non-Administrator token.
 //
 //---------------------------------------------------------------------------
 
@@ -1036,7 +1036,7 @@ _FX NTSTATUS File_SetProxyPipe(
     //
     // FilePipeInformation
     //
-    // forward the request to the SbieSvc named pipe server
+    // forward the request to the AsbxSvc named pipe server
     //
 
     req_len = sizeof(NAMED_PIPE_SET_REQ) + Length;

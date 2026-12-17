@@ -963,7 +963,7 @@ _FX BOOLEAN Gui_DoStatusBarMessage(
     // message must be directed to status bar part 10,
     // and not specify any flags (most importantly not SBT_OWNERDRAW)
     //
-    // if matches, replace Off with Sandboxie in text like
+    // if matches, replace Off with Archival Sandboxes in text like
     //      Internet | Protected Mode: Off
     //
     // this only works in Internet Explorer 8, see also Gui_LoadStringW

@@ -17,7 +17,7 @@
  */
 
  //---------------------------------------------------------------------------
- // Sandboxie Low Level code injection mechanism moved here from SbieSvc
+ // Archival Sandboxes Low Level code injection mechanism moved here from AsbxSvc
  //---------------------------------------------------------------------------
 
 #include "dll.h"
@@ -164,7 +164,7 @@ P_VirtualAlloc2 __sys_VirtualAlloc2 = NULL;
 _FX ULONG SbieDll_InjectLow_LoadLow(BOOLEAN arch_64bit, void **sbielow_ptr, ULONG *sbielow_len, ULONG *start_offset, ULONG* data_offset, ULONG* detour_offset)
 {
     //
-    // lock the SbieLow resource (embedded within the SbieSvc executable,
+    // lock the SbieLow resource (embedded within the AsbxSvc executable,
     // see lowlevel.rc) and find the offset to executable code, and length
     //
 
@@ -414,7 +414,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 #endif
 
 	//
-	// Get the SbieDll Location
+	// Get the AsbxDll Location
 	//
 
 	/*if (1) {
@@ -610,7 +610,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 	ptr += len + 1;
 
 	//
-	// append paths for native and wow64 SbieDll to the syscall buffer
+	// append paths for native and wow64 AsbxDll to the syscall buffer
 	//
 
 	wcscpy(ptr, sbie_home);
@@ -854,7 +854,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	static const WCHAR *_NChpe32 = L"\\SyChpe32\\ntdll.dll";    // 19 chars
 
 	//
-	// Sandboxie requires CHPE to be disabled for x86 applications
+	// Archival Sandboxes requires CHPE to be disabled for x86 applications
 	// for simplicity and compatibility with forced processes we disable CHPE globally using the Wow64\x86\xtajit key
 	// alternatively we can hook LdrQueryImageFileExecutionOptionsEx from LowLevel.dll
 	// and return 0 for the L"LoadCHPEBinaries" option
@@ -1000,7 +1000,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	if (dup_drv_handle)
 	{
 		//
-		// duplicate the SbieDrv API file device handle into target process
+		// duplicate the AsbxDrv API file device handle into target process
 		//
 
 		lowdata.api_device_handle = (ULONG64)(ULONG_PTR)
@@ -1181,7 +1181,7 @@ _FX HANDLE SbieDll_InjectLow_SendHandle(HANDLE hProcess)
 	IO_STATUS_BLOCK MyIoStatusBlock;
 
 	//
-	// open the Sandboxie driver API file handle
+	// open the Archival Sandboxes driver API file handle
 	//
 
 	RtlInitUnicodeString(&uni, API_DEVICE_NAME);

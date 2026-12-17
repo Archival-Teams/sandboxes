@@ -318,11 +318,11 @@ void CALLBACK Ldr_LdrDllNotification(ULONG NotificationReason, PLDR_DLL_NOTIFICA
 //section name ".imrsiv".
 //
 //The following windows updates adds this functionality: KB3081455 for Windows 10 & KB3087039 Windows 8.x. 
-//(see JIRA: SBIE-1)
+//(see upstream Sandboxie JIRA: SBIE-1)
 //
 //The LdrCheckImmersive function counters the new logic in win32k.sys by changing the .imrisv section name in an
 //immersive process to .Imrisv.  This will bypass the forced integrity check for immersive processes in win32k.sys 
-//so the sandboxie untrusted level will pass the integrity check.
+//so the Archival Sandboxes untrusted level will pass the integrity check.
 //
 //
 //win32k.sys/win32kbase.sys code:
@@ -335,7 +335,7 @@ void CALLBACK Ldr_LdrDllNotification(ULONG NotificationReason, PLDR_DLL_NOTIFICA
 //  /*if PE_Section_Name == ".imrsiv" */
 //  if(!RtlCompareMemory(PE_Section_Name,".imrsiv",8)) { 
 //     if(integrityLevel < 0x2000) {
-//       return 0xc0000001; /* this breaks sandboxie */
+//       return 0xc0000001; /* this breaks Archival Sandboxes */
 //     }
 //     else {
 //       return TRUE;
@@ -900,7 +900,7 @@ _FX NTSTATUS Ldr_LdrUnloadDll(HANDLE ModuleHandle)
     DWORD tid;
 
     //
-    // prevent unloading of SbieDll
+    // prevent unloading of AsbxDll
     //
 
     tid = GetCurrentThreadId();

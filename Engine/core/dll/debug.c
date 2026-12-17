@@ -274,7 +274,7 @@ _FX int Debug_Init(void)
     //if (_wcsicmp(Dll_ImageName, L"chrome.exe") == 0) {
     //if (_wcsicmp(Dll_ImageName, L"dllhost.exe") == 0) {
     //if ((! Dll_IsWow64) && _wcsicmp(Dll_ImageName, L"msiexec.exe") == 0) {
-    //if (_wcsicmp(Dll_ImageName, L"SandboxieRpcSs.exe") == 0) {
+    //if (_wcsicmp(Dll_ImageName, L"AsbxRpcSs.exe") == 0) {
     //if (_wcsicmp(Dll_ImageName, L"acrord32.exe") == 0) {
     //if (_wcsicmp(Dll_ImageName, L"conhost.exe") == 0) {
     //if (_wcsicmp(Dll_ImageName, L"IExplore.exe") == 0) {

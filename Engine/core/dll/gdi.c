@@ -1078,7 +1078,7 @@ _FX BOOLEAN Gdi_Init(HMODULE module)
 //section that is not initialized at the time GetStockObject is called. And there is no error handling in GetStockObject 
 //to check this case.  The following function handles the unhandled error and returns 0 (Object not found) to the caller.
 //Chrome continues to function normally with the return of 0.  However, there is a deeper problem that is likely caused by
-//high entropy ASLR in windows 10 when the GDI environment initializes during chrome_child.dll load in a sandboxie and 
+//high entropy ASLR in windows 10 when the GDI environment initializes during chrome_child.dll load in an Archival Sandboxes and 
 //chrome sandbox environment.
 
 _FX HGDIOBJ Gdi_GetStockObject(int fnObject) {

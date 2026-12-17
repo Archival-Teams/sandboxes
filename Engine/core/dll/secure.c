@@ -1443,7 +1443,7 @@ _FX NTSTATUS Secure_RtlQueryElevationFlags(ULONG *Flags)
         } else if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_SBIESVC) {
 
             //
-            // RtlQueryElevationFlags hook for SbieSvc UAC elevation process:
+            // RtlQueryElevationFlags hook for AsbxSvc UAC elevation process:
             //
             // even when running as Administrator, in some cases the
             // kernel32!CheckElevationEnabled function (called by
@@ -1457,7 +1457,7 @@ _FX NTSTATUS Secure_RtlQueryElevationFlags(ULONG *Flags)
             // InstallerDetectEnabled (returning zero flags is also ok), as
             // this disables the checks in kernel32!CheckElevationEnabled
             //
-            // we do this only for the SbieSvc UAC elevator process, because
+            // we do this only for the AsbxSvc UAC elevator process, because
             // we know that process is already running as Administrator.
             //
 
@@ -1469,7 +1469,7 @@ _FX NTSTATUS Secure_RtlQueryElevationFlags(ULONG *Flags)
             //
             // RtlQueryElevationFlags hook for anything else:
             //
-            // - SandboxieRpcSs, which is used to run elevated COM objects,
+            // - AsbxRpcSs, which is used to run elevated COM objects,
             // for example the Internet Explorer Protected Mode ActiveX
             // Installation Broker, or elevated Control Panel applets.
             // we return zero flags and the COM object runs without elevation.
@@ -1768,7 +1768,7 @@ _FX BOOLEAN Secure_IsBuiltInAdmin()
 //
 // UAC elevation is invoked via a direct call to NdrAsyncClientCall
 // (rather than normal COM wrappers) specifying the target program.
-// We intercept the call and signal Sandboxie Service instead.
+// We intercept the call and signal Archival Sandboxes Service instead.
 //
 //---------------------------------------------------------------------------
 
@@ -1820,7 +1820,7 @@ typedef struct _SECURE_UAC_ARGS {
 typedef struct _SECURE_UAC_PACKET {
 
     //
-    // keep in sync with SbieSvc.exe / ServiceServer2
+    // keep in sync with AsbxSvc.exe / ServiceServer2
     //
 
     ULONG   tzuk;
@@ -2018,7 +2018,7 @@ ALIGNED ULONG_PTR __cdecl Secure_HandleElevation(
 
     //
     // Secure_CheckElevation determined this is an elevation call,
-    // build a request packet for Sandboxie Service :: Service Server
+    // build a request packet for Archival Sandboxes Service :: Service Server
     //
 
     if (Secure_Elevation_Type == 1) {
@@ -2097,8 +2097,8 @@ ALIGNED ULONG_PTR __cdecl Secure_HandleElevation(
     Secure_Elevation_Packet = pkt;
 
     //
-    // signal Sandboxie Service
-    // processing continues in SbieSvc::ServiceServer::UacHandler
+    // signal Archival Sandboxes Service
+    // processing continues in AsbxSvc::ServiceServer::UacHandler
     //
 
     req.h.length = sizeof(SERVICE_UAC_REQ);
@@ -2136,7 +2136,7 @@ ALIGNED BOOLEAN Secure_RpcAsyncCompleteCall(
         return FALSE;
 
     //
-    // Start.exe posted the event referenced by pkt->hEvent (actually
+    // AsbxStart.exe posted the event referenced by pkt->hEvent (actually
     // AsyncState->hEvent), and used cross-memory calls to update
     // pkt->hProcess and pkt->ret_code, which we can now return to caller
     //

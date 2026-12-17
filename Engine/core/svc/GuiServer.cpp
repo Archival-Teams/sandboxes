@@ -559,7 +559,7 @@ typedef struct GUI_JOB {
 void GuiServer::RunSlave(const WCHAR *cmdline)
 {
     //
-    // select between a normal SbieSVC GUI slave, and a console helper slave
+    // select between a normal AsbxSvc GUI slave, and a console helper slave
     //
 
     PCWCH ConsoleCmdline = wcsstr(cmdline, L"_GuiProxy_Console,");
@@ -575,7 +575,7 @@ void GuiServer::RunSlave(const WCHAR *cmdline)
     }
 
     //
-    // get process id for parent (which should be the main SbieSvc process)
+    // get process id for parent (which should be the main AsbxSvc process)
     //
 
     NTSTATUS status;
@@ -1070,7 +1070,7 @@ HANDLE GuiServer::GetJobObjectForAssign(const WCHAR *boxname)
                 //
                 // On windows 10 then a process running in a job with JobObjectBasicUIRestrictions set 
                 // tries to call CreateDesktop this will BSOD the system someware in the win32k subsystem.
-                // This behaviour can be easily reproduced outside of sandboxie as well.
+                // This behaviour can be easily reproduced outside of Archival Sandboxes as well.
                 // 
                 if(SbieApi_QueryConfBool(boxname, L"OpenWndStation", FALSE))
                     ok = TRUE;
@@ -1749,7 +1749,7 @@ ULONG GuiServer::CreateConsoleSlave(SlaveArgs *args)
     //
     // register a callback that will be signalled when the client
     // process is terminated, in which case we will terminate the
-    // SbieSvc.exe console helper instance that we started
+    // AsbxSvc.exe console helper instance that we started
     //
 
     HANDLE *WaitHandles = (HANDLE *)cmdline;

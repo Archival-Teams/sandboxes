@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Sandboxie Driver
+// Archival Sandboxes Driver
 //---------------------------------------------------------------------------
 
 
@@ -534,7 +534,7 @@ _FX BOOLEAN Driver_FindSystemRoot()
         return FALSE;
 
 	Driver_SystemRootPathNt_Len = wcslen(Driver_SystemRootPathNt);
-	//DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL, "SbieDrv: SystemRoot path is %ws\n", Driver_SystemRootPathNt);
+	//DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL, "AsbxDrv: SystemRoot path is %ws\n", Driver_SystemRootPathNt);
     return TRUE;
 }
 
@@ -563,7 +563,7 @@ _FX BOOLEAN Driver_FindHomePath(UNICODE_STRING *RegistryPath)
     ULONG NameLength = 0;
 
     //
-    // find the path to SbieDrv.sys
+    // find the path to AsbxDrv.sys
     //
 
     InitializeObjectAttributes(&objattrs,
@@ -595,8 +595,8 @@ _FX BOOLEAN Driver_FindHomePath(UNICODE_STRING *RegistryPath)
         return FALSE;
     }
 
-    // the path should be \??\<home>\SbieDrv.sys, where <home> is the
-    // Sandboxie installation directory.  We need to remove Sandbox.sys,
+    // the path should be \??\<home>\AsbxDrv.sys, where <home> is the
+    // Archival Sandboxes installation directory.  We need to remove Sandbox.sys,
     // and prepend \??\ if it's missing
 
     ptr = (WCHAR *)info.part.Data;

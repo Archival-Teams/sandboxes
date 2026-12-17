@@ -399,7 +399,7 @@ _FX FLT_PREOP_CALLBACK_STATUS File_PreOperation(
                             }
                             else if (!UnicodeStringStartsWith(&pTargetFileNameInfo->Name, spl_proc->box->spooler_directory, TRUE) ) // spooler work folder is allowed.
                             {
-                                // See if the operation is allowed by normal Sbie rules.
+                                // See if the operation is allowed by normal sandbox rules.
                                 // pTargetFileNameInfo has the device name at the start ("\device\harddisk2"). File_CreateOperation wants to add this itself deep in the code.
                                 // So, make a new UNICODE_STRING that does not include the device (volume) name.
                                 UNICODE_STRING      usTargetFile;
@@ -530,7 +530,7 @@ _FX FLT_PREOP_CALLBACK_STATUS File_PreOperation(
     }
     else {
         // We have a problem that has started appearing in Win 10 1903. Sometimes a file rename will end up in the file pre-create callback (i.e. this code)
-        // with only a file name and not the full path to the destination file (target). The Sandboxie file name parse routines all depend on a full path.
+        // with only a file name and not the full path to the destination file (target). The Archival Sandboxes file name parse routines all depend on a full path.
         // So instead of redesigning all this code, I (Curt) am going to build the full path here when required.
         // See MSDN entry for FltGetFileNameInformation. There is some information on "file name tunneling"
 

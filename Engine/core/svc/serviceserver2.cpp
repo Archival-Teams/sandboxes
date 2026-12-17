@@ -82,7 +82,7 @@ bool ServiceServer::CanCallerDoElevation(
 
             // 
             // if this service is configured to be started on box initialization
-            // by SandboxieRpcSs.exe allow it to be started
+            // by AsbxRpcSs.exe allow it to be started
             //
 
             if (DropRights && (SbieDll_CheckStringInList(ServiceName, boxname, L"StartService") || SbieDll_CheckStringInList(ServiceName, boxname, L"RunServiceAsSystem")))
@@ -689,7 +689,7 @@ ULONG ServiceServer::UacHandler2(
     if (ok) {
 
         //
-        // uac step 2.  run SbieSvc.exe as a normal program (not service)
+        // uac step 2.  run AsbxSvc.exe as a normal program (not service)
         // in the logon session of the caller.  pass UacProxy command line
         //
 
@@ -852,7 +852,7 @@ ULONG ServiceServer::RunUacSlave2Thread1(void *lpParameters)
 
     //
     // re-build command line as
-    //      Start.exe /model... SbieSvc.exe ...UacProxy...
+    //      AsbxStart.exe /model... AsbxSvc.exe ...UacProxy...
     // remove the @-prefixed device map in the new command line
     //
 
@@ -876,7 +876,7 @@ ULONG ServiceServer::RunUacSlave2Thread1(void *lpParameters)
         ReportError2218(idProcess, 0x61);
         ExitProcess(0);
     }
-    arg[-1] = L'\0';        // separate Start.exe from its parameters
+    arg[-1] = L'\0';        // separate AsbxStart.exe from its parameters
 
     //
     // request elevation for the new process
@@ -944,7 +944,7 @@ ULONG ServiceServer::RunUacSlave2Thread2(void *lpParameters)
 typedef struct _SECURE_UAC_PACKET {
 
     //
-    // keep in sync with SbieDll / secure.c
+    // keep in sync with AsbxDll / secure.c
     //
 
     ULONG   tzuk;
@@ -1242,7 +1242,7 @@ bool ServiceServer::RunUacSlave4(
     //
     // elevation type 1:  create process and return process handle
     //
-    // note that SbieDll hooks RtlQueryElevationFlags in order to prevent
+    // note that AsbxDll hooks RtlQueryElevationFlags in order to prevent
     // a potential loop when dealing with EXEs that get auto elevation.
     // note also a similar behavior in Sxs_CheckManifestForCreateProcess.
     //

@@ -16,7 +16,7 @@
  */
 
 //
-// DynData - incremental updater for the Sandboxie driver dynamic-offset table.
+// DynData - incremental updater for the AsbxDrv dynamic-offset table.
 //
 // It starts from dyndata_base.inc (a verbatim copy of the hand-maintained
 // Dyndata_InitDefault body), samples real EPROCESS / TOKEN / ETHREAD / KTHREAD
@@ -346,7 +346,7 @@ static bool ParseOffsetLine(const std::string& s, std::string& name, long& val)
 static void Usage()
 {
     printf(
-      "DynData - incrementally update the Sandboxie dynamic-offset table from PDBs\n\n"
+      "DynData - incrementally update the AsbxDrv dynamic-offset table from PDBs\n\n"
       "  DynData.exe [options]\n"
       "    --base <file>     baseline table (default dyndata_base.inc)\n"
       "    --out <file>      updated table (default dyndata_offsets.inc)\n"

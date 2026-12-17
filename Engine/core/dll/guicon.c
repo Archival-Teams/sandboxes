@@ -173,7 +173,7 @@ _FX BOOL Gui_ConnectConsole(ULONG ShowFlag)
     // during kernel32.dll initialization, and mark the process with the
     // flag SBIE_FLAG_CREATE_CONSOLE_SHOW or SBIE_FLAG_CREATE_CONSOLE_HIDE.
     //
-    // control then reaches here, where we ask the SbieSvc GUI Proxy to
+    // control then reaches here, where we ask the AsbxSvc GUI Proxy to
     // create a console for us, by starting a console helper process, and
     // then we connect to that console using the console helper process id.
     //
@@ -210,7 +210,7 @@ _FX BOOL Gui_ConnectConsole(ULONG ShowFlag)
             if (NT_SUCCESS(status)) {
 
                 //
-                // SbieSvc console helper process was successfully
+                // AsbxSvc console helper process was successfully
                 // created, we can now connect to that console
                 //
 
@@ -288,7 +288,7 @@ _FX void Gui_InitConsole2(void)
     //
     // hack:  the Kaspersky process klwtblfs.exe is protected from
     // termination through TerminateProcess, so make sure we terminate
-    // voluntarily when the parent ends (typically SandboxieDcomLaunch)
+    // voluntarily when the parent ends (typically AsbxDcomLaunch)
     //
 
     if (_wcsicmp(Dll_ImageName, L"klwtblfs.exe") == 0) {

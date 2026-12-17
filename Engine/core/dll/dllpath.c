@@ -452,7 +452,7 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
         LeaveCriticalSection(&Dll_FilePathListCritSec);
 
     //
-    // make sure that Sandboxie resources marked "always in box"
+    // make sure that Archival Sandboxes resources marked "always in box"
     // will not match any OpenIpcPath or ClosedIpcPath settings
     //
 

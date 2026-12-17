@@ -1130,7 +1130,7 @@ _FX WCHAR *Scm_GetBoxedServices(void)
 
     //
     // otherwise get the MULTI_SZ list of sandboxed services from
-    // the SandboxedServices value of the SbieSvc key
+    // the SandboxedServices value of the AsbxSvc key
     //
 
     hkey = Scm_OpenKeyForService(SBIESVC, FALSE);

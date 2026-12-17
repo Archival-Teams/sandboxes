@@ -297,7 +297,7 @@ DeviceIoControlSvc
 
 
 ;----------------------------------------------------------------------------
-; detour code loading SbieDll.dll
+; detour code loading AsbxDll.dll
 ;----------------------------------------------------------------------------
 
 
@@ -422,7 +422,7 @@ DetourCodeARM64 PROC
 ;
 ;LdrLoadGood
 ;	;
-;	; call LdrLoadDll for sbiedll
+;	; call LdrLoadDll for asbxdll
 ;	;
 ;
 ;    mov     x0, #0x00                       ; PathToFile
@@ -437,8 +437,8 @@ DetourCodeARM64 PROC
 ;
 ;	;
 ;	; call the custom MyGetProcedureAddress implemented in c
-;    ; which calls LdrGetProcedureAddress for sbiedll ordinal 1,
-;	; this forces ntdll to initialize sbiedll and returns the address to call
+;    ; which calls LdrGetProcedureAddress for asbxdll ordinal 1,
+;	; this forces ntdll to initialize asbxdll and returns the address to call
 ;    ; 
 ;    ; in ARM64EC mode it returns the native function address instead of the FFS sequence
 ;	;
@@ -511,7 +511,7 @@ DetourCodeARM64 PROC
 
  
 ;----------------------------------------------------------------------------
-; Parameters stored by SbieSvc
+; Parameters stored by AsbxSvc
 ;----------------------------------------------------------------------------
 
 

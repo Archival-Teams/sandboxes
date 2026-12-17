@@ -234,15 +234,15 @@ _FX NTSTATUS Conf_Read(ULONG session_id)
     POOL *pool;
 
     //
-    // allocate a buffer large enough for \SystemRoot\Sandboxie.ini
-    // or (Home Path)\Sandboxie.ini
+    // allocate a buffer large enough for \SystemRoot\ArchivalSandboxes.ini
+    // or (Home Path)\ArchivalSandboxes.ini
     //
 
     path_len = 260 * sizeof(WCHAR);
     //path_len = 32;      // room for \SystemRoot
     if (path_len < wcslen(Driver_HomePathDos) * sizeof(WCHAR) + 64)
         path_len = wcslen(Driver_HomePathDos) * sizeof(WCHAR) + 64;
-    //path_len += 64;     // room for \Sandboxie.ini
+    //path_len += 64;     // room for \ArchivalSandboxes.ini
     
 
     pool = Pool_Create();
@@ -1530,7 +1530,7 @@ _FX const WCHAR *Conf_GetEx(
     if ((! have_section) && have_setting &&
             _wcsicmp(setting, Conf_IniLocation) == 0) {
 
-        // return "H" if configuration file was found in the Sandboxie
+        // return "H" if configuration file was found in the Archival Sandboxes
         // home directory, or "W" if it was found in Windows directory
 
         if (Conf_Data.path) value = Conf_Data.path; // special case when custom path set in registry

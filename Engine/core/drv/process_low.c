@@ -136,7 +136,7 @@ _FX BOOLEAN Process_Low_Inject(
 #endif _WIN64
 
     //
-    // send message to SbieSvc DriverAssist
+    // send message to AsbxSvc DriverAssist
     //
 
     if (NT_SUCCESS(status)) {
@@ -160,7 +160,7 @@ _FX BOOLEAN Process_Low_Inject(
     }
 
     //
-    // wait for response from SbieSvc DriverAssist
+    // wait for response from AsbxSvc DriverAssist
     //
     // note that our original process structure may disappear at any
     // moment (as discussed in Process_NotifyProcess_Create) so we
@@ -197,7 +197,7 @@ _FX BOOLEAN Process_Low_Inject(
             ++retries;
         }
 
-        if (! done)           // if no response from SbieSvc
+        if (! done)           // if no response from AsbxSvc
             status = STATUS_TIMEOUT;
     }
 
@@ -236,7 +236,7 @@ _FX NTSTATUS Process_Low_Api_InjectComplete(PROCESS *proc, ULONG64 *parms)
     NTSTATUS status;
 
     //
-    // this API must be invoked by the Sandboxie service
+    // this API must be invoked by the Archival Sandboxes service
     //
 
     if (proc || (PsGetCurrentProcessId() != Api_ServiceProcessId)) {
@@ -326,12 +326,12 @@ _FX BOOLEAN Process_Low_InitConsole(PROCESS *proc)
     // structure as if the process was started with the CreateProcess flag
     // DETACHED_PROCESS so the process doesn't try to connect to a console.
     //
-    // later on, SbieDll will ask SbieSvc to create conhost.exe on behalf
+    // later on, AsbxDll will ask AsbxSvc to create conhost.exe on behalf
     // of the process in the sandbox, and then connect to that console.
     // see core/dll/guicon.c for more about this.
     //
     // this code should be invoked before the process token is replaced,
-    // so SbieSvc can create the console process based on the real token
+    // so AsbxSvc can create the console process based on the real token
     //
     // note that none of this is needed prior to Windows 7
     //

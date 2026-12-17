@@ -112,7 +112,7 @@ _FX int Trace_Init(void)
         SBIEDLL_HOOK(Trace_, OutputDebugStringA);
 
 
-        OutputDebugString(L"SbieDll injected...\n");
+        OutputDebugString(L"AsbxDll injected...\n");
     }
 
     //
@@ -352,7 +352,7 @@ NTSTATUS InstallInstrumentationCallback()
 #endif
 
     // Windows 7-8.1 require SE_DEBUG_PRIVILEGE for this to work, even on the current process
-    if (Dll_OsBuild < 10041) // todo: use sbie drv or set privilege in compartment type boxes
+    if (Dll_OsBuild < 10041) // todo: use AsbxDrv or set privilege in compartment type boxes
         return STATUS_PRIVILEGE_NOT_HELD;
 
 #if defined(_M_ARM64) || defined(_M_ARM64EC)

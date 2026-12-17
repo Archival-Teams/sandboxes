@@ -46,7 +46,7 @@ static bool HttpGetSink(const std::wstring& url, SinkFn sink, void* ctx)
     }
 
     bool ok = false;
-    HINTERNET hSession = WinHttpOpen(L"SbieDynData/1.0",
+    HINTERNET hSession = WinHttpOpen(L"AsbxDynData/1.0",
         WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
         WINHTTP_NO_PROXY_BYPASS, 0);
     HINTERNET hConnect = NULL, hRequest = NULL;

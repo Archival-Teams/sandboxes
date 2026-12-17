@@ -323,7 +323,7 @@ _FX BOOLEAN Api_Disable(void)
 
         //
         // disable the api device only if it is currently in use by a
-        // single client -- typically that's KmdUtil asking to stop SbieDrv
+        // single client -- typically that's AsbxKmd asking to stop AsbxDrv
         //
 
         KIRQL irql = Api_EnterCriticalSection();
@@ -877,7 +877,7 @@ _FX BOOLEAN Api_SendServiceMessage(ULONG msgid, ULONG data_len, void *data)
     memcpy(space + sizeof(PORT_MESSAGE) + sizeof(ULONG), data, data_len);
 
     //
-    // send the message to SbieSvc on the LPC port
+    // send the message to AsbxSvc on the LPC port
     //
 
     irql = Api_EnterCriticalSection();
@@ -951,7 +951,7 @@ _FX NTSTATUS Api_SetServicePort(PROCESS *proc, ULONG64 *parms)
 {
     //
     // confirm the caller is an unsandboxed system process in
-    // our installation folder, i.e. the Sandboxie service
+    // our installation folder, i.e. the Archival Sandboxes service
     //
 
     NTSTATUS status = STATUS_ACCESS_DENIED;

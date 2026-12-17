@@ -191,7 +191,7 @@ _FX BOOLEAN NetApi_Hook_NetUseAdd(HMODULE module)
 
     //
     // if \Device\Mup is closed, don't hook NetUseAdd, which would cause
-    // use of the function to fail due to the use of RestrictToken in SbieSvc
+    // use of the function to fail due to the use of RestrictToken in AsbxSvc
     //
 
     if (1) {
@@ -339,9 +339,9 @@ _FX ULONG NetApi_NetUseAdd(
     }
 
     //
-    // send request to SbieSvc and examine reply
-    // note that SbieSvc will call DefineDosDevice outside the sandbox,
-    // see SbieSvc!NetApiServer::LaunchSlave
+    // send request to AsbxSvc and examine reply
+    // note that AsbxSvc will call DefineDosDevice outside the sandbox,
+    // see AsbxSvc!NetApiServer::LaunchSlave
     //
 
     drive_number = 0;

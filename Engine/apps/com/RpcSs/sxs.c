@@ -490,7 +490,7 @@ _FX void Sxs_Generate(UCHAR *buf, ULONG buf_len, HANDLE *hSection)
     //
 
     /*{ WCHAR txt[512];
-        wsprintf(txt, L"SandboxieRpcSs Generate Activation Context\n"); OutputDebugString(txt);
+        wsprintf(txt, L"AsbxRpcSs Generate Activation Context\n"); OutputDebugString(txt);
         wsprintf(txt, L"Directory  = %s\n", lpDirectory); OutputDebugString(txt);
         wsprintf(txt, L"SourcePath = %s\n", lpSourcePath); OutputDebugString(txt);
         wsprintf(txt, L"Languages  = %s\n", LangNames); OutputDebugString(txt);

@@ -386,7 +386,7 @@ _FX BOOLEAN Gui_Init(HMODULE module)
     // NoSbieDesk BEGIN
 
     //
-    // Sandboxie is routing many gui related things through the service, 
+    // Archival Sandboxes is routing many gui related things through the service, 
     // when we operate in app mode we don't need to do that hence
     // disable the use of the gui proxy
     //
@@ -941,9 +941,9 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
     // the difficulty with this is that SbieLow does not hook win32k
     // syscalls, so the window station/desktop connection is done with
     // the highly restricted process token, and this fails.  to solve
-    // this problem, the SbieSvc GUI Proxy Server creates dummy window
+    // this problem, the AsbxSvc GUI Proxy Server creates dummy window
     // station and desktop objects with a NULL DACL which can be accessed
-    // even with our restricted token.  SbieSvc also gives us duplicated
+    // even with our restricted token.  AsbxSvc also gives us duplicated
     // handles with full access to the real window station and desktop
     // objects that we need to use.
     //
@@ -961,7 +961,7 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
     else {
 
         //
-        // ask SbieSvc for window station and desktop handles
+        // ask AsbxSvc for window station and desktop handles
         //
 
         ULONG req = GUI_GET_WINDOW_STATION;
@@ -1026,7 +1026,7 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
                     //
                     // note that the 64-bit PEB will be in the lower 32-bits in
                     // a 32-bit process, so it is accessible, but its address is
-                    // not available to us.   but the SbieSvc GUI Proxy process
+                    // not available to us.   but the AsbxSvc GUI Proxy process
                     // is 64-bit so it can send us the address of the 64-bit PEB
                     // in the reply datagram
                     //
@@ -1065,7 +1065,7 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
                     // path, and this would fail with our process token.
                     //
                     // to work around this, we issue a special request to
-                    // SbieDrv through NtSetInformationThread which causes
+                    // AsbxDrv through NtSetInformationThread which causes
                     // it to return with an impersonation token that includes
                     // the change notify privilege but is otherwise restricted
                     //
@@ -1347,7 +1347,7 @@ _FX HWND Gui_CreateWindowExW(
     HWND hwndResult;
 
     //
-    // Under Sandboxie 4, the Chrome sandbox child process gets confused
+    // Under upstream Sandboxie 4, the Chrome sandbox child process gets confused
     // (reason not known) and creates some top level windows, for which it
     // does not process messages. This causes DDE message broadcast to
     // hang for several seconds. To workaround this, we cause the windows
@@ -1875,7 +1875,7 @@ _FX BOOL Gui_IsWindowCommon(HWND hwnd, UCHAR which)
 
     //
     // if the specified hwnd isn't valid (which is probably due to
-    // job restrictions), then go through SbieSvc
+    // job restrictions), then go through AsbxSvc
     //
 
     req.msgid = GUI_IS_WINDOW;
@@ -2038,7 +2038,7 @@ _FX BOOL Gui_SetWindowPos(
     }
 
     //
-    // use SbieSvc GUI Proxy if hWnd is accessible but outside the sandbox
+    // use AsbxSvc GUI Proxy if hWnd is accessible but outside the sandbox
     //
 	
     if (Gui_DontAllowCoverTaskbar) {
@@ -2174,7 +2174,7 @@ _FX int Gui_MessageBoxExW(
         return IDOK;
     }
 
-    // DarkComet is using a trick to get csrss.exe to display the MessageBox and bypass the Sbie window border.
+    // DarkComet is using a trick to get csrss.exe to display the MessageBox and bypass the sandboxed window border.
     // Disable these here.
     uType &= ~(MB_DEFAULT_DESKTOP_ONLY | MB_SERVICE_NOTIFICATION);
     return (int)__sys_MessageBoxExW(hWnd, lpText, lpCaption, uType, wLanguageId);
@@ -2265,7 +2265,7 @@ _FX void Gui_AllowSetForegroundWindow(void)
 {
     //
     // this function is typically used prior to calling SbieDll_CallServer
-    // in a scenario where SbieSvc might display a pop up window and we
+    // in a scenario where AsbxSvc might display a pop up window and we
     // want to let this window go to the foreground
     //
 
@@ -2308,7 +2308,7 @@ int Gui_MapWindowPoints(
     }*/
 
     //
-    // otherwise handle the request through SbieSvc GUI Proxy server
+    // otherwise handle the request through AsbxSvc GUI Proxy server
     //
 
     req_len = sizeof(GUI_MAP_WINDOW_POINTS_REQ) + cPoints * sizeof(POINT);
@@ -2354,7 +2354,7 @@ _FX BOOL Gui_ClientToScreen(HWND hWnd, LPPOINT lpPoint)
         return retval;
 
     //
-    // otherwise handle the request through SbieSvc GUI Proxy server
+    // otherwise handle the request through AsbxSvc GUI Proxy server
     //
 
     req.msgid = GUI_MAP_WINDOW_POINTS;
@@ -2397,7 +2397,7 @@ _FX BOOL Gui_ScreenToClient(HWND hWnd, LPPOINT lpPoint)
         return retval;
 
     //
-    // otherwise handle the request through SbieSvc GUI Proxy server
+    // otherwise handle the request through AsbxSvc GUI Proxy server
     //
 
     req.msgid = GUI_MAP_WINDOW_POINTS;
@@ -2444,7 +2444,7 @@ _FX BOOL Gui_AnimateWindow(HWND hwnd, ULONG time, ULONG flags)
     }
 
     //
-    // we can't use the SbieSvc GUI Proxy to invoke the AnimateWindow API
+    // we can't use the AsbxSvc GUI Proxy to invoke the AnimateWindow API
     // because that API causes messages to be sent to the window proc,
     // and our thread would be stuck in Gui_CallProxy and would not process
     // any window messages.  so we just do a basic show/hide instead
@@ -2650,7 +2650,7 @@ _FX HWND Gui_GetWindowFromProxy(ULONG which, HWND hwnd)
     //
     // if there was an error (probably ERROR_INVALID_WINDOW_HANDLE)
     // the request was probably denied by job restrictions, so go
-    // through SbieSvc.  otherwise just return
+    // through AsbxSvc.  otherwise just return
     //
 
     if (GetLastError() == 0)
@@ -2760,7 +2760,7 @@ _FX void *Gui_CallProxyEx(
             // this thread, for example if waiting for a response for a
             // GUI_GET_CLIPBOARD_DATA request, and the calling thread owns
             // the clipboard, then we have to respond to window messages
-            // sent due to SbieSvc GUI Proxy calling GetClipboardData
+            // sent due to AsbxSvc GUI Proxy calling GetClipboardData
             //
 
             ULONG StartTime = GetTickCount();
