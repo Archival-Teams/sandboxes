@@ -1,4 +1,4 @@
-ï»¿/*
+/*
  * Copyright 2004-2020 Sandboxie Holdings, LLC 
  * Copyright 2020-2026 David Xanatos, xanasoft.com
  *
@@ -40,8 +40,8 @@
 
 #define MY_PRODUCT_NAME_STRING  "Archival Sandboxes"
 #define MY_COMPANY_NAME_STRING  "Archival, Inc."
-#define MY_COPYRIGHT_STRING     "Copyright Â© 2020-2026 by David Xanatos (xanasoft.com)"
-#define MY_COPYRIGHT_STRING_OLD "Copyright Â© 2004-2020 by Sandboxie Holdings, LLC"
+#define MY_COPYRIGHT_STRING     "Copyright © 2020-2026 by David Xanatos (xanasoft.com)"
+#define MY_COPYRIGHT_STRING_OLD "Copyright © 2004-2020 by Sandboxie Holdings, LLC"
 
 #define ASBX_NAME               L"Asbx"
 #define ASBX                    L"ASBX"
