@@ -397,22 +397,28 @@ NTSTATUS KphVerifyCurrentProcess()
         goto CleanupExit;
 
 
+    if ((ULONG)processFileName->Length + 5 * sizeof(WCHAR) > (ULONG)MAXUSHORT)
+    {
+        status = STATUS_NAME_TOO_LONG;
+        goto CleanupExit;
+    }
+
     //RtlCreateUnicodeString
-    signatureFileName = ExAllocatePoolWithTag(PagedPool, sizeof(UNICODE_STRING) + processFileName->MaximumLength + 4 * sizeof(WCHAR), tzuk);
+    signatureFileName = ExAllocatePoolWithTag(PagedPool, sizeof(UNICODE_STRING) + processFileName->Length + 5 * sizeof(WCHAR), tzuk);
     if (!signatureFileName) 
     {
         status = STATUS_INSUFFICIENT_RESOURCES;
         goto CleanupExit;
     }
     signatureFileName->Buffer = (PWCH)(((PUCHAR)signatureFileName) + sizeof(UNICODE_STRING));
-    signatureFileName->MaximumLength = processFileName->MaximumLength + 5 * sizeof(WCHAR);
+    signatureFileName->MaximumLength = processFileName->Length + 5 * sizeof(WCHAR);
 
     //RtlCopyUnicodeString
-    wcscpy(signatureFileName->Buffer, processFileName->Buffer);
+    memcpy(signatureFileName->Buffer, processFileName->Buffer, processFileName->Length);
     signatureFileName->Length = processFileName->Length;
 
     //RtlUnicodeStringCat
-    wcscat(signatureFileName->Buffer, L".sig");
+    memcpy((PUCHAR)signatureFileName->Buffer + signatureFileName->Length, L".sig", 5 * sizeof(WCHAR));
     signatureFileName->Length += 4 * sizeof(WCHAR);
 
 
