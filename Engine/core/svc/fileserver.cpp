@@ -153,7 +153,7 @@ MSG_HEADER *FileServer::Handler(void *_this, MSG_HEADER *msg)
 
     HANDLE idProcess = (HANDLE)(ULONG_PTR)PipeServer::GetCallerProcessId();
 
-    if (0 != SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL))
+    if (0 != AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL))
         return SHORT_REPLY(STATUS_ACCESS_DENIED);
 
     //
@@ -220,7 +220,7 @@ NOINLINE void FileServer::MyFree(void *ptr)
     ULONG_PTR *p_len = (ULONG_PTR *)((char *)ptr - sizeof(ULONG_PTR));
     ULONG_PTR *p_tzuk = (ULONG_PTR *)((char *)ptr + *p_len);
     if (*p_tzuk != tzuk)
-        SbieApi_Log(2316, NULL);
+        AsbxApi_Log(2316, NULL);
     *p_tzuk = 0;
     HeapFree(m_heap, 0, p_len);
 }
@@ -409,7 +409,7 @@ MSG_HEADER *FileServer::LoadKey(MSG_HEADER *msg, HANDLE idProcess)
     // validate request from sandboxed process
     //
 
-    NTSTATUS status = SbieApi_QueryProcess(
+    NTSTATUS status = AsbxApi_QueryProcess(
         idProcess, NULL, NULL, NULL, NULL);
     if (! NT_SUCCESS(status))
         return SHORT_REPLY(STATUS_ACCESS_DENIED);
@@ -756,7 +756,7 @@ bool FileServer::CopySingleFile(
         if (status == STATUS_OBJECT_NAME_NOT_FOUND ||
             status == STATUS_OBJECT_PATH_NOT_FOUND) {
 
-            // SbieApi_LogEx(session_id, 2107, AssemblyNamePtr);
+            // AsbxApi_LogEx(session_id, 2107, AssemblyNamePtr);
 
             status = NtCreateFile(
                 &dst_handle, FILE_GENERIC_WRITE, &objattrs, &IoStatusBlock,
@@ -767,7 +767,7 @@ bool FileServer::CopySingleFile(
 
         if (! NT_SUCCESS(status)) {
 
-            SbieApi_LogEx(
+            AsbxApi_LogEx(
                 session_id, 2216, L"[%08X] %S", status, AssemblyNamePtr);
         }
 
@@ -837,7 +837,7 @@ bool FileServer::CopySingleFile(
 
         if (! NT_SUCCESS(status)) {
 
-            SbieApi_LogEx(
+            AsbxApi_LogEx(
                 session_id, 2216, L"[%08X] %S", status, AssemblyNamePtr);
         }
 
@@ -1248,7 +1248,7 @@ NTSTATUS FileServer::CheckBoxFilePath(
     //
 
     ULONG len = 0;
-    NTSTATUS status = SbieApi_QueryProcessPath(
+    NTSTATUS status = AsbxApi_QueryProcessPath(
         idProcess, NULL, NULL, NULL, &len, NULL, NULL);
     if (! NT_SUCCESS(status))
         return status;
@@ -1258,7 +1258,7 @@ NTSTATUS FileServer::CheckBoxFilePath(
     if (! sandbox_path)
         return STATUS_INSUFFICIENT_RESOURCES;
 
-    status = SbieApi_QueryProcessPath(
+    status = AsbxApi_QueryProcessPath(
         idProcess, sandbox_path, NULL, NULL, &len, NULL, NULL);
     if (! NT_SUCCESS(status)) {
         MyFree(sandbox_path);
@@ -1304,7 +1304,7 @@ NTSTATUS FileServer::CheckBoxKeyPath(
     //
 
     ULONG len = 0;
-    NTSTATUS status = SbieApi_QueryProcessPath(
+    NTSTATUS status = AsbxApi_QueryProcessPath(
         idProcess, NULL, NULL, NULL, NULL, &len, NULL);
     if (! NT_SUCCESS(status))
         return status;
@@ -1314,7 +1314,7 @@ NTSTATUS FileServer::CheckBoxKeyPath(
     if (! sandbox_path)
         return STATUS_INSUFFICIENT_RESOURCES;
 
-    status = SbieApi_QueryProcessPath(
+    status = AsbxApi_QueryProcessPath(
         idProcess, NULL, sandbox_path, NULL, NULL, &len, NULL);
     if (! NT_SUCCESS(status)) {
         MyFree(sandbox_path);

@@ -133,7 +133,7 @@ static IPStore *Cred_PStore = NULL;
 
 static P_CoTaskMemFree Cred_CoTaskMemFree = NULL;
 
-DEFINE_GUID(GUID_SANDBOXIE,
+DEFINE_GUID(GUID_ASBX,
     0xBE6FB014L, 0x7308, 0x47F5, 0x85,0x16, 0x80,0x2E,0xBF,0x98,0x7F,0xD2);
 
 static const WCHAR *Cred_SimpleCred = L"SimpleCred-";
@@ -143,15 +143,15 @@ static const WCHAR *Cred_DomainCred = L"DomainCred-";
 //static BOOLEAN Cred_Trace = FALSE;
 
 //---------------------------------------------------------------------------
-// SBIEDLL_HOOK_CRED
+// ASBXDLL_HOOK_CRED
 //---------------------------------------------------------------------------
 
 
-#define SBIEDLL_HOOK_CRED(proc)                                             \
+#define ASBXDLL_HOOK_CRED(proc)                                             \
     *(ULONG_PTR *)&__sys_##proc = (ULONG_PTR)GetProcAddress(module, #proc); \
     if (*(ULONG_PTR *)&__sys_##proc) {                                      \
         *(ULONG_PTR *)&__sys_##proc = (ULONG_PTR)                           \
-            SbieDll_Hook(#proc, __sys_##proc, Cred_##proc, module);         \
+            AsbxDll_Hook(#proc, __sys_##proc, Cred_##proc, module);         \
         if (! __sys_##proc) return FALSE;                                   \
     }
 
@@ -168,14 +168,14 @@ _FX BOOLEAN Cred_Init(HMODULE module)
     // don't hook anything
     //
 
-    ULONG mp_flags = SbieDll_MatchPath(L'i', L"\\RPC Control\\protected_storage");
+    ULONG mp_flags = AsbxDll_MatchPath(L'i', L"\\RPC Control\\protected_storage");
     if (PATH_IS_OPEN(mp_flags))
         return TRUE;
 
-    if (SbieApi_QueryConfBool(NULL, L"OpenCredentials", FALSE))
+    if (AsbxApi_QueryConfBool(NULL, L"OpenCredentials", FALSE))
         return TRUE;
 
-    //Cred_Trace = SbieApi_QueryConfBool(NULL, L"CredTrace", FALSE);
+    //Cred_Trace = AsbxApi_QueryConfBool(NULL, L"CredTrace", FALSE);
 
 //    __sys_CredMarshalCredential = (P_CredMarshalCredential)
 //        GetProcAddress(module, "CredMarshalCredential");
@@ -184,26 +184,26 @@ _FX BOOLEAN Cred_Init(HMODULE module)
     // otherwise hook Cred APIs
     //
 
-    SBIEDLL_HOOK_CRED(CredWriteA);
-    SBIEDLL_HOOK_CRED(CredWriteW);
+    ASBXDLL_HOOK_CRED(CredWriteA);
+    ASBXDLL_HOOK_CRED(CredWriteW);
 
-    SBIEDLL_HOOK_CRED(CredReadA);
-    SBIEDLL_HOOK_CRED(CredReadW);
+    ASBXDLL_HOOK_CRED(CredReadA);
+    ASBXDLL_HOOK_CRED(CredReadW);
 
-    SBIEDLL_HOOK_CRED(CredWriteDomainCredentialsA);
-    SBIEDLL_HOOK_CRED(CredWriteDomainCredentialsW);
+    ASBXDLL_HOOK_CRED(CredWriteDomainCredentialsA);
+    ASBXDLL_HOOK_CRED(CredWriteDomainCredentialsW);
 
-    SBIEDLL_HOOK_CRED(CredReadDomainCredentialsA);
-    SBIEDLL_HOOK_CRED(CredReadDomainCredentialsW);
+    ASBXDLL_HOOK_CRED(CredReadDomainCredentialsA);
+    ASBXDLL_HOOK_CRED(CredReadDomainCredentialsW);
 
-    //SBIEDLL_HOOK_CRED(CredGetTargetInfoA);
-    //SBIEDLL_HOOK_CRED(CredGetTargetInfoW);
+    //ASBXDLL_HOOK_CRED(CredGetTargetInfoA);
+    //ASBXDLL_HOOK_CRED(CredGetTargetInfoW);
 
-    SBIEDLL_HOOK_CRED(CredDeleteA);
-    SBIEDLL_HOOK_CRED(CredDeleteW);
+    ASBXDLL_HOOK_CRED(CredDeleteA);
+    ASBXDLL_HOOK_CRED(CredDeleteW);
 
-    SBIEDLL_HOOK_CRED(CredEnumerateA);
-    SBIEDLL_HOOK_CRED(CredEnumerateW);
+    ASBXDLL_HOOK_CRED(CredEnumerateA);
+    ASBXDLL_HOOK_CRED(CredEnumerateW);
 
     return TRUE;
 }
@@ -229,13 +229,13 @@ _FX BOOLEAN Cred_PreparePStore(void)
 
         if (Cred_CoTaskMemFree) {
 
-            Cred_PStore = SbieDll_InitPStore();
+            Cred_PStore = AsbxDll_InitPStore();
             if (Cred_PStore)
                 return TRUE;
         }
     }
 
-    SbieApi_Log(2213, NULL);
+    AsbxApi_Log(2213, NULL);
     SetLastError(ERROR_NO_SUCH_LOGON_SESSION);
     return FALSE;
 }
@@ -264,10 +264,10 @@ _FX WCHAR *Cred_GetName(
     name = Dll_Alloc(len * sizeof(WCHAR));
 
     if (DomainName)
-        Sbie_snwprintf(name, len, L"%s%s-%s", Cred_DomainCred, DomainName, TargetName);
+        Asbx_snwprintf(name, len, L"%s%s-%s", Cred_DomainCred, DomainName, TargetName);
     else
-        //Sbie_snwprintf(name, len, L"%s%08X-%s", Cred_SimpleCred, Type, TargetName);
-        Sbie_snwprintf(name, len, L"%s-%s", Cred_SimpleCred, TargetName);
+        //Asbx_snwprintf(name, len, L"%s%08X-%s", Cred_SimpleCred, Type, TargetName);
+        Asbx_snwprintf(name, len, L"%s-%s", Cred_SimpleCred, TargetName);
 
     return name;
 }
@@ -670,7 +670,7 @@ _FX BOOL Cred_WriteItem(const WCHAR *name, void *data, ULONG len)
 
     hr = IPStore_WriteItem(
         Cred_PStore, PST_KEY_CURRENT_USER,
-        &GUID_SANDBOXIE, &GUID_SANDBOXIE, name,
+        &GUID_ASBX, &GUID_ASBX, name,
         len, data, NULL, 0, 0);
 
     if (FAILED(hr)) {
@@ -682,15 +682,15 @@ _FX BOOL Cred_WriteItem(const WCHAR *name, void *data, ULONG len)
         typeinfo.szDisplayName = (WCHAR *)ProductName;
         hr = IPStore_CreateType(
             Cred_PStore, PST_KEY_CURRENT_USER,
-            &GUID_SANDBOXIE, &typeinfo, 0);
+            &GUID_ASBX, &typeinfo, 0);
 
         hr = IPStore_CreateSubtype(
             Cred_PStore, PST_KEY_CURRENT_USER,
-            &GUID_SANDBOXIE, &GUID_SANDBOXIE, &typeinfo, NULL, 0);
+            &GUID_ASBX, &GUID_ASBX, &typeinfo, NULL, 0);
 
         hr = IPStore_WriteItem(
             Cred_PStore, PST_KEY_CURRENT_USER,
-            &GUID_SANDBOXIE, &GUID_SANDBOXIE, name,
+            &GUID_ASBX, &GUID_ASBX, name,
             len, data, NULL, 0, 0);
     }
 
@@ -730,8 +730,8 @@ _FX BOOL Cred_CredWriteW(void *pCredential, ULONG Flags)
 
     /*if (Cred_Trace) {
         WCHAR msg[1024];
-        Sbie_snwprintf(msg, 1024, L"CredWriteW: %s (%d)", cred->TargetName, cred->Type);
-        SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
+        Asbx_snwprintf(msg, 1024, L"CredWriteW: %s (%d)", cred->TargetName, cred->Type);
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     }*/
 
     name = Cred_GetName(NULL, cred->TargetName, cred->Type);
@@ -769,7 +769,7 @@ _FX BOOL Cred_CredReadW(
 
     hr = IPStore_ReadItem(
         Cred_PStore, PST_KEY_CURRENT_USER,
-        &GUID_SANDBOXIE, &GUID_SANDBOXIE, name,
+        &GUID_ASBX, &GUID_ASBX, name,
         &mrshcred_len, &mrshcred, NULL, 0);
 
     Dll_Free(name);
@@ -801,8 +801,8 @@ _FX BOOL Cred_CredReadW(
 
     /*if (Cred_Trace) {
         WCHAR msg[1024];
-        Sbie_snwprintf(msg, 1024, L"CredReadW: %s (%d) = %d", TargetName, Type, FAILED(hr) ? ok : (ok ? 2 : -1));
-        SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
+        Asbx_snwprintf(msg, 1024, L"CredReadW: %s (%d) = %d", TargetName, Type, FAILED(hr) ? ok : (ok ? 2 : -1));
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     }*/
 
     return ok;
@@ -914,7 +914,7 @@ _FX BOOL Cred_CredReadDomainCredentialsW(
 
             hr = IPStore_ReadItem(
                 Cred_PStore, PST_KEY_CURRENT_USER,
-                &GUID_SANDBOXIE, &GUID_SANDBOXIE, name,
+                &GUID_ASBX, &GUID_ASBX, name,
                 &mrshcred_len, &mrshcred, NULL, 0);
 
             Dll_Free(name);
@@ -1031,7 +1031,7 @@ _FX BOOL Cred_CredEnumerateW(
 
     hr = IPStore_EnumItems(
         Cred_PStore, PST_KEY_CURRENT_USER,
-        &GUID_SANDBOXIE, &GUID_SANDBOXIE, 0, &pEnum);
+        &GUID_ASBX, &GUID_ASBX, 0, &pEnum);
 
     if (SUCCEEDED(hr)) {
 
@@ -1067,7 +1067,7 @@ _FX BOOL Cred_CredEnumerateW(
 
             hr = IPStore_ReadItem(
                 Cred_PStore, PST_KEY_CURRENT_USER,
-                &GUID_SANDBOXIE, &GUID_SANDBOXIE, name,
+                &GUID_ASBX, &GUID_ASBX, name,
                 &mrshcred_len, &mrshcred, NULL, 0);
 
             if (SUCCEEDED(hr) && num_mrshcreds < 510) {
@@ -1375,7 +1375,7 @@ _FX BOOL Cred_CredWriteDomainCredentialsA(
 /*_FX BOOL Cred_CredGetTargetInfoW(
     void *pTargetName, ULONG Flags, void **pTargetInfo)
 {
-    SbieApi_Log(2205, L"CredGetTargetInfoW");
+    AsbxApi_Log(2205, L"CredGetTargetInfoW");
     return __sys_CredGetTargetInfoW(pTargetName, Flags, pTargetInfo);
 }*/
 
@@ -1388,7 +1388,7 @@ _FX BOOL Cred_CredWriteDomainCredentialsA(
 /*_FX BOOL Cred_CredGetTargetInfoA(
     void *pTargetName, ULONG Flags, void **pTargetInfo)
 {
-    SbieApi_Log(2205, L"CredGetTargetInfoA");
+    AsbxApi_Log(2205, L"CredGetTargetInfoA");
     return __sys_CredGetTargetInfoA(pTargetName, Flags, pTargetInfo);
 }*/
 
@@ -1442,7 +1442,7 @@ _FX BOOL Cred_CredReadDomainCredentialsA(
     void *pTargetInfo, ULONG Flags, ULONG *pCount, void ***ppCredentials)
 {
     // todo
-    SbieApi_Log(2205, L"CredReadDomainCredentialsA");
+    AsbxApi_Log(2205, L"CredReadDomainCredentialsA");
     return __sys_CredReadDomainCredentialsA(
                                 pTargetInfo, Flags, pCount, ppCredentials);
 }
@@ -1457,6 +1457,6 @@ _FX BOOL Cred_CredEnumerateA(
     void *pFilter, ULONG Flags, ULONG *pCount, void ***ppCredentials)
 {
     // todo
-    //SbieApi_Log(2205, L"CredEnumerateA");
+    //AsbxApi_Log(2205, L"CredEnumerateA");
     return __sys_CredEnumerateA(pFilter, Flags, pCount, ppCredentials);
 }

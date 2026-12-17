@@ -403,9 +403,9 @@ _FX BOOLEAN Proc_Init(void)
     // service-name environment variable so child processes cannot inherit it
     //
 
-    if ((Dll_ProcessFlags & (SBIE_FLAG_PARENT_WAS_START_EXE |
-                             SBIE_FLAG_PROCESS_IS_START_EXE |
-                             SBIE_FLAG_IMAGE_FROM_SBIE_DIR)) == SBIE_FLAG_PARENT_WAS_START_EXE) {
+    if ((Dll_ProcessFlags & (ASBX_FLAG_PARENT_WAS_START_EXE |
+                             ASBX_FLAG_PROCESS_IS_START_EXE |
+                             ASBX_FLAG_IMAGE_FROM_ASBX_DIR)) == ASBX_FLAG_PARENT_WAS_START_EXE) {
 
         static const WCHAR *ServiceName_EnvVar = ENV_VAR_PFX L"SERVICE_NAME";
         ULONG name_len = GetEnvironmentVariableW(ServiceName_EnvVar, NULL, 0);
@@ -439,12 +439,12 @@ _FX BOOLEAN Proc_Init(void)
     // intercept and fake success for NtSetInformationProcess
     //
 
-    SBIEDLL_HOOK(Proc_,NtSetInformationProcess);
+    ASBXDLL_HOOK(Proc_,NtSetInformationProcess);
 
-    SBIEDLL_HOOK(Proc_,NtQueryInformationProcess);
+    ASBXDLL_HOOK(Proc_,NtQueryInformationProcess);
 
     if (Dll_OsBuild >= 14942) // Windows 10
-        SbieDll_DisableCHPE();
+        AsbxDll_DisableCHPE();
 
     //
     // RtlCreateProcessParameters
@@ -455,12 +455,12 @@ _FX BOOLEAN Proc_Init(void)
         P_RtlCreateProcessParametersEx RtlCreateProcessParametersEx =
             (P_RtlCreateProcessParametersEx) GetProcAddress(
                 Dll_Ntdll, "RtlCreateProcessParametersEx");
-        SBIEDLL_HOOK(Proc_,RtlCreateProcessParametersEx);
+        ASBXDLL_HOOK(Proc_,RtlCreateProcessParametersEx);
 
         P_NtCreateUserProcess NtCreateUserProcess =
             (P_NtCreateUserProcess) GetProcAddress(
                 Dll_Ntdll, "NtCreateUserProcess");
-        SBIEDLL_HOOK(Proc_,NtCreateUserProcess);
+        ASBXDLL_HOOK(Proc_,NtCreateUserProcess);
     }
 
     //
@@ -480,7 +480,7 @@ _FX BOOLEAN Proc_Init(void)
 		status = LdrGetProcedureAddress(
 			Dll_KernelBase, &ansi, 0, (void **)&UpdateProcThreadAttribute);
 		if (NT_SUCCESS(status))
-			SBIEDLL_HOOK(Proc_, UpdateProcThreadAttribute);
+			ASBXDLL_HOOK(Proc_, UpdateProcThreadAttribute);
 	}
 
     //
@@ -495,7 +495,7 @@ _FX BOOLEAN Proc_Init(void)
         status = LdrGetProcedureAddress(
             Dll_KernelBase, &ansi, 0, (void**)&SetProcessMitigationPolicy);
         if (NT_SUCCESS(status))
-            SBIEDLL_HOOK(Proc_, SetProcessMitigationPolicy);
+            ASBXDLL_HOOK(Proc_, SetProcessMitigationPolicy);
 
         if (Config_GetSettingsForImageName_bool(L"FakeProcessMitigations", FALSE)) {
             void* GetProcessMitigationPolicy = NULL;
@@ -503,7 +503,7 @@ _FX BOOLEAN Proc_Init(void)
             status = LdrGetProcedureAddress(
                 Dll_KernelBase, &ansi, 0, (void**)&GetProcessMitigationPolicy);
             if (NT_SUCCESS(status)) {
-                SBIEDLL_HOOK(Proc_, GetProcessMitigationPolicy);
+                ASBXDLL_HOOK(Proc_, GetProcessMitigationPolicy);
             }
         }
     }
@@ -524,7 +524,7 @@ _FX BOOLEAN Proc_Init(void)
         status = LdrGetProcedureAddress(
             Dll_KernelBase, &ansi, 0, (void**)&CreateAppContainerToken);
         if (NT_SUCCESS(status))
-            SBIEDLL_HOOK(Proc_, CreateAppContainerToken);
+            ASBXDLL_HOOK(Proc_, CreateAppContainerToken);
 
         //
         // hooking CreateAppContainerToken alone leaves a gap: sandbox
@@ -538,7 +538,7 @@ _FX BOOLEAN Proc_Init(void)
         status = LdrGetProcedureAddress(
             Dll_Ntdll, &ansi, 0, (void**)&NtCreateLowBoxToken);
         if (NT_SUCCESS(status))
-            SBIEDLL_HOOK(Proc_, NtCreateLowBoxToken);
+            ASBXDLL_HOOK(Proc_, NtCreateLowBoxToken);
     }
 
     //
@@ -558,7 +558,7 @@ _FX BOOLEAN Proc_Init(void)
             Dll_Kernel32, &ansi, 0, (void **)&CreateProcessInternalW);
     }
 
-    SBIEDLL_HOOK(Proc_,CreateProcessInternalW);
+    ASBXDLL_HOOK(Proc_,CreateProcessInternalW);
 
     //
     // ExitProcess
@@ -566,14 +566,14 @@ _FX BOOLEAN Proc_Init(void)
 
     if (Dll_ImageType == DLL_IMAGE_SERVICE_MODEL_REG) {
 
-        SBIEDLL_HOOK(Proc_,ExitProcess);
+        ASBXDLL_HOOK(Proc_,ExitProcess);
     }
 
     //
     // WinExec
     //
 
-    SBIEDLL_HOOK(Proc_,WinExec);
+    ASBXDLL_HOOK(Proc_,WinExec);
 
     //
     // NtCreateProcessEx
@@ -585,7 +585,7 @@ _FX BOOLEAN Proc_Init(void)
     //        (P_NtCreateProcessEx) GetProcAddress(
     //            Dll_Ntdll, "NtCreateProcessEx");
 
-    //    SBIEDLL_HOOK(Proc_,NtCreateProcessEx);
+    //    ASBXDLL_HOOK(Proc_,NtCreateProcessEx);
     //}
 
     return TRUE;
@@ -593,18 +593,18 @@ _FX BOOLEAN Proc_Init(void)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_DisableCHPE
+// AsbxDll_DisableCHPE
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_DisableCHPE(void)
+_FX BOOLEAN AsbxDll_DisableCHPE(void)
 {
     HMODULE module = Dll_Ntdll;
 
     P_LdrQueryImageFileExecutionOptionsEx LdrQueryImageFileExecutionOptionsEx =
         (P_LdrQueryImageFileExecutionOptionsEx) GetProcAddress(
             Dll_Ntdll, "LdrQueryImageFileExecutionOptionsEx");
-    SBIEDLL_HOOK(Proc_, LdrQueryImageFileExecutionOptionsEx);
+    ASBXDLL_HOOK(Proc_, LdrQueryImageFileExecutionOptionsEx);
 
     return TRUE;
 }
@@ -623,7 +623,7 @@ _FX BOOLEAN Proc_Init_AdvApi(HMODULE module)
             (P_CreateProcessWithTokenW) GetProcAddress(
                 module, "CreateProcessWithTokenW");
 
-        SBIEDLL_HOOK(Proc_,CreateProcessWithTokenW);
+        ASBXDLL_HOOK(Proc_,CreateProcessWithTokenW);
     }
 
     __sys_GetTokenInformation = (P_GetTokenInformation) GetProcAddress(module, "GetTokenInformation");
@@ -703,8 +703,8 @@ _FX BOOL Proc_UpdateProcThreadAttribute(
     if (Attribute == 0x0002000d) //PROC_THREAD_ATTRIBUTE_JOB_LIST
     {
         extern BOOLEAN SysInfo_CanUseJobs;
-        extern BOOLEAN SysInfo_UseSbieJob;
-        if (!SysInfo_CanUseJobs && SysInfo_UseSbieJob)
+        extern BOOLEAN SysInfo_UseAsbxJob;
+        if (!SysInfo_CanUseJobs && SysInfo_UseAsbxJob)
             return TRUE;
     }
 
@@ -1003,11 +1003,11 @@ _FX NTSTATUS Proc_NtCreateLowBoxToken(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FindArgumentEnd
+// AsbxDll_FindArgumentEnd
 //---------------------------------------------------------------------------
 
 
-_FX const WCHAR* SbieDll_FindArgumentEnd(const WCHAR* arguments)
+_FX const WCHAR* AsbxDll_FindArgumentEnd(const WCHAR* arguments)
 {
     //
     // when supplying: "aaaa \"bb cc\"ddd\"e\\"f\" gg hh \\"ii \"jjjj kkkk"
@@ -1161,7 +1161,7 @@ _FX BOOL Proc_CreateProcessInternalW(
     }
 
     // OriginalToken BEGIN
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
     // OriginalToken END
     {
         // $Workaround$ - 3rd party fix
@@ -1175,7 +1175,7 @@ _FX BOOL Proc_CreateProcessInternalW(
                 if (Proc_IsLikelyElectronProcess(lpCommandLine))
                 {
                     const WCHAR* strings[] = { (name && *name) ? name + 1 : L"unnamed", lpApplicationName, NULL };
-                    SbieApi_LogMsgExt(-1, 2189, strings);
+                    AsbxApi_LogMsgExt(-1, 2189, strings);
                 }
 
 
@@ -1429,7 +1429,7 @@ _FX BOOL Proc_CreateProcessInternalW(
         //
 
         /*if (hToken && (! Dll_IsSystemSid)
-                   && (Dll_ProcessFlags & SBIE_FLAG_IMAGE_FROM_SBIE_DIR)) {
+                   && (Dll_ProcessFlags & ASBX_FLAG_IMAGE_FROM_ASBX_DIR)) {
 
             ok = Proc_CreateProcessInternalW_3(
                     hToken, lpCommandLine, lpCurrentDirectory, dwCreationFlags,
@@ -1502,12 +1502,12 @@ _FX BOOL Proc_CreateProcessInternalW(
     if(lpApplicationName) {
         const WCHAR* lpProgram = wcsrchr(lpApplicationName, L'\\');
         if (lpProgram) {
-            if (SbieDll_CheckStringInList(lpProgram + 1, NULL, L"BreakoutProcess")
-                || SbieDll_CheckPatternInList(lpApplicationName, (ULONG)(lpProgram - lpApplicationName),  NULL, L"BreakoutFolder")) {
+            if (AsbxDll_CheckStringInList(lpProgram + 1, NULL, L"BreakoutProcess")
+                || AsbxDll_CheckPatternInList(lpApplicationName, (ULONG)(lpProgram - lpApplicationName),  NULL, L"BreakoutFolder")) {
                 
                 const WCHAR* lpArguments = NULL;
                 if (lpCommandLine)
-                    lpArguments = SbieDll_FindArgumentEnd(lpCommandLine);
+                    lpArguments = AsbxDll_FindArgumentEnd(lpCommandLine);
 
                 WCHAR *mybuf = Dll_Alloc((wcslen(lpApplicationName) + 2 + (lpArguments ? wcslen(lpArguments) + 8192 : 0) + 1) * sizeof(WCHAR));
                 if (mybuf) {
@@ -1533,7 +1533,7 @@ _FX BOOL Proc_CreateProcessInternalW(
                         WCHAR* temp = Dll_Alloc(sizeof(WCHAR) * 8192);
 
                         for (const WCHAR* ptr = lpArguments; *ptr != L'\0';) {
-                            WCHAR* end = (WCHAR*)SbieDll_FindArgumentEnd(ptr);
+                            WCHAR* end = (WCHAR*)AsbxDll_FindArgumentEnd(ptr);
                             ULONG len = (ULONG)(end - ptr);
                             if (len > 0) {
                                 WCHAR savechar = *end;
@@ -1551,10 +1551,10 @@ _FX BOOL Proc_CreateProcessInternalW(
                                     if (hFile != INVALID_HANDLE_VALUE) {
 
                                         BOOLEAN is_copy;
-                                        LONG status = SbieDll_GetHandlePath(hFile, temp, &is_copy);
+                                        LONG status = AsbxDll_GetHandlePath(hFile, temp, &is_copy);
                                         if (status == 0 && is_copy) {
 
-                                            SbieDll_TranslateNtToDosPath(temp);
+                                            AsbxDll_TranslateNtToDosPath(temp);
                                             ptr = temp;
                                             len = wcslen(ptr);
                                         } 
@@ -1592,7 +1592,7 @@ _FX BOOL Proc_CreateProcessInternalW(
                         |   BELOW_NORMAL_PRIORITY_CLASS | IDLE_PRIORITY_CLASS
                         |   CREATE_UNICODE_ENVIRONMENT);
 
-                    ok = SbieDll_RunSandboxed(L"*UNBOXED*", mybuf, lpCurrentDirectory, crflags2, lpStartupInfo, lpProcessInformation);
+                    ok = AsbxDll_RunSandboxed(L"*UNBOXED*", mybuf, lpCurrentDirectory, crflags2, lpStartupInfo, lpProcessInformation);
 
                     err = GetLastError();
 
@@ -1642,7 +1642,7 @@ _FX BOOL Proc_CreateProcessInternalW(
     if (Config_GetSettingsForImageName_bool(L"DropAppContainerToken", Dll_CompartmentMode ? FALSE : TRUE)) {
         if (Secure_IsAppContainerToken(hToken)) {
             hToken = NULL;
-            SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, L"Dropped AppContainer Token");
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, L"Dropped AppContainer Token");
         }
     }
 
@@ -1651,18 +1651,18 @@ _FX BOOL Proc_CreateProcessInternalW(
     //
 
     // OriginalToken BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
     {
         extern BOOLEAN Scm_MsiServer_Systemless;
         if (Dll_ImageType == DLL_IMAGE_MSI_INSTALLER && Scm_MsiServer_Systemless 
-            && !SbieApi_QueryConfBool(NULL, L"RunServicesAsSystem", FALSE) && !SbieApi_QueryConfBool(NULL, L"MsiInstallerExemptions", FALSE)) {
+            && !AsbxApi_QueryConfBool(NULL, L"RunServicesAsSystem", FALSE) && !AsbxApi_QueryConfBool(NULL, L"MsiInstallerExemptions", FALSE)) {
             // this is a simple workaround for the MSI installer to work properly
             hToken = NULL;
 		    lpProcessAttributes = NULL;
         }
 
-        TlsData->proc_create_process_fake_admin = (Secure_FakeAdmin == FALSE && SbieApi_QueryConfBool(NULL, L"FakeAdminRights", (Dll_ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0));
-        //TlsData->proc_create_process_fake_admin = (Dll_ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0;
+        TlsData->proc_create_process_fake_admin = (Secure_FakeAdmin == FALSE && AsbxApi_QueryConfBool(NULL, L"FakeAdminRights", (Dll_ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0));
+        //TlsData->proc_create_process_fake_admin = (Dll_ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0;
 
         ok = __sys_CreateProcessInternalW(
             hToken, lpApplicationName, lpCommandLine,
@@ -1684,8 +1684,8 @@ _FX BOOL Proc_CreateProcessInternalW(
     dwCreationFlags |= CREATE_SUSPENDED;
 
     // no longer required see comment in GuiServer::GetJobObjectForAssign
-    //extern BOOLEAN SysInfo_UseSbieJob;
-    //if (SysInfo_UseSbieJob) {
+    //extern BOOLEAN SysInfo_UseAsbxJob;
+    //if (SysInfo_UseAsbxJob) {
     //    dwCreationFlags &= ~CREATE_BREAKAWAY_FROM_JOB;
     //}
 
@@ -1741,8 +1741,8 @@ _FX BOOL Proc_CreateProcessInternalW(
         }
     }
 
-    TlsData->proc_create_process_fake_admin = (Secure_FakeAdmin == FALSE && SbieApi_QueryConfBool(NULL, L"FakeAdminRights", (Dll_ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0));
-    //TlsData->proc_create_process_fake_admin = (Dll_ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0;
+    TlsData->proc_create_process_fake_admin = (Secure_FakeAdmin == FALSE && AsbxApi_QueryConfBool(NULL, L"FakeAdminRights", (Dll_ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0));
+    //TlsData->proc_create_process_fake_admin = (Dll_ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0;
 
     ok = __sys_CreateProcessInternalW(
         NULL, lpApplicationName, lpCommandLine,
@@ -1872,7 +1872,7 @@ _FX BOOL Proc_CreateProcessInternalW(
                     else
                     {
                         ResumeThread(lpProcessInformation->hThread);
-                        SbieApi_Log(2224, L"%S [%S]", Dll_ImageName, Dll_BoxName);
+                        AsbxApi_Log(2224, L"%S [%S]", Dll_ImageName, Dll_BoxName);
                         g_boolWasWerFaultLastProcess = TRUE;
                         // let WerFault run for a while to create its DMP before we let the crashing process exit.
                         WaitForSingleObject(lpProcessInformation->hProcess, 30000);
@@ -1927,20 +1927,20 @@ finish:
                 err = ERROR_CANCELLED;
         }
         //else
-        //    SbieApi_Log(2226, L"%S [%S]", Dll_ImageName, Dll_BoxName);
+        //    AsbxApi_Log(2226, L"%S [%S]", Dll_ImageName, Dll_BoxName);
     }
 
     /*if ((! ok) && (err == ERROR_ELEVATION_REQUIRED)) {
 
-        insert env var SBIE_OVERRIDE_PARENT_PID
+        insert env var ASBX_OVERRIDE_PARENT_PID
         run through AsbxSvc
-        hook NtQueryInformationProcess if env var SBIE_OVERRIDE_PARENT_PID exists
+        hook NtQueryInformationProcess if env var ASBX_OVERRIDE_PARENT_PID exists
     }*/
 
     {
         WCHAR msg[1024];
-        Sbie_snwprintf(msg, 1024, L"CreateProcess: %s (%s); err=%d", lpApplicationName ? lpApplicationName : L"[noName]", lpCommandLine ? lpCommandLine : L"[noCmd]", ok ? 0 : err);
-        SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
+        Asbx_snwprintf(msg, 1024, L"CreateProcess: %s (%s); err=%d", lpApplicationName ? lpApplicationName : L"[noName]", lpCommandLine ? lpCommandLine : L"[noCmd]", ok ? 0 : err);
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     }
 
     //
@@ -1981,13 +1981,13 @@ _FX BOOL Proc_AlternateCreateProcess(
     void *lpCurrentDirectory, LPPROCESS_INFORMATION lpProcessInformation,
     BOOL *ReturnValue)
 {
-    if (SbieApi_QueryConfBool(NULL, L"BlockSoftwareUpdaters", TRUE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"BlockSoftwareUpdaters", TRUE)) {
         if (Proc_IsSoftwareUpdateW(lpApplicationName ? lpApplicationName : lpCommandLine)) {
 
             SetLastError(ERROR_ACCESS_DENIED);
             *ReturnValue = FALSE;
 
-            SbieApi_MonitorPutMsg(MONITOR_OTHER, L"Blocked start of an updater");
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER, L"Blocked start of an updater");
             return TRUE;        // exit CreateProcessInternal
         }
     }
@@ -2008,18 +2008,18 @@ _FX BOOL Proc_AlternateCreateProcess(
         return TRUE;        // exit CreateProcessInternal
     }
 
-    if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_DCOMLAUNCH && lpApplicationName
+    if (Dll_ImageType == DLL_IMAGE_ASBX_DCOMLAUNCH && lpApplicationName
             && wcsistr(lpApplicationName, L"klwtblfs.exe")) {
         // don't start Kaspersky Anti Virus klwtblfs.exe component
         // because Kaspersky protects the process and we can't put
-        // it into a job or inject SbieLow and so on
-        SbieApi_MonitorPutMsg(MONITOR_OTHER, L"Blocked start of klwtblfs.exe");
+        // it into a job or inject AsbxLow and so on
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER, L"Blocked start of klwtblfs.exe");
         return TRUE;        // exit CreateProcessInternal
     }
-    if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_DCOMLAUNCH && lpCommandLine
+    if (Dll_ImageType == DLL_IMAGE_ASBX_DCOMLAUNCH && lpCommandLine
         && wcsistr(lpCommandLine, L"smartscreen.exe")) {
 
-        SbieApi_MonitorPutMsg(MONITOR_OTHER, L"Blocked start of smartscreen.exe");
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER, L"Blocked start of smartscreen.exe");
         return TRUE;        // exit CreateProcessInternal
     }
     return FALSE;           // continue with CreateProcessInternal
@@ -2136,7 +2136,7 @@ _FX BOOL Proc_ImpersonateSelf(BOOLEAN Enable)
 
     creation_flags &= ~CREATE_NEW_CONSOLE;
 
-    ok = SbieDll_RunSandboxed(L"", cmd, dir, creation_flags,
+    ok = AsbxDll_RunSandboxed(L"", cmd, dir, creation_flags,
                               StartupInfo, ProcessInformation);
 
     err = GetLastError();
@@ -2179,12 +2179,12 @@ _FX WCHAR *Proc_SelectCurrentDirectory(const WCHAR *lpCurrentDirectory)
 
         BOOLEAN IsBoxedPath;
         NTSTATUS status =
-                    SbieDll_GetHandlePath(FileHandle, path, &IsBoxedPath);
+                    AsbxDll_GetHandlePath(FileHandle, path, &IsBoxedPath);
 
         NtClose(FileHandle);
 
         if (NT_SUCCESS(status) || status == STATUS_BAD_INITIAL_PC) {
-            if (IsBoxedPath && SbieDll_TranslateNtToDosPath(path)) {
+            if (IsBoxedPath && AsbxDll_TranslateNtToDosPath(path)) {
 
                 return path;
             }
@@ -2359,7 +2359,7 @@ _FX void Proc_FixBatchCommandLine(
         }
     }
 
-    SbieApi_Log(2205, L"Batch Command Line");
+    AsbxApi_Log(2205, L"Batch Command Line");
 }
 
 
@@ -2372,11 +2372,11 @@ _FX void Proc_StoreImagePath(THREAD_DATA *TlsData, HANDLE FileHandle)
 {
     WCHAR *path = Dll_Alloc(sizeof(WCHAR) * 8192);
 
-    NTSTATUS status = SbieDll_GetHandlePath(
+    NTSTATUS status = AsbxDll_GetHandlePath(
                         FileHandle, path, &TlsData->proc_image_is_copy);
 
     if (NT_SUCCESS(status)) {
-        if (! SbieDll_TranslateNtToDosPath(path))
+        if (! AsbxDll_TranslateNtToDosPath(path))
             status = STATUS_UNSUCCESSFUL;
     }
 
@@ -2707,17 +2707,17 @@ _FX UINT Proc_WinExec(LPCSTR lpCmdLine, UINT uCmdShow)
 _FX void Proc_ExitProcess(UINT ExitCode)
 {
     if (ExitCode != 0)
-        SbieApi_Log(2108, Dll_ImageName);
+        AsbxApi_Log(2108, Dll_ImageName);
     __sys_ExitProcess(0);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_RunFromHome
+// AsbxDll_RunFromHome
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_RunFromHome(
+_FX BOOLEAN AsbxDll_RunFromHome(
     const WCHAR *pgmName, const WCHAR *pgmArgs,
     STARTUPINFOW *si, PROCESS_INFORMATION *pi)
 {
@@ -2818,7 +2818,7 @@ _FX BOOLEAN SbieDll_RunFromHome(
     Dll_Free(path);
 
     if (! ok) {
-        SbieApi_Log(2313, L"%S (%d)", pgmName, err);
+        AsbxApi_Log(2313, L"%S (%d)", pgmName, err);
         SetLastError(err);
         return FALSE;
     }
@@ -2871,7 +2871,7 @@ _FX BOOLEAN Proc_CheckMailer(const WCHAR *ImagePath, BOOLEAN IsBoxedPath)
 
     if (! should_check_openfilepath) {
 
-        WCHAR *mail_pgm = SbieDll_AssocQueryProgram(L"mailto");
+        WCHAR *mail_pgm = AsbxDll_AssocQueryProgram(L"mailto");
 
         if (mail_pgm) {
 
@@ -2929,7 +2929,7 @@ _FX BOOLEAN Proc_CheckMailer(const WCHAR *ImagePath, BOOLEAN IsBoxedPath)
         memzero(value, sizeof(value));
 
         while (! ok) {
-            LONG rc = SbieApi_QueryConfAsIs(
+            LONG rc = AsbxApi_QueryConfAsIs(
                 NULL, L"OpenFilePath", idx, value, 500 * sizeof(WCHAR));
             ++idx;
             if (rc == 0) {
@@ -2944,7 +2944,7 @@ _FX BOOLEAN Proc_CheckMailer(const WCHAR *ImagePath, BOOLEAN IsBoxedPath)
         }
 
         while (! ok) {
-            LONG rc = SbieApi_QueryConfAsIs(
+            LONG rc = AsbxApi_QueryConfAsIs(
                 NULL, L"OpenPipePath", idx, value, 500 * sizeof(WCHAR));
             ++idx;
             if (rc == 0) {
@@ -2960,7 +2960,7 @@ _FX BOOLEAN Proc_CheckMailer(const WCHAR *ImagePath, BOOLEAN IsBoxedPath)
     }
 
     if (! ok)
-        SbieApi_Log(2212, imgName);
+        AsbxApi_Log(2212, imgName);
 
     return ok;
 }
@@ -2989,7 +2989,7 @@ _FX BOOLEAN Proc_IsSoftwareUpdateW(const WCHAR *path)
     if (Ldr_BoxedImage)
         return FALSE;
 
-    mp_flags = SbieDll_MatchPath(L'f', Ldr_ImageTruePath);
+    mp_flags = AsbxDll_MatchPath(L'f', Ldr_ImageTruePath);
     if (PATH_IS_OPEN(mp_flags))
         return FALSE;
 
@@ -3015,7 +3015,7 @@ _FX BOOLEAN Proc_IsSoftwareUpdateW(const WCHAR *path)
     //    MatchDirs = Dirs;
     //    SoftName = L"Google Chrome";
     //
-    //} else if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_DCOMLAUNCH) {
+    //} else if (Dll_ImageType == DLL_IMAGE_ASBX_DCOMLAUNCH) {
     //
     //    if (! Proc_IsProcessRunning(L"msedge.exe"))
     //        return FALSE;
@@ -3054,7 +3054,7 @@ _FX BOOLEAN Proc_IsSoftwareUpdateW(const WCHAR *path)
     //    Dll_Free(path2);
     //}
 
-    IsUpdate = SbieDll_CheckPatternInList(path, wcslen(path), NULL, L"SoftwareUpdater");
+    IsUpdate = AsbxDll_CheckPatternInList(path, wcslen(path), NULL, L"SoftwareUpdater");
 
     //
     // issue message and return
@@ -3062,10 +3062,10 @@ _FX BOOLEAN Proc_IsSoftwareUpdateW(const WCHAR *path)
 
     if (IsUpdate) {
 
-        //SbieApi_Log(2191, SoftName);
-        SbieApi_Log(2191, Dll_ImageName);
-        SbieApi_Log(2192, NULL);
-        //SbieApi_Log(2193, NULL);
+        //AsbxApi_Log(2191, SoftName);
+        AsbxApi_Log(2191, Dll_ImageName);
+        AsbxApi_Log(2192, NULL);
+        //AsbxApi_Log(2193, NULL);
     }
 
     return IsUpdate;
@@ -3083,17 +3083,17 @@ _FX BOOLEAN Proc_IsSoftwareUpdateW(const WCHAR *path)
 //    BOOLEAN found = FALSE;
 //
 //    ULONG pid_count = 0;
-//    SbieApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
+//    AsbxApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
 //    pid_count += 128;
 //
 //    pids = Dll_AllocTemp(sizeof(ULONG) * pid_count);
-//    SbieApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
+//    AsbxApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
 //
 //    for (i = 0; i < pid_count; ++i) {
 //
 //        WCHAR image[128];
 //        HANDLE pids_i = (HANDLE) (ULONG_PTR) pids[i];
-//        SbieApi_QueryProcess(pids_i, NULL, image, NULL, NULL);
+//        AsbxApi_QueryProcess(pids_i, NULL, image, NULL, NULL);
 //        if (_wcsicmp(image, ImageToFind) == 0) {
 //
 //            found = TRUE;
@@ -3164,7 +3164,7 @@ _FX BOOLEAN Proc_Init_AdvPack(HMODULE module)
         P_RunSetupCommandW RunSetupCommandW = (P_RunSetupCommandW)
             GetProcAddress(module, "RunSetupCommandW");
         if (RunSetupCommandW) {
-            SBIEDLL_HOOK(Proc_,RunSetupCommandW);
+            ASBXDLL_HOOK(Proc_,RunSetupCommandW);
         }
     }
 
@@ -3241,7 +3241,7 @@ _FX BOOLEAN Proc_IsForcedElevation(
         return TRUE;
     }
 
-    if (cancelled && (Dll_ProcessFlags & SBIE_FLAG_DROP_RIGHTS))
+    if (cancelled && (Dll_ProcessFlags & ASBX_FLAG_DROP_RIGHTS))
         cancelled = FALSE;
 
     if (cancelled) {
@@ -3334,7 +3334,7 @@ _FX NTSTATUS Proc_NtSetInformationProcess(
 
         if ((InfoClass == ProcessAccessToken) && (! NT_SUCCESS(status))) {
 
-            //SbieApi_Log(2205, L"SetInformationProcess");
+            //AsbxApi_Log(2205, L"SetInformationProcess");
         }
     }
 
@@ -3362,7 +3362,7 @@ _FX NTSTATUS Proc_NtQueryInformationProcess(
             pbi->InheritedFromUniqueProcessId = Dll_ServicesProcessId;
     }
     else if ((ProcessInformationClass == ProcessImageFileName) && (NT_SUCCESS(status))) {    // caller requesting image file name?
-        if (NT_SUCCESS(SbieApi_QueryProcess(ProcessHandle, NULL, NULL, NULL, NULL)))    // is process sandboxed?
+        if (NT_SUCCESS(AsbxApi_QueryProcess(ProcessHandle, NULL, NULL, NULL, NULL)))    // is process sandboxed?
         {
             WCHAR *TruePath, *CopyPath;
             if (NT_SUCCESS(File_GetName(NULL, (UNICODE_STRING*)ProcessInformation, &TruePath, &CopyPath, NULL)))
@@ -3433,7 +3433,7 @@ _FX NTSTATUS Proc_NtCreateProcessEx(
     // Ntdll!PssNtCaptureSnapshot uses NtCreateProcessEx directly,
     // but we only support process creation through CreateProcessInternal
     //
-    SbieApi_Log(2205, L"NtCreateProcessEx (%d)", Dll_ProcessId);
+    AsbxApi_Log(2205, L"NtCreateProcessEx (%d)", Dll_ProcessId);
     return STATUS_ACCESS_DENIED;
 }
 
@@ -3459,7 +3459,7 @@ _FX void Proc_RestartProcessOutOfPcaJob(void)
     // placed in the sandbox job by GuiServer::InitProcess in AsbxSvc.
     //
     // this scenario is detected by Process_NotifyProcess_Create
-    // in core/drv/process.c and the SBIE_FLAG_PROCESS_IN_PCA_JOB is set
+    // in core/drv/process.c and the ASBX_FLAG_PROCESS_IN_PCA_JOB is set
     // which causes Dll_Ordinal1 to call us.
     //
     // we work around the PCA job problem by getting AsbxSvc to start
@@ -3493,10 +3493,10 @@ _FX void Proc_RestartProcessOutOfPcaJob(void)
         BOOLEAN is_copy;
         WCHAR *BoxedDirectory = Dll_AllocTemp(sizeof(WCHAR) * 8192);
         NTSTATUS status =
-            SbieDll_GetHandlePath(FileHandle, BoxedDirectory, &is_copy);
+            AsbxDll_GetHandlePath(FileHandle, BoxedDirectory, &is_copy);
 
         if (NT_SUCCESS(status) &&
-                        SbieDll_TranslateNtToDosPath(BoxedDirectory)) {
+                        AsbxDll_TranslateNtToDosPath(BoxedDirectory)) {
 
             wcscpy(Directory, BoxedDirectory);
         }
@@ -3509,7 +3509,7 @@ _FX void Proc_RestartProcessOutOfPcaJob(void)
     StartupInfo.dwFlags = STARTF_FORCEOFFFEEDBACK;
     memzero(&ProcessInformation, sizeof(PROCESS_INFORMATION));
 
-    ok = SbieDll_RunSandboxed(L"", CommandLine, Directory, 0,
+    ok = AsbxDll_RunSandboxed(L"", CommandLine, Directory, 0,
                               &StartupInfo, &ProcessInformation);
 
     if (ok) {

@@ -21,7 +21,7 @@
 //---------------------------------------------------------------------------
 
 
-#ifndef SBIEDLL_FORMATMESSAGE_ONLY
+#ifndef ASBXDLL_FORMATMESSAGE_ONLY
 
 
 #include <stdio.h>
@@ -40,7 +40,7 @@
 //---------------------------------------------------------------------------
 
 
-static void SbieDll_SetStartError(ULONG Level);
+static void AsbxDll_SetStartError(ULONG Level);
 
 
 //---------------------------------------------------------------------------
@@ -48,19 +48,19 @@ static void SbieDll_SetStartError(ULONG Level);
 //---------------------------------------------------------------------------
 
 
-static WCHAR *SbieDll_StartError = NULL;
+static WCHAR *AsbxDll_StartError = NULL;
 
-const WCHAR *Support_SbieSvcKeyPath =
-    L"\\registry\\machine\\system\\currentcontrolset\\services\\" SBIESVC;
+const WCHAR *Support_AsbxSvcKeyPath =
+    L"\\registry\\machine\\system\\currentcontrolset\\services\\" ASBXSVC;
 
 
 
 //---------------------------------------------------------------------------
-// SbieDll_SetStartError
+// AsbxDll_SetStartError
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_SetStartError(ULONG Level)
+_FX void AsbxDll_SetStartError(ULONG Level)
 {
     ULONG ErrorCode = GetLastError();
 
@@ -71,9 +71,9 @@ _FX void SbieDll_SetStartError(ULONG Level)
 
 	size_t len;
 
-    if (SbieDll_StartError) {
-        Dll_Free(SbieDll_StartError);
-        SbieDll_StartError = NULL;
+    if (AsbxDll_StartError) {
+        Dll_Free(AsbxDll_StartError);
+        AsbxDll_StartError = NULL;
     }
 
     FormatMessage(FormatFlags, NULL, ErrorCode,
@@ -81,9 +81,9 @@ _FX void SbieDll_SetStartError(ULONG Level)
                   (LPTSTR)&ErrorText, 0, NULL);
 
 	len = (wcslen(ErrorText) + 32);
-    SbieDll_StartError = Dll_Alloc(len * sizeof(WCHAR));
+    AsbxDll_StartError = Dll_Alloc(len * sizeof(WCHAR));
 
-    Sbie_snwprintf(SbieDll_StartError, len,
+    Asbx_snwprintf(AsbxDll_StartError, len,
              L"[%02X / %d] %s", Level, ErrorCode, ErrorText);
 
     LocalFree(ErrorText);
@@ -91,22 +91,22 @@ _FX void SbieDll_SetStartError(ULONG Level)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetStartError
+// AsbxDll_GetStartError
 //---------------------------------------------------------------------------
 
 
-_FX const WCHAR *SbieDll_GetStartError(void)
+_FX const WCHAR *AsbxDll_GetStartError(void)
 {
-    return SbieDll_StartError;
+    return AsbxDll_StartError;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_StartSbieSvc
+// AsbxDll_StartAsbxSvc
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_StartSbieSvc(BOOLEAN retry)
+_FX BOOLEAN AsbxDll_StartAsbxSvc(BOOLEAN retry)
 {
     typedef void *(*P_OpenSCManager)(void *p1, void *p2, ULONG acc);
     typedef void *(*P_OpenService)(void *hSCM, void *name, ULONG acc);
@@ -134,12 +134,12 @@ _FX BOOLEAN SbieDll_StartSbieSvc(BOOLEAN retry)
 
     for (retries = 0; retries < 3; ++retries) {
 
-        SBIE_INI_GET_VERSION_REQ req;
-        SBIE_INI_GET_VERSION_RPL *rpl;
+        ASBX_INI_GET_VERSION_REQ req;
+        ASBX_INI_GET_VERSION_RPL *rpl;
 
-        req.h.length = sizeof(SBIE_INI_GET_VERSION_REQ);
-        req.h.msgid = MSGID_SBIE_INI_GET_VERSION;
-        rpl = (SBIE_INI_GET_VERSION_RPL *)SbieDll_CallServer(&req.h);
+        req.h.length = sizeof(ASBX_INI_GET_VERSION_REQ);
+        req.h.msgid = MSGID_ASBX_INI_GET_VERSION;
+        rpl = (ASBX_INI_GET_VERSION_RPL *)AsbxDll_CallServer(&req.h);
         if (rpl) {
             Dll_Free(rpl);
             return TRUE;
@@ -152,7 +152,7 @@ _FX BOOLEAN SbieDll_StartSbieSvc(BOOLEAN retry)
 
                 hScm = pOpenSCManagerW(NULL, NULL, GENERIC_READ);
                 if (! hScm)
-                    SbieDll_SetStartError(0x11);
+                    AsbxDll_SetStartError(0x11);
             }
 
             if (hScm) {
@@ -160,9 +160,9 @@ _FX BOOLEAN SbieDll_StartSbieSvc(BOOLEAN retry)
                 void *hSvc = NULL;
                 if (pOpenServiceW) {
 
-                    hSvc = pOpenServiceW(hScm, SBIESVC, SERVICE_START);
+                    hSvc = pOpenServiceW(hScm, ASBXSVC, SERVICE_START);
                     if (! hSvc)
-                        SbieDll_SetStartError(0x22);
+                        AsbxDll_SetStartError(0x22);
 
                 } if (hSvc) {
 
@@ -176,7 +176,7 @@ _FX BOOLEAN SbieDll_StartSbieSvc(BOOLEAN retry)
                             ok = TRUE;*/
 
                         if (! ok)
-                            SbieDll_SetStartError(0x33);
+                            AsbxDll_SetStartError(0x33);
                     }
 
                     pCloseServiceHandle(hSvc);
@@ -214,11 +214,11 @@ _FX int Dll_NlsStrCmp(const WCHAR *s1, const WCHAR *s2, ULONG len)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_SetServiceRegistryValue
+// AsbxDll_SetServiceRegistryValue
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_SetServiceRegistryValue(
+_FX BOOLEAN AsbxDll_SetServiceRegistryValue(
     const WCHAR *name, ULONG type, const void *data, ULONG dataSize)
 {
     NTSTATUS          status;
@@ -229,7 +229,7 @@ _FX BOOLEAN SbieDll_SetServiceRegistryValue(
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL );
 
-    RtlInitUnicodeString(&objname, Support_SbieSvcKeyPath);
+    RtlInitUnicodeString(&objname, Support_AsbxSvcKeyPath);
 
     status = NtOpenKey(&handle, KEY_SET_VALUE, &objattrs);
     if (!NT_SUCCESS(status))
@@ -249,11 +249,11 @@ _FX BOOLEAN SbieDll_SetServiceRegistryValue(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetServiceRegistryValue
+// AsbxDll_GetServiceRegistryValue
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_GetServiceRegistryValue(
+_FX BOOLEAN AsbxDll_GetServiceRegistryValue(
     const WCHAR *name, void *kvpi, ULONG sizeof_kvpi)
 {
     NTSTATUS status;
@@ -265,7 +265,7 @@ _FX BOOLEAN SbieDll_GetServiceRegistryValue(
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    RtlInitUnicodeString(&objname, Support_SbieSvcKeyPath);
+    RtlInitUnicodeString(&objname, Support_AsbxSvcKeyPath);
 
     status = NtOpenKey(&handle, KEY_READ, &objattrs);
     if (! NT_SUCCESS(status))
@@ -287,11 +287,11 @@ _FX BOOLEAN SbieDll_GetServiceRegistryValue(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetLanguage
+// AsbxDll_GetLanguage
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_GetLanguage(BOOLEAN *rtl)
+_FX ULONG AsbxDll_GetLanguage(BOOLEAN *rtl)
 {
     static ULONG lang = 0;
     union {
@@ -303,7 +303,7 @@ _FX ULONG SbieDll_GetLanguage(BOOLEAN *rtl)
 
         lang = 1033;                            // default English
 
-        if (SbieDll_GetServiceRegistryValue(
+        if (AsbxDll_GetServiceRegistryValue(
                 L"Language", &u.info, sizeof(u))) {
 
             if (u.info.Type == REG_DWORD &&
@@ -361,11 +361,11 @@ _FX ULONG SbieDll_GetLanguage(BOOLEAN *rtl)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_KillOne
+// AsbxDll_KillOne
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_KillOne(ULONG ProcessId)
+_FX BOOLEAN AsbxDll_KillOne(ULONG ProcessId)
 {
     PROCESS_KILL_ONE_REQ req;
     MSG_HEADER *rpl;
@@ -375,7 +375,7 @@ _FX BOOLEAN SbieDll_KillOne(ULONG ProcessId)
     req.h.msgid = MSGID_PROCESS_KILL_ONE;
     req.pid = ProcessId;
 
-    rpl = SbieDll_CallServer(&req.h);
+    rpl = AsbxDll_CallServer(&req.h);
 
     if (rpl) {
         if (rpl->status == 0)
@@ -388,11 +388,11 @@ _FX BOOLEAN SbieDll_KillOne(ULONG ProcessId)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_KillAll
+// AsbxDll_KillAll
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_KillAll(ULONG SessionId, const WCHAR *BoxName)
+_FX BOOLEAN AsbxDll_KillAll(ULONG SessionId, const WCHAR *BoxName)
 {
     PROCESS_KILL_ALL_REQ req;
     MSG_HEADER *rpl;
@@ -403,7 +403,7 @@ _FX BOOLEAN SbieDll_KillAll(ULONG SessionId, const WCHAR *BoxName)
     req.session_id = SessionId;
     wcscpy(req.boxname, BoxName ? BoxName : Dll_BoxName);
 
-    rpl = SbieDll_CallServer(&req.h);
+    rpl = AsbxDll_CallServer(&req.h);
 
     if (rpl) {
         if (rpl->status == 0)
@@ -521,11 +521,11 @@ _FX NTSTATUS Dll_GetCurrentSidString(UNICODE_STRING *SidString)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetTokenElevationType
+// AsbxDll_GetTokenElevationType
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_GetTokenElevationType(void)
+_FX ULONG AsbxDll_GetTokenElevationType(void)
 {
     static BOOLEAN AlreadyChecked = FALSE;
     static ULONG   CachedResult   = TokenElevationTypeNone;
@@ -675,17 +675,17 @@ static UCHAR Support_BuiltinDomainRid[12] = {
 //---------------------------------------------------------------------------
 
 
-#endif  /* SBIEDLL_FORMATMESSAGE_ONLY */
+#endif  /* ASBXDLL_FORMATMESSAGE_ONLY */
 
 #if 1
 
 //---------------------------------------------------------------------------
-// SbieDll_FormatMessage_2
+// AsbxDll_FormatMessage_2
 //---------------------------------------------------------------------------
 
-extern int __CRTDECL Sbie_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
+extern int __CRTDECL Asbx_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
 
-_FX ULONG SbieDll_FormatMessage_2(WCHAR **text_ptr, const WCHAR **ins)
+_FX ULONG AsbxDll_FormatMessage_2(WCHAR **text_ptr, const WCHAR **ins)
 {
     //
     // for right-to-left language text files (Hebrew and Arabic),
@@ -748,13 +748,13 @@ _FX ULONG SbieDll_FormatMessage_2(WCHAR **text_ptr, const WCHAR **ins)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FormatMessage
+// AsbxDll_FormatMessage
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
+_FX WCHAR *AsbxDll_FormatMessage(ULONG code, const WCHAR **ins)
 {
-    static HMODULE SbieMsgDll   = NULL;
+    static HMODULE AsbxMsgDll   = NULL;
     const ULONG FormatFlags     = FORMAT_MESSAGE_FROM_HMODULE |
                                   FORMAT_MESSAGE_ARGUMENT_ARRAY |
                                   FORMAT_MESSAGE_ALLOCATE_BUFFER;
@@ -766,25 +766,25 @@ _FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
     // get the handle for AsbxMsg.dll
     //
 
-    if (! SbieMsgDll) {
+    if (! AsbxMsgDll) {
 
-#ifndef SBIEDLL_FORMATMESSAGE_ONLY
+#ifndef ASBXDLL_FORMATMESSAGE_ONLY
 
         STARTUPINFOW si;
-        if (SbieDll_RunFromHome(SBIEMSG_DLL, NULL, &si, NULL)) {
+        if (AsbxDll_RunFromHome(ASBXMSG_DLL, NULL, &si, NULL)) {
             WCHAR *path2 = (WCHAR *)si.lpReserved;
-            SbieMsgDll =
+            AsbxMsgDll =
                 LoadLibraryEx(path2, NULL, LOAD_LIBRARY_AS_DATAFILE);
             HeapFree(GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, path2);
         }
 
-        if (! SbieMsgDll) {
+        if (! AsbxMsgDll) {
             WCHAR *path = LocalAlloc(
                                 LMEM_FIXED, (MAX_PATH + 64) * sizeof(WCHAR));
             if (path) {
-                if (SbieApi_GetHomePath(NULL, 0, path, MAX_PATH) == 0) {
-                    wcscat(path, L"\\" SBIEMSG_DLL);
-                    SbieMsgDll =
+                if (AsbxApi_GetHomePath(NULL, 0, path, MAX_PATH) == 0) {
+                    wcscat(path, L"\\" ASBXMSG_DLL);
+                    AsbxMsgDll =
                         LoadLibraryEx(path, NULL, LOAD_LIBRARY_AS_DATAFILE);
                 }
                 LocalFree(path);
@@ -793,9 +793,9 @@ _FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
 
 #else
 
-        SBIEDLL_GET_SBIE_MSG_DLL
+        ASBXDLL_GET_ASBX_MSG_DLL
 
-#endif  /* SBIEDLL_FORMATMESSAGE_ONLY */
+#endif  /* ASBXDLL_FORMATMESSAGE_ONLY */
     }
 
     //
@@ -805,13 +805,13 @@ _FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
     rc = 0;
     out = NULL;
 
-    if (SbieMsgDll) {
+    if (AsbxMsgDll) {
 
-        rc = FormatMessage(FormatFlags, SbieMsgDll, code,
-                           SbieDll_GetLanguage(NULL),
+        rc = FormatMessage(FormatFlags, AsbxMsgDll, code,
+                           AsbxDll_GetLanguage(NULL),
                            (LPWSTR)&out, 4, (va_list *)ins);
         if (rc != 0) {
-            ULONG xrc = SbieDll_FormatMessage_2(&out, ins);
+            ULONG xrc = AsbxDll_FormatMessage_2(&out, ins);
             if (xrc)
                 rc = xrc;
         }
@@ -822,7 +822,7 @@ _FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
         out = LocalAlloc(LMEM_FIXED, 128 * sizeof(WCHAR));
         if (out) {
             static const WCHAR *_empty = L"";
-            Sbie_snwprintf(out, 128, L"err=%08X ... str1=%40.40s ... str2=%40.40s",
+            Asbx_snwprintf(out, 128, L"err=%08X ... str1=%40.40s ... str2=%40.40s",
                      code,
                      ins && ins[0] ? ins[0] : _empty,
                      ins && ins[1] ? ins[1] : _empty);
@@ -848,52 +848,52 @@ _FX WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FormatMessage0
+// AsbxDll_FormatMessage0
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_FormatMessage0(ULONG code)
+_FX WCHAR *AsbxDll_FormatMessage0(ULONG code)
 {
-    return SbieDll_FormatMessage(code, NULL);
+    return AsbxDll_FormatMessage(code, NULL);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FormatMessage1
+// AsbxDll_FormatMessage1
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_FormatMessage1(ULONG code, const WCHAR *ins1)
+_FX WCHAR *AsbxDll_FormatMessage1(ULONG code, const WCHAR *ins1)
 {
     const WCHAR *ins[6];
     memzero((WCHAR *)ins, sizeof(ins));
     ins[1] = (WCHAR *)ins1;
-    return SbieDll_FormatMessage(code, ins);
+    return AsbxDll_FormatMessage(code, ins);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FormatMessage2
+// AsbxDll_FormatMessage2
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_FormatMessage2(
+_FX WCHAR *AsbxDll_FormatMessage2(
     ULONG code, const WCHAR *ins1, const WCHAR *ins2)
 {
     const WCHAR *ins[6];
     memzero((WCHAR *)ins, sizeof(ins));
     ins[1] = ins1;
     ins[2] = ins2;
-    return SbieDll_FormatMessage(code, ins);
+    return AsbxDll_FormatMessage(code, ins);
 }
 
 #endif
 
 //---------------------------------------------------------------------------
-// SbieDll_IsReservedFileName
+// AsbxDll_IsReservedFileName
 //---------------------------------------------------------------------------
 
-_FX BOOLEAN SbieDll_IsReservedFileName(const WCHAR *name)
+_FX BOOLEAN AsbxDll_IsReservedFileName(const WCHAR *name)
 {
     static const WCHAR* deviceNames[] = {
         L"aux", L"clock$", L"con", L"nul", L"prn",

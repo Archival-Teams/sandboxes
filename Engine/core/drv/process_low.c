@@ -179,7 +179,7 @@ _FX BOOLEAN Process_Low_Inject(
 
             if (proc && proc->create_time == create_time) {
 
-                done = proc->sbielow_loaded || proc->terminated;
+                done = proc->asbxlow_loaded || proc->terminated;
 
                 if (! is_wow64)
                     proc->ntdll32_base = -1;
@@ -222,7 +222,7 @@ _FX BOOLEAN Process_Low_Inject(
         return FALSE;
     }
 
-    return TRUE; // sbielow_loaded;
+    return TRUE; // asbxlow_loaded;
 }
 
 
@@ -246,7 +246,7 @@ _FX NTSTATUS Process_Low_Api_InjectComplete(PROCESS *proc, ULONG64 *parms)
     } else {
 
         //
-        // turn on the SbieLow loaded flag for the process
+        // turn on the AsbxLow loaded flag for the process
         //
 
         HANDLE ProcessId = (HANDLE)(ULONG_PTR)(ULONG)parms[1];
@@ -260,7 +260,7 @@ _FX NTSTATUS Process_Low_Api_InjectComplete(PROCESS *proc, ULONG64 *parms)
             if (error) 
                 Process_SetTerminated(proc, 3);
             else
-                proc->sbielow_loaded = TRUE;
+                proc->asbxlow_loaded = TRUE;
 
             //
             // the service dynamically allocates a per box SID to be used,
@@ -277,8 +277,8 @@ _FX NTSTATUS Process_Low_Api_InjectComplete(PROCESS *proc, ULONG64 *parms)
                     ProbeForRead(pSID, SECURITY_MAX_SID_SIZE, sizeof(UCHAR));
 
                     ULONG sid_length = RtlLengthSid(pSID);
-                    proc->SandboxieLogonSid = Mem_Alloc(proc->pool, sid_length);
-                    memcpy(proc->SandboxieLogonSid, pSID, sid_length);
+                    proc->AsbxLogonSid = Mem_Alloc(proc->pool, sid_length);
+                    memcpy(proc->AsbxLogonSid, pSID, sid_length);
                 }
 
             } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -311,10 +311,10 @@ _FX BOOLEAN Process_Low_InitConsole(PROCESS *proc)
 {
     NTSTATUS status;
 
-	// NoSbieCons BEGIN
-	if (proc->bAppCompartment || Conf_Get_Boolean(proc->box->name, L"NoSandboxieConsole", 0, FALSE))
+	// NoAsbxCons BEGIN
+	if (proc->bAppCompartment || Conf_Get_Boolean(proc->box->name, L"NoAsbxConsole", 0, FALSE))
 		return TRUE;
-	// NoSbieCons END
+	// NoAsbxCons END
 
     //
     // on Windows 7, a console process tries to launch conhost.exe through

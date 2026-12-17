@@ -194,20 +194,20 @@ _FX BOOLEAN Gui_InitEnum(HMODULE module)
 
         if (Gui_UseProxyService && !Dll_SkipHook(L"enumwin")) {
 
-            SBIEDLL_HOOK_GUI(EnumWindows);
-            SBIEDLL_HOOK_GUI(EnumChildWindows);
-            SBIEDLL_HOOK_GUI(EnumThreadWindows);
-            SBIEDLL_HOOK_GUI(EnumDesktopWindows);
+            ASBXDLL_HOOK_GUI(EnumWindows);
+            ASBXDLL_HOOK_GUI(EnumChildWindows);
+            ASBXDLL_HOOK_GUI(EnumThreadWindows);
+            ASBXDLL_HOOK_GUI(EnumDesktopWindows);
         }
 
         if (!Dll_SkipHook(L"findwin")) {
 
-            SBIEDLL_HOOK_GUI(FindWindowA);
-            SBIEDLL_HOOK_GUI(FindWindowW);
-            SBIEDLL_HOOK_GUI(FindWindowExA);
-            SBIEDLL_HOOK_GUI(FindWindowExW);
+            ASBXDLL_HOOK_GUI(FindWindowA);
+            ASBXDLL_HOOK_GUI(FindWindowW);
+            ASBXDLL_HOOK_GUI(FindWindowExA);
+            ASBXDLL_HOOK_GUI(FindWindowExW);
 
-            SBIEDLL_HOOK_GUI(GetShellWindow);
+            ASBXDLL_HOOK_GUI(GetShellWindow);
         }
 
     } else {
@@ -221,37 +221,37 @@ _FX BOOLEAN Gui_InitEnum(HMODULE module)
 
         if (Dll_ImageType == DLL_IMAGE_SHELL_EXPLORER) {
 
-            SBIEDLL_HOOK_GUI(GetShellWindow);
+            ASBXDLL_HOOK_GUI(GetShellWindow);
         }
     }
 
-	// NoSbieDesk BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieDesktop", FALSE))
+	// NoAsbxDesk BEGIN
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxDesktop", FALSE))
         return TRUE;
-	// NoSbieDesk END
+	// NoAsbxDesk END
 
     //
     // hook desktop APIs
     //
 
-    if (SbieApi_QueryConfBool(NULL, L"OpenWndStation", FALSE))
+    if (AsbxApi_QueryConfBool(NULL, L"OpenWndStation", FALSE))
         return TRUE;
 
-    SBIEDLL_HOOK_GUI(EnumDesktopsW);
-    SBIEDLL_HOOK_GUI(EnumDesktopsA);
-    SBIEDLL_HOOK_GUI(OpenDesktopW);
-    SBIEDLL_HOOK_GUI(OpenDesktopA);
+    ASBXDLL_HOOK_GUI(EnumDesktopsW);
+    ASBXDLL_HOOK_GUI(EnumDesktopsA);
+    ASBXDLL_HOOK_GUI(OpenDesktopW);
+    ASBXDLL_HOOK_GUI(OpenDesktopA);
 
     // Chrome 52+ now requires the CreateDesktop call for
     // the chrome sandbox desktop. Note:  the Archival Sandboxes hook
     // raises an error when CreateDesktop is call.  This hook
     // is removed for chrome.  See advapi.c: AdvApi_GetSecurityInfo
 
-    SBIEDLL_HOOK_GUI(CreateDesktopW);
-    SBIEDLL_HOOK_GUI(CreateDesktopA);
+    ASBXDLL_HOOK_GUI(CreateDesktopW);
+    ASBXDLL_HOOK_GUI(CreateDesktopA);
     
-    SBIEDLL_HOOK_GUI(CreateWindowStationW);
-    SBIEDLL_HOOK_GUI(CreateWindowStationA);
+    ASBXDLL_HOOK_GUI(CreateWindowStationW);
+    ASBXDLL_HOOK_GUI(CreateWindowStationA);
 
     return TRUE;
 }
@@ -358,10 +358,10 @@ _FX BOOLEAN Gui_HookQueryWindow(HMODULE module)
 #endif
 
     if (!ok ){
-        SbieApi_Log(2303, L"%S (0)", _ProcName);
+        AsbxApi_Log(2303, L"%S (0)", _ProcName);
     }
     __sys_NtUserQueryWindow = (P_NtUserQueryWindow)code;
-    SBIEDLL_HOOK_GUI(NtUserQueryWindow);
+    ASBXDLL_HOOK_GUI(NtUserQueryWindow);
 
     return TRUE;
 }
@@ -577,7 +577,7 @@ _FX HDESK Gui_OpenDesktopW(
         }
     }
 
-    SbieApi_Log(2205, L"OpenDesktop");
+    AsbxApi_Log(2205, L"OpenDesktop");
     return CreateEvent(NULL, FALSE, FALSE, NULL);
 }
 
@@ -602,7 +602,7 @@ _FX HDESK Gui_OpenDesktopA(
         }
     }
 
-    SbieApi_Log(2205, L"OpenDesktop");
+    AsbxApi_Log(2205, L"OpenDesktop");
     return CreateEvent(NULL, FALSE, FALSE, NULL);
 }
 
@@ -620,10 +620,10 @@ _FX HANDLE Gui_CreateWindowStationW (void *lpwinsta, DWORD dwFlags, ACCESS_MASK 
         return myHandle;
 
     extern HANDLE Gui_Dummy_WinSta;
-    if(Gui_Dummy_WinSta && (Config_GetSettingsForImageName_bool(L"UseSbieWndStation", TRUE) || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX)))
+    if(Gui_Dummy_WinSta && (Config_GetSettingsForImageName_bool(L"UseAsbxWndStation", TRUE) || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX)))
         return Gui_Dummy_WinSta;
 
-    SbieApi_Log(2205, L"CreateWindowStation");
+    AsbxApi_Log(2205, L"CreateWindowStation");
     return 0;
 }
 
@@ -642,10 +642,10 @@ _FX HANDLE Gui_CreateWindowStationA (void *lpwinsta, DWORD dwFlags, ACCESS_MASK 
         return myHandle;
     
     extern HANDLE Gui_Dummy_WinSta;
-    if(Gui_Dummy_WinSta && (Config_GetSettingsForImageName_bool(L"UseSbieWndStation", TRUE) || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX)))
+    if(Gui_Dummy_WinSta && (Config_GetSettingsForImageName_bool(L"UseAsbxWndStation", TRUE) || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX)))
         return Gui_Dummy_WinSta;
 
-    SbieApi_Log(2205, L"CreateWindowStation");
+    AsbxApi_Log(2205, L"CreateWindowStation");
     return 0;
 }
 
@@ -679,13 +679,13 @@ _FX HDESK Gui_CreateDesktopW(
 
     rc = __sys_CreateDesktopW(lpszDesktop, lpszDevice, DevMode, dwFlags, dwDesiredAccess, SecurityAttributes);
 
-    if (!rc && (Config_GetSettingsForImageName_bool(L"UseSbieDeskHack", TRUE)
+    if (!rc && (Config_GetSettingsForImageName_bool(L"UseAsbxDeskHack", TRUE)
         || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX) || (Dll_ImageType == DLL_IMAGE_ACROBAT_READER)))
     {
         //Call the system CreateDesktopW without a security context. 
         //This works in tandem with the Ntmarta_GetSecurityInfo hook (see in advapi.c).
 
-        //Also see comment in Ntmarta_Init at SBIEDLL_HOOK2(Ntmarta_,GetSecurityInfo) for
+        //Also see comment in Ntmarta_Init at ASBXDLL_HOOK2(Ntmarta_,GetSecurityInfo) for
         //Acrobat Reader.  This is needed to allow this process to create a desktop with
         //the Archival Sandboxes restricted token by dropping the security context.  This won't
         //work without the GetSecurityInfo hook.
@@ -699,7 +699,7 @@ _FX HDESK Gui_CreateDesktopW(
     if (rc)
         return rc;
 
-    SbieApi_Log(2205, L"CreateDesktop");
+    AsbxApi_Log(2205, L"CreateDesktop");
     return CreateEvent(NULL, FALSE, FALSE, NULL);
 }
 
@@ -734,7 +734,7 @@ _FX HDESK Gui_CreateDesktopA(
 
     rc = __sys_CreateDesktopA(lpszDesktop, lpszDevice, DevMode, dwFlags, dwDesiredAccess, SecurityAttributes);
 
-    if (!rc && (Config_GetSettingsForImageName_bool(L"UseSbieDeskHack", TRUE)
+    if (!rc && (Config_GetSettingsForImageName_bool(L"UseAsbxDeskHack", TRUE)
         || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX) || (Dll_ImageType == DLL_IMAGE_ACROBAT_READER)))
     {
         rc = __sys_CreateDesktopA(lpszDesktop, NULL, NULL, dwFlags, dwDesiredAccess, NULL);
@@ -746,7 +746,7 @@ _FX HDESK Gui_CreateDesktopA(
     if (rc)
         return rc;
 
-    SbieApi_Log(2205, L"CreateDesktop");
+    AsbxApi_Log(2205, L"CreateDesktop");
     return CreateEvent(NULL, FALSE, FALSE, NULL);
 }
 
@@ -839,9 +839,9 @@ _FX HWND Gui_FindWindowW(
     WCHAR txt[256];
 
     if (((ULONG_PTR)lpClassName & 0xFFFF0000) != 0)
-        Sbie_snwprintf(txt, 256, L"FindWindowW   - %s\n", lpClassName);
+        Asbx_snwprintf(txt, 256, L"FindWindowW   - %s\n", lpClassName);
     else
-        Sbie_snwprintf(txt, 256, L"FindWindowW   - %X\n", lpClassName);
+        Asbx_snwprintf(txt, 256, L"FindWindowW   - %X\n", lpClassName);
     OutputDebugString(txt);
 #endif
 
@@ -873,7 +873,7 @@ _FX HWND Gui_FindWindowW(
         Gui_Free(clsnm);
 
 #ifdef DEBUG_FINDWINDOW
-    Sbie_snwprintf(txt, 256, L"FindWindowW   - Result HWND %X\n", hwndResult);
+    Asbx_snwprintf(txt, 256, L"FindWindowW   - Result HWND %X\n", hwndResult);
     OutputDebugString(txt);
 #endif
 
@@ -897,9 +897,9 @@ _FX HWND Gui_FindWindowA(
 #ifdef DEBUG_FINDWINDOW
     WCHAR txt[256];
     if (((ULONG_PTR)lpClassName & 0xFFFF0000) != 0)
-        Sbie_snwprintf(txt, 256, L"FindWindowA   - %S\n", lpClassName);
+        Asbx_snwprintf(txt, 256, L"FindWindowA   - %S\n", lpClassName);
     else
-		Sbie_snwprintf(txt, 256, L"FindWindowA   - %X\n", lpClassName);
+		Asbx_snwprintf(txt, 256, L"FindWindowA   - %X\n", lpClassName);
     OutputDebugString(txt);
 #endif
 
@@ -931,7 +931,7 @@ _FX HWND Gui_FindWindowA(
         Gui_Free(clsnm);
 
 #ifdef DEBUG_FINDWINDOW
-	Sbie_snwprintf(txt, 256, L"FindWindowA   - Result HWND %X\n", hwndResult);
+	Asbx_snwprintf(txt, 256, L"FindWindowA   - Result HWND %X\n", hwndResult);
     OutputDebugString(txt);
 #endif
 
@@ -956,9 +956,9 @@ _FX HWND Gui_FindWindowExW(
 #ifdef DEBUG_FINDWINDOW
     WCHAR txt[256];
     if (((ULONG_PTR)lpClassName & 0xFFFF0000) != 0)
-		Sbie_snwprintf(txt, 256, L"FindWindowExW - %s\n", lpClassName);
+		Asbx_snwprintf(txt, 256, L"FindWindowExW - %s\n", lpClassName);
     else
-		Sbie_snwprintf(txt, 256, L"FindWindowExW - %X\n", lpClassName);
+		Asbx_snwprintf(txt, 256, L"FindWindowExW - %X\n", lpClassName);
     OutputDebugString(txt);
 #endif
 
@@ -992,7 +992,7 @@ _FX HWND Gui_FindWindowExW(
         Gui_Free(clsnm);
 
 #ifdef DEBUG_FINDWINDOW
-	Sbie_snwprintf(txt, 256, L"FindWindowExW - Result HWND %X\n", hwndResult);
+	Asbx_snwprintf(txt, 256, L"FindWindowExW - Result HWND %X\n", hwndResult);
     OutputDebugString(txt);
 #endif
 
@@ -1017,9 +1017,9 @@ _FX HWND Gui_FindWindowExA(
 #ifdef DEBUG_FINDWINDOW
     WCHAR txt[256];
     if (((ULONG_PTR)lpClassName & 0xFFFF0000) != 0)
-		Sbie_snwprintf(txt, 256, L"FindWindowExA - %S\n", lpClassName);
+		Asbx_snwprintf(txt, 256, L"FindWindowExA - %S\n", lpClassName);
     else
-		Sbie_snwprintf(txt, 256, L"FindWindowExA - %X\n", lpClassName);
+		Asbx_snwprintf(txt, 256, L"FindWindowExA - %X\n", lpClassName);
     OutputDebugString(txt);
 #endif
 
@@ -1053,7 +1053,7 @@ _FX HWND Gui_FindWindowExA(
         Gui_Free(clsnm);
 
 #ifdef DEBUG_FINDWINDOW
-	Sbie_snwprintf(txt, 256, L"FindWindowExA - Result HWND %X\n", hwndResult);
+	Asbx_snwprintf(txt, 256, L"FindWindowExA - Result HWND %X\n", hwndResult);
     OutputDebugString(txt);
 #endif
 
@@ -1073,10 +1073,10 @@ _FX void Gui_MonitorW(const WCHAR *clsnm, ULONG monflag, HWND hwnd)
         wcsncpy(text, Gui_UnCreateClassName(clsnm), 128);
         text[128] = L'\0';
     } else
-        Sbie_snwprintf(text, 130, L"#%d", PtrToUlong(clsnm) & 0xFFFF);
+        Asbx_snwprintf(text, 130, L"#%d", PtrToUlong(clsnm) & 0xFFFF);
     if ((! hwnd) && (! monflag))
         monflag |= MONITOR_DENY;
-    SbieApi_MonitorPut2(MONITOR_WINCLASS | monflag, text, FALSE);
+    AsbxApi_MonitorPut2(MONITOR_WINCLASS | monflag, text, FALSE);
 }
 
 
@@ -1200,7 +1200,7 @@ _FX BOOLEAN Gui_Init_D3D11(HMODULE module)
             target = (LONG_PTR) D3D11CreateDevice;
             target + 5;
             *((LONG *) (&tramp[6])) = target - src;
-            //SBIEDLL_HOOK_GUI(D3D11CreateDevice);
+            //ASBXDLL_HOOK_GUI(D3D11CreateDevice);
             __sys_D3D11CreateDevice = (P_D3D11CreateDevice) tramp;
             sprintf(buffer,"__sys_D3D11CreateDevice = %p, tramp = %p,delta = %p \n",__sys_D3D11CreateDevice, tramp, target - src);
             OutputDebugStringA(buffer);

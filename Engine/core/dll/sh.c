@@ -44,7 +44,7 @@ static BOOL SH_OpenFolder(const WCHAR *PathW, WCHAR verb, HANDLE *hProcess);
 
 static WCHAR *SH32_AdjustPath(WCHAR *src, WCHAR **pArgs);
 
-static HKEY SbieDll_AssocQueryKeyWow64(const WCHAR *subj);
+static HKEY AsbxDll_AssocQueryKeyWow64(const WCHAR *subj);
 
 static BOOL SH32_ShellExecuteExW(SHELLEXECUTEINFOW *lpExecInfo);
 
@@ -65,7 +65,7 @@ static void SH32_TraceShellNotifyIcon(
 //static HRESULT SH32_SHGetFolderPathW(
 //    HWND hwnd, int csidl, HANDLE hToken, DWORD dwFlags, LPWSTR pszPath);
 
-static WCHAR *SbieDll_AssocQueryCommandInternal(
+static WCHAR *AsbxDll_AssocQueryCommandInternal(
     const WCHAR *subj, const WCHAR *verb);
 
 static ULONG SH32_SHChangeNotifyRegister(
@@ -209,11 +209,11 @@ static const WCHAR *SH32_UseShellNotifyIconProxy = L"UseShellNotifyIconProxy";
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsDirectory
+// AsbxDll_IsDirectory
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_IsDirectory(const WCHAR *PathW)
+_FX BOOLEAN AsbxDll_IsDirectory(const WCHAR *PathW)
 {
     NTSTATUS status;
     WCHAR *ntpath, *dummy;
@@ -309,7 +309,7 @@ _FX BOOL SH_OpenFolder(const WCHAR *PathW, WCHAR verb, HANDLE *hProcess)
                 NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
 
         ULONG err = GetLastError();
-        SbieApi_Log(2210, L"%S (%d)", PathW, err);
+        AsbxApi_Log(2210, L"%S (%d)", PathW, err);
         return FALSE;
     }
 
@@ -375,14 +375,14 @@ _FX WCHAR *SH32_AdjustPath(WCHAR *src, WCHAR **pArgs)
 
 _FX BOOL SH32_BreakoutDocument(const WCHAR* path, ULONG len)
 {
-    if (SbieDll_CheckPatternInList(path, len, NULL, L"BreakoutDocument")) {
+    if (AsbxDll_CheckPatternInList(path, len, NULL, L"BreakoutDocument")) {
 
         NTSTATUS status;
         static WCHAR* _QueueName = NULL;
 
         if (!_QueueName) {
             _QueueName = Dll_Alloc(32 * sizeof(WCHAR));
-            Sbie_snwprintf(_QueueName, 32, L"*USERPROXY_%08X", Dll_SessionId);
+            Asbx_snwprintf(_QueueName, 32, L"*USERPROXY_%08X", Dll_SessionId);
         }
 
         ULONG path_len = (len + 1) * sizeof(WCHAR);
@@ -398,7 +398,7 @@ _FX BOOL SH32_BreakoutDocument(const WCHAR* path, ULONG len)
 
         req->FileNameOffset = path_pos;
 
-        ULONG* rpl = SbieDll_CallProxySvr(_QueueName, req, req_len, sizeof(*rpl), 100);
+        ULONG* rpl = AsbxDll_CallProxySvr(_QueueName, req, req_len, sizeof(*rpl), 100);
         if (!rpl)
             status = STATUS_INTERNAL_ERROR;
         else {
@@ -468,7 +468,7 @@ _FX BOOL SH32_ShellExecuteExW(SHELLEXECUTEINFOW *lpExecInfo)
                 FreePath = TRUE;
         }
 
-        if (path && SbieDll_IsDirectory(path))
+        if (path && AsbxDll_IsDirectory(path))
             CallSystem = FALSE;
     }
 
@@ -684,7 +684,7 @@ static void SH32_TraceShellNotifyIcon(
     WCHAR guid[64];
     WCHAR msg[384];
 
-    if (!Dll_SbieTrace || !lpData)
+    if (!Dll_AsbxTrace || !lpData)
         return;
 
     lastError = GetLastError();
@@ -729,7 +729,7 @@ static void SH32_TraceShellNotifyIcon(
         TlsData->sh32_notify_trace_guid = lpData->guidItem;
 
     if (guidField) {
-        Sbie_snwprintf(guid, ARRAYSIZE(guid),
+        Asbx_snwprintf(guid, ARRAYSIZE(guid),
             L"{%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X}",
             (unsigned)lpData->guidItem.Data1,
             (unsigned)lpData->guidItem.Data2,
@@ -746,7 +746,7 @@ static void SH32_TraceShellNotifyIcon(
         wcscpy(guid, L"<not-present>");
 
     TlsData->sh32_notify_trace_active = TRUE;
-    Sbie_snwprintf(msg, ARRAYSIZE(msg),
+    Asbx_snwprintf(msg, ARRAYSIZE(msg),
         L"Shell_NotifyIconW: msg=%lu cbSize=%lu flags=0x%08lX "
         L"NIF_GUID=%u guid=%s hwnd=0x%08lX uid=%lu route=%s",
         (ULONG)dwMessage,
@@ -757,7 +757,7 @@ static void SH32_TraceShellNotifyIcon(
         hwnd,
         uid,
         proxyRoute ? L"proxy" : L"direct");
-    SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
+    AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
     TlsData->sh32_notify_trace_active = FALSE;
 
     SetLastError(lastError);
@@ -1158,7 +1158,7 @@ _FX HRESULT SH32_SHGetFolderLocation(
         // in the sandbox, then issue an error message
         //
 
-        SbieApi_Log(2306, L"Documents");
+        AsbxApi_Log(2306, L"Documents");
     }
 
     return hr;
@@ -1237,14 +1237,14 @@ _FX BOOLEAN SH32_Init(HMODULE module)
     SHOpenFolderAndSelectItems = (P_SHOpenFolderAndSelectItems)
         GetProcAddress(module, "SHOpenFolderAndSelectItems");
 
-    SBIEDLL_HOOK(SH32_,ShellExecuteExW);
+    ASBXDLL_HOOK(SH32_,ShellExecuteExW);
 
-    SBIEDLL_HOOK(SH32_,Shell_NotifyIconW);
+    ASBXDLL_HOOK(SH32_,Shell_NotifyIconW);
 
     //SHGetFolderPathW = (P_SHGetFolderPathW)
     //    GetProcAddress(module, "SHGetFolderPathW");
     //
-    //SBIEDLL_HOOK(SH32_,SHGetFolderPathW);
+    //ASBXDLL_HOOK(SH32_,SHGetFolderPathW);
 
     if (SHChangeNotifyRegister && SHGetItemFromObject) {
 
@@ -1253,12 +1253,12 @@ _FX BOOLEAN SH32_Init(HMODULE module)
         // to hook SHChangeNotifyRegister only on Windows 7
         //
 
-        SBIEDLL_HOOK(SH32_,SHChangeNotifyRegister);
+        ASBXDLL_HOOK(SH32_,SHChangeNotifyRegister);
     }
 
     if (SHOpenFolderAndSelectItems) {
 
-        SBIEDLL_HOOK(SH32_,SHOpenFolderAndSelectItems);
+        ASBXDLL_HOOK(SH32_,SHOpenFolderAndSelectItems);
     }
 
     //
@@ -1276,7 +1276,7 @@ _FX BOOLEAN SH32_Init(HMODULE module)
         ||  Dll_ImageType == DLL_IMAGE_INTERNET_EXPLORER) {
 
         WCHAR buf[8];
-        SbieApi_QueryConfAsIs(
+        AsbxApi_QueryConfAsIs(
             NULL, L"NoAutoExitExplorer", 0, buf, sizeof(buf));
         if (! buf[0]) {
 
@@ -1305,7 +1305,7 @@ _FX BOOLEAN SH32_Init(HMODULE module)
         if (__sys_LdrGetDllHandleEx) {
 
             *(ULONG_PTR *)&__sys_LdrGetDllHandleEx = (ULONG_PTR)
-                SbieDll_Hook("LdrGetDllHandleEx",
+                AsbxDll_Hook("LdrGetDllHandleEx",
                     __sys_LdrGetDllHandleEx, SH32_LdrGetDllHandleEx, module);
         }
 
@@ -1321,7 +1321,7 @@ _FX BOOLEAN SH32_Init(HMODULE module)
             GetPrivateProfileStringW = (P_GetPrivateProfileString)
                 GetProcAddress(Dll_Kernel32, "GetPrivateProfileStringW");
 
-            SBIEDLL_HOOK(SH32_,GetPrivateProfileStringW);
+            ASBXDLL_HOOK(SH32_,GetPrivateProfileStringW);
         }
 
         //
@@ -1350,7 +1350,7 @@ _FX BOOLEAN SH32_Init(HMODULE module)
             SHGetFolderLocation = (P_SHGetFolderLocation)
                 GetProcAddress(module, "SHGetFolderLocation");
 
-            SBIEDLL_HOOK(SH32_,SHGetFolderLocation);
+            ASBXDLL_HOOK(SH32_,SHGetFolderLocation);
         }
     }
 
@@ -1359,11 +1359,11 @@ _FX BOOLEAN SH32_Init(HMODULE module)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_AssocQueryKeyWow64
+// AsbxDll_AssocQueryKeyWow64
 //---------------------------------------------------------------------------
 
 
-_FX HKEY SbieDll_AssocQueryKeyWow64(const WCHAR *subj)
+_FX HKEY AsbxDll_AssocQueryKeyWow64(const WCHAR *subj)
 {
     NTSTATUS status;
     OBJECT_ATTRIBUTES objattrs;
@@ -1430,11 +1430,11 @@ retry:
 
 
 //---------------------------------------------------------------------------
-// SbieDll_AssocQueryCommandInternal
+// AsbxDll_AssocQueryCommandInternal
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_AssocQueryCommandInternal(
+_FX WCHAR *AsbxDll_AssocQueryCommandInternal(
     const WCHAR *subj, const WCHAR *verb)
 {
     NTSTATUS status;
@@ -1455,7 +1455,7 @@ _FX WCHAR *SbieDll_AssocQueryCommandInternal(
 
     kvpi = Dll_Alloc(kvpi_len);
 
-    hkey = SbieDll_AssocQueryKeyWow64(subj);
+    hkey = AsbxDll_AssocQueryKeyWow64(subj);
 
     wcscpy(subkey, L"shell\\");
     wcscat(subkey, verb);
@@ -1494,7 +1494,7 @@ retry:
 
         NtClose(hkey);
 
-        hkey = SbieDll_AssocQueryKeyWow64((WCHAR *)kvpi->Data);
+        hkey = AsbxDll_AssocQueryKeyWow64((WCHAR *)kvpi->Data);
 
         goto retry;
     }
@@ -1560,32 +1560,32 @@ finish:
 
 
 //---------------------------------------------------------------------------
-// SbieDll_AssocQueryCommand
+// AsbxDll_AssocQueryCommand
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_AssocQueryCommand(const WCHAR *subj)
+_FX WCHAR *AsbxDll_AssocQueryCommand(const WCHAR *subj)
 {
-    WCHAR *cmd = SbieDll_AssocQueryCommandInternal(subj, L"open");
+    WCHAR *cmd = AsbxDll_AssocQueryCommandInternal(subj, L"open");
     if (! cmd)
-        cmd = SbieDll_AssocQueryCommandInternal(subj, L"cplopen");
+        cmd = AsbxDll_AssocQueryCommandInternal(subj, L"cplopen");
     return cmd;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_AssocQueryProgram
+// AsbxDll_AssocQueryProgram
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_AssocQueryProgram(const WCHAR *subj)
+_FX WCHAR *AsbxDll_AssocQueryProgram(const WCHAR *subj)
 {
     WCHAR *cmd, *buf;
     WCHAR *ptr, *ptr2;
     WCHAR ch;
     ULONG len;
 
-    cmd = SbieDll_AssocQueryCommand(subj);
+    cmd = AsbxDll_AssocQueryCommand(subj);
     if (! cmd)
         return NULL;
 
@@ -1815,7 +1815,7 @@ _FX ULONG SH_WindowMonitorCount(void)
                             (ULONG_PTR)info_ptr->InheritedFromProcessId) {
 
             WCHAR image[112];
-            status = SbieApi_QueryProcess(info_ptr->UniqueProcessId,
+            status = AsbxApi_QueryProcess(info_ptr->UniqueProcessId,
                                           NULL, image, NULL, NULL);
             if (NT_SUCCESS(status) && _wcsicmp(image, L"iexplore.exe") == 0)
                 info_ptr->HandleCount = 1;
@@ -1939,7 +1939,7 @@ _FX BOOLEAN SH32_Init_ZipFldr(HMODULE module)
     RouteTheCall = (P_RouteTheCall) GetProcAddress(module, "RouteTheCall");
     if (RouteTheCall) {
 
-        SBIEDLL_HOOK(SH32_,RouteTheCall);
+        ASBXDLL_HOOK(SH32_,RouteTheCall);
     }
 
     return TRUE;
@@ -1981,7 +1981,7 @@ _FX BOOLEAN SH32_Init_UxTheme(HMODULE module)
 
         if (SetWindowThemeAttribute) {
 
-            SBIEDLL_HOOK(SH32_,SetWindowThemeAttribute);
+            ASBXDLL_HOOK(SH32_,SetWindowThemeAttribute);
         }
     }
 
@@ -2110,7 +2110,7 @@ _FX void SH32_IContextMenu_Hook(REFCLSID rclsid, void *pContextMenu)
         return;
 
     while (1) {
-        NTSTATUS status = SbieApi_QueryConfAsIs(
+        NTSTATUS status = AsbxApi_QueryConfAsIs(
                 NULL, L"IContextMenuClsid", index, buf, 90 * sizeof(WCHAR));
         if (! NT_SUCCESS(status))
             break;
@@ -2438,23 +2438,23 @@ static void SH32_FakeDisp_TraceName(const WCHAR *objectName, const WCHAR *member
 {
     WCHAR text[192];
 
-    Sbie_snwprintf(text, 192, L"UseFakeShellDispatch[D0]: %s.GetIDsOfNames(%s) -> %08X",
+    Asbx_snwprintf(text, 192, L"UseFakeShellDispatch[D0]: %s.GetIDsOfNames(%s) -> %08X",
         objectName ? objectName : L"?",
         memberName ? memberName : L"?",
         (ULONG)hr);
-    SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, text, FALSE);
+    AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, text, FALSE);
 }
 
 static void SH32_FakeDisp_TraceInvoke(const WCHAR *objectName, const WCHAR *memberName, WORD wFlags, HRESULT hr)
 {
     WCHAR text[192];
 
-    Sbie_snwprintf(text, 192, L"UseFakeShellDispatch[D1]: %s.Invoke(%s,%04X) -> %08X",
+    Asbx_snwprintf(text, 192, L"UseFakeShellDispatch[D1]: %s.Invoke(%s,%04X) -> %08X",
         objectName ? objectName : L"?",
         memberName ? memberName : L"?",
         (ULONG)wFlags,
         (ULONG)hr);
-    SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, text, FALSE);
+    AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, text, FALSE);
 }
 
 static const SH32_FakeDispEntry *SH32_FakeDisp_FindName(
@@ -3739,7 +3739,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
             }
             *ppdispOut = (IDispatch *)SH32_FakeDesktop_Create();
             if (*ppdispOut)
-                SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                     L"UseFakeShellDispatch[S0]: enabled in compartment mode -> synthetic dispatch", FALSE);
             return *ppdispOut ? S_OK : E_OUTOFMEMORY;
         }
@@ -3760,23 +3760,23 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
                     __sys_GetWindowThreadProcessId((HWND)(LONG_PTR)*phwnd, &ownerPid);
                 if (ownerPid) {
                     WCHAR sbxname[BOXNAME_COUNT];
-                    LONG st = SbieApi_QueryProcess(
+                    LONG st = AsbxApi_QueryProcess(
                         (HANDLE)(ULONG_PTR)ownerPid, sbxname, NULL, NULL, NULL);
                     ownerInSandbox = NT_SUCCESS(st) && sbxname[0] != L'\0';
                 }
             }
             if (ownerInSandbox) {
-                SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                     L"UseFakeShellDispatch[S1A]: desktop dispatch already usable", FALSE);
             } else {
                 valid_dispatch = FALSE;
-                SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                     L"UseFakeShellDispatch[S1A]: hwnd not in sandbox -> fallback", FALSE);
             }
         }
 
         if (! valid_dispatch) {
-            SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+            AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                 L"UseFakeShellDispatch[S1]: desktop dispatch unusable, trying fallbacks", FALSE);
 
             IDispatch *pDispatch2 = NULL;
@@ -3800,7 +3800,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
                 if (phwnd)
                     *phwnd = hwnd2;
                 hr = hr2;
-                SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                     L"UseFakeShellDispatch[S2]: explorer fallback yielded usable dispatch", FALSE);
             }
             else {
@@ -3815,7 +3815,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
                     hr = S_OK;
                     // *phwnd is not updated here: IShellWindows::Item() returns no window
                     // handle.  The tail GetShellWindow() call below fills it in.
-                    SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                    AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                         L"UseFakeShellDispatch[S3]: Item(0) fallback yielded usable dispatch", FALSE);
                 }
                 else {
@@ -3841,7 +3841,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
                                     *ppdispOut = pDispatch2;
                                     hr = S_OK;
                                     // *phwnd is not updated here for the same reason as S3.
-                                    SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                                    AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                                         L"UseFakeShellDispatch[S4]: Item(n) fallback yielded usable dispatch", FALSE);
                                     break;
                                 }
@@ -3856,7 +3856,7 @@ _FX HRESULT WINAPI SH32_IShellWindows_FindWindowSW(
                         if (! *ppdispOut) {
                             *ppdispOut = (IDispatch *)SH32_FakeDesktop_Create();
                             if (*ppdispOut)
-                                SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
+                                AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE,
                                     L"UseFakeShellDispatch[S5]: no usable real dispatch -> synthetic dispatch", FALSE);
                             hr = *ppdispOut ? S_OK : E_OUTOFMEMORY;
                         }
@@ -3912,7 +3912,7 @@ _FX void SH32_IShellWindows_Hook(REFCLSID rclsid, REFIID riid, void *pUnknown)
         return;
 
     if (!SH32_ComGetVtbl(pUnknown, 15, &vtbl)) {
-        SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, TraceMsg, FALSE);
+        AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, TraceMsg, FALSE);
         return;
     }
 
@@ -3920,12 +3920,12 @@ _FX void SH32_IShellWindows_Hook(REFCLSID rclsid, REFIID riid, void *pUnknown)
     hr = ((P_QueryInterface)vtbl[0])(
         pUnknown, &SH32_IID_IShellWindows, (void **)&pIsw);
     if (FAILED(hr) || !pIsw) {
-        SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, TraceMsg, FALSE);
+        AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, TraceMsg, FALSE);
         return;
     }
 
     if (!SH32_ComGetVtbl(pIsw, 15, &vtbl)) {
-        SbieApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, TraceMsg, FALSE);
+        AsbxApi_MonitorPut2(MONITOR_COMCLASS | MONITOR_TRACE, TraceMsg, FALSE);
         SH32_ComRelease(pIsw);
         return;
     }

@@ -81,8 +81,8 @@ _FX BOOLEAN Gui_InitConsole1(void)
 {
     HMODULE module = Dll_Kernel32;
 
-    // NoSbieCons BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieConsole", FALSE)) {
+    // NoAsbxCons BEGIN
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxConsole", FALSE)) {
 
         //
         // We need to set Gui_ConsoleHwnd in order for Gui_InitConsole2 to start up properly,
@@ -94,15 +94,15 @@ _FX BOOLEAN Gui_InitConsole1(void)
 
         return TRUE;
     }
-	// NoSbieCons END
+	// NoAsbxCons END
 
     //
     // on Windows 7 we may need to connect this process to a console
     // instance (conhost.exe) outside the sandbox
     //
 
-    if (Dll_ProcessFlags & (   SBIE_FLAG_CREATE_CONSOLE_SHOW
-                             | SBIE_FLAG_CREATE_CONSOLE_HIDE)) {
+    if (Dll_ProcessFlags & (   ASBX_FLAG_CREATE_CONSOLE_SHOW
+                             | ASBX_FLAG_CREATE_CONSOLE_HIDE)) {
 
         Gui_ConnectConsole(-1);
     }
@@ -132,7 +132,7 @@ _FX BOOLEAN Gui_InitConsole1(void)
                             GetProcAddress(Dll_Kernel32, _AllocConsole);
         }
 
-        SBIEDLL_HOOK(Gui_,AllocConsole);
+        ASBXDLL_HOOK(Gui_,AllocConsole);
 
         return TRUE;
     }
@@ -141,11 +141,11 @@ _FX BOOLEAN Gui_InitConsole1(void)
     // hook title APIs
     //
 
-    SBIEDLL_HOOK(Gui_,SetConsoleTitleA);
-    SBIEDLL_HOOK(Gui_,SetConsoleTitleW);
+    ASBXDLL_HOOK(Gui_,SetConsoleTitleA);
+    ASBXDLL_HOOK(Gui_,SetConsoleTitleW);
 
-    SBIEDLL_HOOK(Gui_,GetConsoleTitleA);
-    SBIEDLL_HOOK(Gui_,GetConsoleTitleW);
+    ASBXDLL_HOOK(Gui_,GetConsoleTitleA);
+    ASBXDLL_HOOK(Gui_,GetConsoleTitleW);
 
     return TRUE;
 }
@@ -171,7 +171,7 @@ _FX BOOL Gui_ConnectConsole(ULONG ShowFlag)
     // core/drv/process_low.c clear the console handle in the
     // RTL_USER_PROCESS_PARAMETERS structure, and prevent console creation
     // during kernel32.dll initialization, and mark the process with the
-    // flag SBIE_FLAG_CREATE_CONSOLE_SHOW or SBIE_FLAG_CREATE_CONSOLE_HIDE.
+    // flag ASBX_FLAG_CREATE_CONSOLE_SHOW or ASBX_FLAG_CREATE_CONSOLE_HIDE.
     //
     // control then reaches here, where we ask the AsbxSvc GUI Proxy to
     // create a console for us, by starting a console helper process, and
@@ -194,7 +194,7 @@ _FX BOOL Gui_ConnectConsole(ULONG ShowFlag)
 
         if (ShowFlag != -1)
             req.show_window = (USHORT)ShowFlag;
-        else if (Dll_ProcessFlags & SBIE_FLAG_CREATE_CONSOLE_HIDE)
+        else if (Dll_ProcessFlags & ASBX_FLAG_CREATE_CONSOLE_HIDE)
             req.show_window = SW_HIDE;
         else if (si.dwFlags & STARTF_USESHOWWINDOW)
             req.show_window = si.wShowWindow;
@@ -254,8 +254,8 @@ _FX BOOL Gui_ConnectConsole(ULONG ShowFlag)
 
     if (! NT_SUCCESS(status)) {
         WCHAR errtxt[48];
-        Sbie_snwprintf(errtxt, 48, L"ConsoleInit (%08X)", status);
-        SbieApi_Log(2205, errtxt);
+        Asbx_snwprintf(errtxt, 48, L"ConsoleInit (%08X)", status);
+        AsbxApi_Log(2205, errtxt);
         return FALSE;
     }
 
@@ -389,7 +389,7 @@ _FX ULONG Gui_ConsoleThread(void *xHandles)
     memzero(&wc, sizeof(WNDCLASS));
     wc.lpfnWndProc = __sys_DefWindowProcW;
     wc.hInstance = Dll_Instance;
-    wc.lpszClassName = SANDBOXIE L"HelperWindowClass";
+    wc.lpszClassName = ASBX_NAME L"HelperWindowClass";
     atom = __sys_RegisterClassW(&wc);
 
     hwnd = __sys_CreateWindowExW(0, (void *)atom, L"", WS_OVERLAPPEDWINDOW,

@@ -128,12 +128,12 @@ private:
 	HANDLE InjectLow_OpenProcess(void *_msg);
 
     //
-    // SbieLogin
+    // AsbxLogin
     //
 
     void InitSIDs();
 
-    bool GetSandboxieSID(const WCHAR* boxname, UCHAR* SandboxieLogonSid, DWORD dwSidSize);
+    bool GetAsbxSID(const WCHAR* boxname, UCHAR* AsbxLogonSid, DWORD dwSidSize);
 
     void CleanUpSIDs();
 

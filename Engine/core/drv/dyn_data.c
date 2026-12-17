@@ -56,13 +56,13 @@ const wchar_t Parameters[] = L"\\Parameters";
 //#define DYN_DEBUG
 
 BOOLEAN Dyndata_Active = FALSE;
-SBIE_DYNCONFIG Dyndata_Config = { 0,0 };
+ASBX_DYNCONFIG Dyndata_Config = { 0,0 };
 
 
 #define INIT_DATA(arch, count) \
     const size_t DataCount = count; \
-    DefaultSize = FIELD_OFFSET(SBIE_DYNDATA, Configs) + ((sizeof(USHORT) + sizeof(SBIE_DYNCONFIG)) * DataCount) + sizeof(USHORT); \
-    Default = (PSBIE_DYNDATA)Pool_Alloc(Driver_Pool, DefaultSize); \
+    DefaultSize = FIELD_OFFSET(ASBX_DYNDATA, Configs) + ((sizeof(USHORT) + sizeof(ASBX_DYNCONFIG)) * DataCount) + sizeof(USHORT); \
+    Default = (PASBX_DYNDATA)Pool_Alloc(Driver_Pool, DefaultSize); \
     memset(Default, 0x00, DefaultSize); \
     if(!Default) \
         return STATUS_INSUFFICIENT_RESOURCES; \
@@ -70,11 +70,11 @@ SBIE_DYNCONFIG Dyndata_Config = { 0,0 };
     Default->Version = DYNDATA_VERSION; \
     Default->Signature = DYNDATA_SIGN; \
     Default->Arch = arch; \
-    Default->Size = sizeof(SBIE_DYNCONFIG); 
+    Default->Size = sizeof(ASBX_DYNCONFIG); 
 
 #define BEGIN_DATA \
     Default->Count = 0; \
-    PSBIE_DYNCONFIG Data = (PSBIE_DYNCONFIG)(((UCHAR*)Default) + FIELD_OFFSET(SBIE_DYNDATA, Configs) + sizeof(USHORT) * DataCount + sizeof(USHORT)); 
+    PASBX_DYNCONFIG Data = (PASBX_DYNCONFIG)(((UCHAR*)Default) + FIELD_OFFSET(ASBX_DYNDATA, Configs) + sizeof(USHORT) * DataCount + sizeof(USHORT)); 
 
 #define NEXT_DATA \
     Default->Configs[Default->Count++] = (USHORT)((UCHAR*)Data++ - (UCHAR*)Default);
@@ -89,9 +89,9 @@ SBIE_DYNCONFIG Dyndata_Config = { 0,0 };
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS Dyndata_InitDefault(PSBIE_DYNDATA* pDefault, ULONG* pDefaultSize)
+_FX NTSTATUS Dyndata_InitDefault(PASBX_DYNDATA* pDefault, ULONG* pDefaultSize)
 {
-    PSBIE_DYNDATA Default = NULL;
+    PASBX_DYNDATA Default = NULL;
     ULONG DefaultSize = 0;
 
 #ifdef _M_ARM64
@@ -900,11 +900,11 @@ _FX NTSTATUS Dyndata_LoadData()
     WCHAR* path = NULL;
     ULONG  path_len = 0;
 
-    PSBIE_DYNDATA Default = NULL;
+    PASBX_DYNDATA Default = NULL;
     ULONG DefaultSize = 0;
-    PSBIE_DYNDATA Custom = NULL;
+    PASBX_DYNDATA Custom = NULL;
     ULONG CustomSize = 0;
-    PSBIE_DYNDATA Dyndata = NULL;
+    PASBX_DYNDATA Dyndata = NULL;
     ULONG DyndataSize = 0;
 
     Dyndata_Active = FALSE;
@@ -1020,14 +1020,14 @@ _FX NTSTATUS Dyndata_LoadData()
     {
         status = STATUS_INCOMPATIBLE_FILE_MAP;
 
-        PSBIE_DYNCONFIG DataMatch = NULL;
-        PSBIE_DYNCONFIG DataExp = NULL;
+        PASBX_DYNCONFIG DataMatch = NULL;
+        PASBX_DYNCONFIG DataExp = NULL;
 
         for (USHORT Index = 0; Index < Dyndata->Count; Index++)
         {
             USHORT Offset = Dyndata->Configs[Index];
             if (!Offset) break;
-            PSBIE_DYNCONFIG Data = (PSBIE_DYNCONFIG)((UCHAR*)Dyndata + Offset);
+            PASBX_DYNCONFIG Data = (PASBX_DYNCONFIG)((UCHAR*)Dyndata + Offset);
             if ((UCHAR*)Data > (UCHAR*)Dyndata + DyndataSize) continue;
 
 #ifdef DYN_DEBUG

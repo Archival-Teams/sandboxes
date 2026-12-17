@@ -34,7 +34,7 @@
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
 void* Hook_GetFFSTarget(void* ptr);
 void* Hook_GetXipTarget(void* ptr, int mode);
-void* SbieDll_Hook_arm(const char* SourceFuncName, void* SourceFunc, void* DetourFunc, HMODULE module);
+void* AsbxDll_Hook_arm(const char* SourceFuncName, void* SourceFunc, void* DetourFunc, HMODULE module);
 #endif
 
 //---------------------------------------------------------------------------
@@ -374,16 +374,16 @@ _FX BOOLEAN Gui_Init(HMODULE module)
 
     const UCHAR *ProcName;
 
-    Gui_UseProtectScreen = SbieApi_QueryConfBool(NULL, L"CoverBoxedWindows", FALSE);
+    Gui_UseProtectScreen = AsbxApi_QueryConfBool(NULL, L"CoverBoxedWindows", FALSE);
 
-    Gui_UseBlockCapture = SbieApi_QueryConfBool(NULL, L"BlockScreenCapture", FALSE);
+    Gui_UseBlockCapture = AsbxApi_QueryConfBool(NULL, L"BlockScreenCapture", FALSE);
     if (Gui_UseBlockCapture)
         Gdi_InitDCCache();
 
     if (! Gdi_InitZero(module))       // only if Gdi_Init was not called yet
         return FALSE;
 
-    // NoSbieDesk BEGIN
+    // NoAsbxDesk BEGIN
 
     //
     // Archival Sandboxes is routing many gui related things through the service, 
@@ -391,8 +391,8 @@ _FX BOOLEAN Gui_Init(HMODULE module)
     // disable the use of the gui proxy
     //
 
-    Gui_UseProxyService = !(Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieDesktop", FALSE));
-    // NoSbieDesk END
+    Gui_UseProxyService = !(Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxDesktop", FALSE));
+    // NoAsbxDesk END
 
 	GUI_IMPORT___(PrintWindow);
 	GUI_IMPORT___(GetWindowDC);
@@ -443,9 +443,9 @@ _FX BOOLEAN Gui_Init(HMODULE module)
     
     GUI_IMPORT___(ExitWindowsEx);
     GUI_IMPORT___(EndTask);
-    // NoSbieCons BEGIN
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"NoSandboxieConsole", FALSE))
-	// NoSbieCons END
+    // NoAsbxCons BEGIN
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"NoAsbxConsole", FALSE))
+	// NoAsbxCons END
     if (Dll_OsBuild >= 8400) {
         GUI_IMPORT___(ConsoleControl);
     }
@@ -554,7 +554,7 @@ _FX BOOLEAN Gui_Init(HMODULE module)
 import_fail:
 
     if (ProcName)
-        SbieApi_Log(2303, L"%s (0)", ProcName);
+        AsbxApi_Log(2303, L"%s (0)", ProcName);
 
     //
     // initialize sub-modules
@@ -583,7 +583,7 @@ import_fail:
     if (ok)
         ok = Gui_InitDlgTmpl(module);
 
-    if (ok && SbieApi_QueryConfBool(NULL, L"BlockRegisterDeviceNotification", FALSE))
+    if (ok && AsbxApi_QueryConfBool(NULL, L"BlockRegisterDeviceNotification", FALSE))
         ok = Gui_Init3(module); // todo remove later
 
     if (Gui_UseProxyService) {
@@ -591,7 +591,7 @@ import_fail:
         if (ok)
             ok = Gui_InitWinHooks(module);
 
-        SBIEDLL_HOOK_GUI(AttachThreadInput);
+        ASBXDLL_HOOK_GUI(AttachThreadInput);
     }
 
     return ok;
@@ -605,20 +605,20 @@ import_fail:
 
 _FX BOOLEAN Gui_Init2(HMODULE module)
 {
-    SBIEDLL_HOOK_GUI(ExitWindowsEx);
-    SBIEDLL_HOOK_GUI(EndTask);
-    // NoSbieCons BEGIN
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"NoSandboxieConsole", FALSE))
-	// NoSbieCons END
+    ASBXDLL_HOOK_GUI(ExitWindowsEx);
+    ASBXDLL_HOOK_GUI(EndTask);
+    // NoAsbxCons BEGIN
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"NoAsbxConsole", FALSE))
+	// NoAsbxCons END
     if (__sys_ConsoleControl) {
-        SBIEDLL_HOOK_GUI(ConsoleControl);
+        ASBXDLL_HOOK_GUI(ConsoleControl);
     }
 
     //if (Gui_RenameClasses) {
     if (! Dll_SkipHook(L"createwin")) {
 
-        SBIEDLL_HOOK_GUI(CreateWindowExA);
-        SBIEDLL_HOOK_GUI(CreateWindowExW);
+        ASBXDLL_HOOK_GUI(CreateWindowExA);
+        ASBXDLL_HOOK_GUI(CreateWindowExW);
     }
 
     if (! Dll_KernelBase) {
@@ -627,43 +627,43 @@ _FX BOOLEAN Gui_Init2(HMODULE module)
         // see Gui_InitWindows7
         //
 
-        SBIEDLL_HOOK_GUI(DefWindowProcA);
-        SBIEDLL_HOOK_GUI(DefWindowProcW);
+        ASBXDLL_HOOK_GUI(DefWindowProcA);
+        ASBXDLL_HOOK_GUI(DefWindowProcW);
     }
 
 
-    SBIEDLL_HOOK_GUI(SetThreadDesktop);
-    SBIEDLL_HOOK_GUI(SwitchDesktop);
+    ASBXDLL_HOOK_GUI(SetThreadDesktop);
+    ASBXDLL_HOOK_GUI(SwitchDesktop);
 
-    SBIEDLL_HOOK_GUI(MessageBoxW);
-    SBIEDLL_HOOK_GUI(MessageBoxExW);
+    ASBXDLL_HOOK_GUI(MessageBoxW);
+    ASBXDLL_HOOK_GUI(MessageBoxExW);
 
     if (! Gui_OpenAllWinClasses) {
 
-        SBIEDLL_HOOK_GUI(UserHandleGrantAccess);
+        ASBXDLL_HOOK_GUI(UserHandleGrantAccess);
 
         if(Gui_UseProxyService) {
-            SBIEDLL_HOOK_GUI(IsWindow);
-            SBIEDLL_HOOK_GUI(IsWindowEnabled);
-            SBIEDLL_HOOK_GUI(IsWindowVisible);
-            SBIEDLL_HOOK_GUI(IsWindowUnicode);
-            SBIEDLL_HOOK_GUI(IsIconic);
-            SBIEDLL_HOOK_GUI(IsZoomed);
+            ASBXDLL_HOOK_GUI(IsWindow);
+            ASBXDLL_HOOK_GUI(IsWindowEnabled);
+            ASBXDLL_HOOK_GUI(IsWindowVisible);
+            ASBXDLL_HOOK_GUI(IsWindowUnicode);
+            ASBXDLL_HOOK_GUI(IsIconic);
+            ASBXDLL_HOOK_GUI(IsZoomed);
         }
 
-        SBIEDLL_HOOK_GUI(MoveWindow);
-        SBIEDLL_HOOK_GUI(SetWindowPos);
+        ASBXDLL_HOOK_GUI(MoveWindow);
+        ASBXDLL_HOOK_GUI(SetWindowPos);
         if (Gui_UseProxyService) {
-            SBIEDLL_HOOK_GUI(MapWindowPoints);
-            SBIEDLL_HOOK_GUI(ClientToScreen);
-            SBIEDLL_HOOK_GUI(ScreenToClient);
-            SBIEDLL_HOOK_GUI(GetClientRect);
-            SBIEDLL_HOOK_GUI(GetWindowRect);
-            SBIEDLL_HOOK_GUI(GetWindowInfo);
+            ASBXDLL_HOOK_GUI(MapWindowPoints);
+            ASBXDLL_HOOK_GUI(ClientToScreen);
+            ASBXDLL_HOOK_GUI(ScreenToClient);
+            ASBXDLL_HOOK_GUI(GetClientRect);
+            ASBXDLL_HOOK_GUI(GetWindowRect);
+            ASBXDLL_HOOK_GUI(GetWindowInfo);
         }
-        SBIEDLL_HOOK_GUI(AnimateWindow);
-        SBIEDLL_HOOK_GUI(WaitForInputIdle);
-        SBIEDLL_HOOK_GUI(ActivateKeyboardLayout);
+        ASBXDLL_HOOK_GUI(AnimateWindow);
+        ASBXDLL_HOOK_GUI(WaitForInputIdle);
+        ASBXDLL_HOOK_GUI(ActivateKeyboardLayout);
     }
 
     if (! Gui_InitMisc(module))
@@ -691,15 +691,15 @@ _FX BOOLEAN Gui_Init3(HMODULE module)
     if (__sys_RegisterDeviceNotificationA ==
                                         __sys_RegisterDeviceNotificationW) {
 
-        SBIEDLL_HOOK_GUI(RegisterDeviceNotificationW);
+        ASBXDLL_HOOK_GUI(RegisterDeviceNotificationW);
 
     } else {
 
-        SBIEDLL_HOOK_GUI(RegisterDeviceNotificationA);
-        SBIEDLL_HOOK_GUI(RegisterDeviceNotificationW);
+        ASBXDLL_HOOK_GUI(RegisterDeviceNotificationA);
+        ASBXDLL_HOOK_GUI(RegisterDeviceNotificationW);
     }
 
-    SBIEDLL_HOOK_GUI(UnregisterDeviceNotification);
+    ASBXDLL_HOOK_GUI(UnregisterDeviceNotification);
 
     return TRUE;
 }
@@ -783,10 +783,10 @@ _FX void Gui_InitWindows7(void)
                 Target = Hook_GetXipTarget(Target, 1); // adrp add br
                 Target = Hook_GetXipTarget(Target, 0); // adrp ldr br
                 
-                *pSourceFunc = (ULONG_PTR)SbieDll_Hook_arm(
+                *pSourceFunc = (ULONG_PTR)AsbxDll_Hook_arm(
                     FuncName, Target, DetourFunc, NULL);
             }
-            else // fall back to SbieDll_Hook
+            else // fall back to AsbxDll_Hook
 #else
 
 #ifdef _M_ARM64
@@ -825,7 +825,7 @@ _FX void Gui_InitWindows7(void)
 
 #endif
 #endif
-            *pSourceFunc = (ULONG_PTR)SbieDll_Hook(
+            *pSourceFunc = (ULONG_PTR)AsbxDll_Hook(
                 FuncName, (void *)(*pSourceFunc), DetourFunc, NULL);
         }
     }
@@ -901,10 +901,10 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
     ULONG_PTR rc = 0;
     ULONG errlvl = 0;
 
-    // NoSbieDesk BEGIN
-	if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieDesktop", FALSE))
+    // NoAsbxDesk BEGIN
+	if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxDesktop", FALSE))
 		return TRUE;
-	// NoSbieDesk END
+	// NoAsbxDesk END
 
     //
     // process is already connected to window station, connect to desktop
@@ -938,7 +938,7 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
     // note that this thread conversion code path occurs for the first
     // win32k syscall without regard to which specific syscall it is.
     //
-    // the difficulty with this is that SbieLow does not hook win32k
+    // the difficulty with this is that AsbxLow does not hook win32k
     // syscalls, so the window station/desktop connection is done with
     // the highly restricted process token, and this fails.  to solve
     // this problem, the AsbxSvc GUI Proxy Server creates dummy window
@@ -972,7 +972,7 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
             errlvl = 2;
         else {
 
-            if (SbieApi_QueryConfBool(NULL, L"OpenWndStation", FALSE))
+            if (AsbxApi_QueryConfBool(NULL, L"OpenWndStation", FALSE))
                 Gui_ProcessDesktop = (HDESK)-1;
             else {
 
@@ -1076,7 +1076,7 @@ _FX BOOLEAN Gui_ConnectToWindowStationAndDesktop(HMODULE User32)
                     rc = (ULONG_PTR)NtCurrentThread();
 
                     // OriginalToken BEGIN
-                    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+                    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
                         rc = 0;
                     else
                         // OriginalToken END
@@ -1152,8 +1152,8 @@ ConnectThread:
 
     if (errlvl) {
         WCHAR errtxt[48];
-        Sbie_snwprintf(errtxt, 48, L"Win32Init.%d (%08p)", errlvl, (void*)rc);
-        SbieApi_Log(2205, errtxt);
+        Asbx_snwprintf(errtxt, 48, L"Win32Init.%d (%08p)", errlvl, (void*)rc);
+        AsbxApi_Log(2205, errtxt);
     }
 
     return (rc == 0) ? TRUE : FALSE;
@@ -1240,10 +1240,10 @@ _FX BOOLEAN Gui_IsSameBox(
         return TRUE;
 
     // not a valid sandboxed process. host injected process has boxname.
-    if ( (SbieApi_QueryProcessInfo((HANDLE)(ULONG_PTR)idProcess, 0) & SBIE_FLAG_VALID_PROCESS) != SBIE_FLAG_VALID_PROCESS )
+    if ( (AsbxApi_QueryProcessInfo((HANDLE)(ULONG_PTR)idProcess, 0) & ASBX_FLAG_VALID_PROCESS) != ASBX_FLAG_VALID_PROCESS )
         return FALSE;
 
-    status = SbieApi_QueryProcess((HANDLE)(ULONG_PTR)idProcess,
+    status = AsbxApi_QueryProcess((HANDLE)(ULONG_PTR)idProcess,
                                   boxname, NULL, NULL, &session_id);
     if (! NT_SUCCESS(status))
         return FALSE;
@@ -1297,8 +1297,8 @@ _FX HWND Gui_CreateDummyParentWindow(void)
         WCHAR clsnm[64], *boxed_clsnm;
         WNDCLASS wc;
 
-        Sbie_snwprintf(clsnm, 64, L"%s-DUMMY-%d-%d",
-                 SBIE, Dll_ProcessId, GetTickCount());
+        Asbx_snwprintf(clsnm, 64, L"%s-DUMMY-%d-%d",
+                 ASBX, Dll_ProcessId, GetTickCount());
         boxed_clsnm = Gui_CreateClassNameW(clsnm);
 
         memzero(&wc, sizeof(wc));
@@ -1619,7 +1619,7 @@ _FX BOOLEAN Gui_CanForwardMsg(
 
     } else if (uMsg == WM_DEVICECHANGE) {
 
-        SbieDll_DeviceChange(wParam, lParam);
+        AsbxDll_DeviceChange(wParam, lParam);
 
     } else if (uMsg == WM_COPYDATA) {
 
@@ -1678,7 +1678,7 @@ _FX LRESULT Gui_WindowProcW(
 
 	if (uMsg == WM_QUERYENDSESSION)
 	{
-		if (SbieApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE))
+		if (AsbxApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE))
 			return TRUE;
 	}
 
@@ -1740,7 +1740,7 @@ _FX LRESULT Gui_WindowProcA(
 		
 	if (uMsg == WM_QUERYENDSESSION)
 	{
-		if (SbieApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE))
+		if (AsbxApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE))
 			return TRUE;
 	}
     wndproc = __sys_GetPropW(hWnd, (LPCWSTR)Gui_WindowProcOldA_Atom);
@@ -1828,7 +1828,7 @@ _FX ULONG_PTR Gui_ActivateKeyboardLayout(ULONG_PTR hkl, UINT flags)
 
 _FX BOOL Gui_ExitWindowsEx(UINT uFlags, DWORD dwReason)
 {
-    SbieApi_Log(2104, L"%S [%S]", Dll_ImageName, Dll_BoxName);
+    AsbxApi_Log(2104, L"%S [%S]", Dll_ImageName, Dll_BoxName);
     SetLastError(ERROR_PRIVILEGE_NOT_HELD);
     return FALSE;
 }
@@ -2209,10 +2209,10 @@ _FX BOOL Gui_ConsoleControl(ULONG ctlcode, ULONG *data, ULONG_PTR unknown)
         // ctlcode 7 to terminate counterpart process.
         // data[0] specifies pid, data[1] specifies HWND
         //
-        BOOLEAN ok = SbieDll_KillOne(*data);
+        BOOLEAN ok = AsbxDll_KillOne(*data);
         if (ok)
             return STATUS_SUCCESS;
-        //SbieApi_Log(2205, L"ConsoleControl"); // don't log when the process was already killed
+        //AsbxApi_Log(2205, L"ConsoleControl"); // don't log when the process was already killed
     }
     return __sys_ConsoleControl(ctlcode, data, unknown);
 }
@@ -2264,7 +2264,7 @@ _FX BOOL Gui_UnregisterDeviceNotification(ULONG_PTR Handle)
 _FX void Gui_AllowSetForegroundWindow(void)
 {
     //
-    // this function is typically used prior to calling SbieDll_CallServer
+    // this function is typically used prior to calling AsbxDll_CallServer
     // in a scenario where AsbxSvc might display a pop up window and we
     // want to let this window go to the foreground
     //
@@ -2706,13 +2706,13 @@ _FX void *Gui_CallProxyEx(
 
     if (! _QueueName) {
         _QueueName = Dll_Alloc(32 * sizeof(WCHAR));
-        Sbie_snwprintf(_QueueName, 32, L"*GUIPROXY_%08X", Dll_SessionId);
+        Asbx_snwprintf(_QueueName, 32, L"*GUIPROXY_%08X", Dll_SessionId);
         //_Ticks = 0;
     }
 
     /*if (1) {
         WCHAR txt[128];
-        Sbie_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
+        Asbx_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
         OutputDebugString(txt);
     }*/
 
@@ -2727,7 +2727,7 @@ _FX void *Gui_CallProxyEx(
     // late enough that the process already created its DDE server window
     //
 
-    if ((Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS) && msgwait) {
+    if ((Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS) && msgwait) {
         extern BOOLEAN Gui_DispatchMessageCalled; // guimsg.c
         if (! Gui_DispatchMessageCalled)
             msgwait = FALSE;
@@ -2750,7 +2750,7 @@ _FX void *Gui_CallProxyEx(
 #define TIMEOUT (10 * 1000)
 #endif
 
-    status = SbieDll_QueuePutReq(_QueueName, req, req_len, &req_id, &event);
+    status = AsbxDll_QueuePutReq(_QueueName, req, req_len, &req_id, &event);
     if (NT_SUCCESS(status)) {
 
         if (msgwait) {
@@ -2823,7 +2823,7 @@ _FX void *Gui_CallProxyEx(
 
     if (status == 0) {
 
-        status = SbieDll_QueueGetRpl(_QueueName, req_id, &data, &data_len);
+        status = AsbxDll_QueueGetRpl(_QueueName, req_id, &data, &data_len);
 
         if (NT_SUCCESS(status)) {
 
@@ -2836,7 +2836,7 @@ _FX void *Gui_CallProxyEx(
                 /*_Ticks += GetTickCount() - Ticks0;
                 if (_Ticks > _Ticks1 + 1000) {
                     WCHAR txt[128];
-                    Sbie_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
+                    Asbx_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
                     OutputDebugString(txt);
                     _Ticks1 = _Ticks;
                 }*/
@@ -2850,7 +2850,7 @@ _FX void *Gui_CallProxyEx(
         }
     }
 
-    SbieApi_Log(2203, L"%S; MsgId: %d - %S [%08X]", _QueueName, *(ULONG*)req, Dll_ImageName, status);
+    AsbxApi_Log(2203, L"%S; MsgId: %d - %S [%08X]", _QueueName, *(ULONG*)req, Dll_ImageName, status);
     SetLastError(ERROR_SERVER_DISABLED);
     return NULL;
 }
@@ -2876,7 +2876,7 @@ _FX BOOLEAN ComDlg32_Init(HMODULE module)
     //if (_wcsicmp(Dll_ImageName, L"opera.exe") == 0)
     //{
         void *GetOpenFileNameW = GetProcAddress(module, "GetOpenFileNameW");
-        SBIEDLL_HOOK(ComDlg32_, GetOpenFileNameW);
+        ASBXDLL_HOOK(ComDlg32_, GetOpenFileNameW);
     //}
 
     return TRUE;

@@ -67,11 +67,11 @@ ALIGNED void EnablePriv(void)
 
 
 //---------------------------------------------------------------------------
-// Kmd_Stop_SbieDrv
+// Kmd_Stop_AsbxDrv
 //---------------------------------------------------------------------------
 
 
-ALIGNED BOOLEAN Kmd_Stop_SbieDrv(void)
+ALIGNED BOOLEAN Kmd_Stop_AsbxDrv(void)
 {
     //extern void Display_Error(PWSTR SubFuncName, DWORD LastError);
 
@@ -79,17 +79,17 @@ ALIGNED BOOLEAN Kmd_Stop_SbieDrv(void)
     UNICODE_STRING uni;
     LONG rc;
 
-    rc = SbieApi_GetVersion(driver_version);
+    rc = AsbxApi_GetVersion(driver_version);
     if (rc == 0) {
 
-        rc = SbieApi_Call(API_UNLOAD_DRIVER, 0);
+        rc = AsbxApi_Call(API_UNLOAD_DRIVER, 0);
         if (rc == STATUS_CONNECTION_IN_USE) {
             Sleep(2500);
-            rc = SbieApi_Call(API_UNLOAD_DRIVER, 0);
+            rc = AsbxApi_Call(API_UNLOAD_DRIVER, 0);
         }
         if (rc == STATUS_CONNECTION_IN_USE) {
             Sleep(2500);
-            rc = SbieApi_Call(API_UNLOAD_DRIVER, 0);
+            rc = AsbxApi_Call(API_UNLOAD_DRIVER, 0);
         }
     }
 
@@ -97,10 +97,10 @@ ALIGNED BOOLEAN Kmd_Stop_SbieDrv(void)
 
     RtlInitUnicodeString(&uni,
         L"\\Registry\\Machine\\System\\CurrentControlSet"
-        L"\\Services\\" SBIEDRV);
+        L"\\Services\\" ASBXDRV);
     rc = NtUnloadDriver(&uni);
 
-    SbieApi_Ioctl(NULL); // disconnect from driver
+    AsbxApi_Ioctl(NULL); // disconnect from driver
 
     if (rc == 0 || rc == STATUS_OBJECT_NAME_NOT_FOUND)
         return TRUE;
@@ -122,11 +122,11 @@ void Kmd_Stop_Host_Injected_Svcs()
     int i = 0;
 
     // Loop through every section, searching for "HostInjectProcess", and stop them if they are services.
-    while (SbieApi_QueryConf(NULL, NULL, i++, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
+    while (AsbxApi_QueryConf(NULL, NULL, i++, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
     {
-        if (SbieApi_IsBoxEnabled(wszConfigLine) == STATUS_SUCCESS)
+        if (AsbxApi_IsBoxEnabled(wszConfigLine) == STATUS_SUCCESS)
         {
-            if (SbieApi_QueryConf(wszConfigLine, L"HostInjectProcess", 0, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
+            if (AsbxApi_QueryConf(wszConfigLine, L"HostInjectProcess", 0, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
             {
                 WCHAR   wszProcName[261];
                 WCHAR   wszSvcName[261];

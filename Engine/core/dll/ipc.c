@@ -433,7 +433,7 @@ static P_NtImpersonateThread        __sys_NtImpersonateThread       = NULL;
 
 static ULONG_PTR *Ipc_ProxyViews = NULL;
 
-const WCHAR *Ipc_SandboxieRpcSs      = SANDBOXIE L"RpcSs.exe";
+const WCHAR *Ipc_AsbxRpcSs      = ASBX_NAME L"RpcSs.exe";
 
 const WCHAR *Ipc_epmapper  = L"\\RPC Control\\epmapper";
 const WCHAR *Ipc_actkernel = L"\\RPC Control\\actkernel";
@@ -482,93 +482,93 @@ _FX BOOLEAN Ipc_Init(void)
     // initialize cache of open and closed IPC paths
     //
 
-    SbieDll_MatchPath(L'i', (const WCHAR *)-1);
+    AsbxDll_MatchPath(L'i', (const WCHAR *)-1);
 
-    ipc_namespace_isoaltion = SbieApi_QueryConfBool(NULL, L"NtNamespaceIsolation", TRUE);
+    ipc_namespace_isoaltion = AsbxApi_QueryConfBool(NULL, L"NtNamespaceIsolation", TRUE);
 
     //
     // intercept NTDLL entry points
     //
 
-#define SBIEDLL_HOOK_IF(nm)                                     \
+#define ASBXDLL_HOOK_IF(nm)                                     \
         nm = GetProcAddress(Dll_Ntdll, #nm);                    \
     if (nm) {                                                   \
-        SBIEDLL_HOOK(Ipc_,nm);                                  \
+        ASBXDLL_HOOK(Ipc_,nm);                                  \
     }
 
-    SBIEDLL_HOOK(Ipc_,NtCreatePort);
-    SBIEDLL_HOOK(Ipc_,NtConnectPort);
-    SBIEDLL_HOOK(Ipc_,NtSecureConnectPort);
+    ASBXDLL_HOOK(Ipc_,NtCreatePort);
+    ASBXDLL_HOOK(Ipc_,NtConnectPort);
+    ASBXDLL_HOOK(Ipc_,NtSecureConnectPort);
 
-    SBIEDLL_HOOK_IF(NtAlpcCreatePort);
-    SBIEDLL_HOOK_IF(NtAlpcConnectPort);
-    SBIEDLL_HOOK_IF(NtAlpcConnectPortEx);
-    SBIEDLL_HOOK_IF(NtAlpcQueryInformation);
-    SBIEDLL_HOOK_IF(NtAlpcQueryInformationMessage);
+    ASBXDLL_HOOK_IF(NtAlpcCreatePort);
+    ASBXDLL_HOOK_IF(NtAlpcConnectPort);
+    ASBXDLL_HOOK_IF(NtAlpcConnectPortEx);
+    ASBXDLL_HOOK_IF(NtAlpcQueryInformation);
+    ASBXDLL_HOOK_IF(NtAlpcQueryInformationMessage);
 
     // OriginalToken BEGIN
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
     // OriginalToken END
     {
-        SBIEDLL_HOOK(Ipc_, NtImpersonateClientOfPort);
-        SBIEDLL_HOOK_IF(NtAlpcImpersonateClientOfPort);
+        ASBXDLL_HOOK(Ipc_, NtImpersonateClientOfPort);
+        ASBXDLL_HOOK_IF(NtAlpcImpersonateClientOfPort);
     }
 
-    SBIEDLL_HOOK(Ipc_,NtRequestWaitReplyPort);
-    SBIEDLL_HOOK_IF(NtAlpcSendWaitReceivePort);
+    ASBXDLL_HOOK(Ipc_,NtRequestWaitReplyPort);
+    ASBXDLL_HOOK_IF(NtAlpcSendWaitReceivePort);
 
     if (NtAlpcSendWaitReceivePort) {
         Ipc_ProxyViews = Dll_Alloc(sizeof(ULONG_PTR) * 256);
         memzero(Ipc_ProxyViews, sizeof(ULONG_PTR) * 256);
     }
 
-    SBIEDLL_HOOK(Ipc_,NtCreateEvent);
-    SBIEDLL_HOOK(Ipc_,NtOpenEvent);
+    ASBXDLL_HOOK(Ipc_,NtCreateEvent);
+    ASBXDLL_HOOK(Ipc_,NtOpenEvent);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateEventPair);
-    SBIEDLL_HOOK(Ipc_,NtOpenEventPair);
+    ASBXDLL_HOOK(Ipc_,NtCreateEventPair);
+    ASBXDLL_HOOK(Ipc_,NtOpenEventPair);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateKeyedEvent);
-    SBIEDLL_HOOK(Ipc_,NtOpenKeyedEvent);
+    ASBXDLL_HOOK(Ipc_,NtCreateKeyedEvent);
+    ASBXDLL_HOOK(Ipc_,NtOpenKeyedEvent);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateTimer);
-    SBIEDLL_HOOK(Ipc_,NtOpenTimer);
+    ASBXDLL_HOOK(Ipc_,NtCreateTimer);
+    ASBXDLL_HOOK(Ipc_,NtOpenTimer);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateMutant);
-    SBIEDLL_HOOK(Ipc_,NtOpenMutant);
+    ASBXDLL_HOOK(Ipc_,NtCreateMutant);
+    ASBXDLL_HOOK(Ipc_,NtOpenMutant);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateSemaphore);
-    SBIEDLL_HOOK(Ipc_,NtOpenSemaphore);
+    ASBXDLL_HOOK(Ipc_,NtCreateSemaphore);
+    ASBXDLL_HOOK(Ipc_,NtOpenSemaphore);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateSection);
+    ASBXDLL_HOOK(Ipc_,NtCreateSection);
     void* NtCreateSectionEx = GetProcAddress(Dll_Ntdll, "NtCreateSectionEx");
     if (NtCreateSectionEx) { // windows 10 1809
-        SBIEDLL_HOOK(Ipc_, NtCreateSectionEx);
+        ASBXDLL_HOOK(Ipc_, NtCreateSectionEx);
     }
-    SBIEDLL_HOOK(Ipc_,NtOpenSection);
+    ASBXDLL_HOOK(Ipc_,NtOpenSection);
 
-    SBIEDLL_HOOK(Ipc_,NtMapViewOfSection);
+    ASBXDLL_HOOK(Ipc_,NtMapViewOfSection);
 
-    SBIEDLL_HOOK(Ipc_,NtCreateSymbolicLinkObject);
-    SBIEDLL_HOOK(Ipc_,NtOpenSymbolicLinkObject);
+    ASBXDLL_HOOK(Ipc_,NtCreateSymbolicLinkObject);
+    ASBXDLL_HOOK(Ipc_,NtOpenSymbolicLinkObject);
 
     if (!Dll_AlternateIpcNaming) // alternate naming does not need an own namespace
     {
-        SBIEDLL_HOOK(Ipc_, NtCreateDirectoryObject);
+        ASBXDLL_HOOK(Ipc_, NtCreateDirectoryObject);
         void* NtCreateDirectoryObjectEx = GetProcAddress(Dll_Ntdll, "NtCreateDirectoryObjectEx");
         if (NtCreateDirectoryObjectEx) { // windows 8
-            SBIEDLL_HOOK(Ipc_, NtCreateDirectoryObjectEx);
+            ASBXDLL_HOOK(Ipc_, NtCreateDirectoryObjectEx);
         }
-        SBIEDLL_HOOK(Ipc_, NtOpenDirectoryObject);
-        SBIEDLL_HOOK(Ipc_, NtQueryDirectoryObject);
+        ASBXDLL_HOOK(Ipc_, NtOpenDirectoryObject);
+        ASBXDLL_HOOK(Ipc_, NtQueryDirectoryObject);
     }
 
     // OriginalToken BEGIN
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
     // OriginalToken END
     {
-        SBIEDLL_HOOK(Ipc_, NtImpersonateAnonymousToken);
-        SBIEDLL_HOOK(Ipc_, NtImpersonateThread);
+        ASBXDLL_HOOK(Ipc_, NtImpersonateAnonymousToken);
+        ASBXDLL_HOOK(Ipc_, NtImpersonateThread);
     }
 
     if (!Dll_AlternateIpcNaming) // alternate naming does not need an own namespace
@@ -607,7 +607,7 @@ _FX void Ipc_CreateObjects(void)
     // the last path component (the dummy name itself)
     //
 
-    Sbie_snwprintf(str, 64, SBIE_BOXED_ L"DummyEvent_%d", Dll_ProcessId);
+    Asbx_snwprintf(str, 64, ASBX_BOXED_ L"DummyEvent_%d", Dll_ProcessId);
     handle = CreateEvent(NULL, FALSE, FALSE, str);
     if (! handle) {
         errlvl = 11;
@@ -636,14 +636,14 @@ _FX void Ipc_CreateObjects(void)
     // create main directory, in case it isn't there yet
     //
 
-    status = SbieApi_CreateDirOrLink(CopyPath, NULL);
+    status = AsbxApi_CreateDirOrLink(CopyPath, NULL);
 
     if (status == STATUS_OBJECT_PATH_NOT_FOUND) {
 
         status = Ipc_CreatePath(TruePath, CopyPath);
 
         if (NT_SUCCESS(status))
-            status = SbieApi_CreateDirOrLink(CopyPath, NULL);
+            status = AsbxApi_CreateDirOrLink(CopyPath, NULL);
     }
 
     if (! NT_SUCCESS(status)) {
@@ -677,12 +677,12 @@ _FX void Ipc_CreateObjects(void)
     }
 
     if (NT_SUCCESS(status))
-        status = SbieApi_CreateDirOrLink(BNOLINKS, NULL);
+        status = AsbxApi_CreateDirOrLink(BNOLINKS, NULL);
     
     if (NT_SUCCESS(status)) {
         wcscpy(buffer, BNOLINKS);
         wcscat(buffer, str);
-        status = SbieApi_CreateDirOrLink(buffer, CopyPath);
+        status = AsbxApi_CreateDirOrLink(buffer, CopyPath);
     }
 
     if (! NT_SUCCESS(status)) {
@@ -699,7 +699,7 @@ _FX void Ipc_CreateObjects(void)
     wcscpy(buffer2, Dll_BoxIpcPath);
     wcscat(buffer2, L"\\BaseNamedObjects");
 
-    status = SbieApi_CreateDirOrLink(buffer2, NULL);
+    status = AsbxApi_CreateDirOrLink(buffer2, NULL);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 88;
@@ -713,7 +713,7 @@ _FX void Ipc_CreateObjects(void)
 
     wcscpy(GLOBAL, buffer);
 
-    status = SbieApi_CreateDirOrLink(buffer, buffer2);
+    status = AsbxApi_CreateDirOrLink(buffer, buffer2);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 51;
@@ -723,7 +723,7 @@ _FX void Ipc_CreateObjects(void)
     wcscpy(buffer, buffer2);
     wcscat(buffer, L"\\Local");
 
-    status = SbieApi_CreateDirOrLink(buffer, buffer2);
+    status = AsbxApi_CreateDirOrLink(buffer, buffer2);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 52;
@@ -733,7 +733,7 @@ _FX void Ipc_CreateObjects(void)
     wcscpy(buffer, buffer2);
     wcscat(buffer, L"\\Session");
 
-    status = SbieApi_CreateDirOrLink(buffer, BNOLINKS);
+    status = AsbxApi_CreateDirOrLink(buffer, BNOLINKS);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 53;
@@ -743,7 +743,7 @@ _FX void Ipc_CreateObjects(void)
     if (NT_SUCCESS(status)) {
         wcscpy(buffer, BNOLINKS);
         wcscat(buffer, L"\\0");
-        status = SbieApi_CreateDirOrLink(buffer, buffer2);
+        status = AsbxApi_CreateDirOrLink(buffer, buffer2);
     }
 
     if (! NT_SUCCESS(status)) {
@@ -758,7 +758,7 @@ _FX void Ipc_CreateObjects(void)
     wcscpy(buffer, CopyPath);
     wcscat(buffer, L"\\Global");
 
-    status = SbieApi_CreateDirOrLink(buffer, GLOBAL);
+    status = AsbxApi_CreateDirOrLink(buffer, GLOBAL);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 41;
@@ -768,7 +768,7 @@ _FX void Ipc_CreateObjects(void)
     wcscpy(buffer, CopyPath);
     wcscat(buffer, L"\\Local");
 
-    status = SbieApi_CreateDirOrLink(buffer, CopyPath);
+    status = AsbxApi_CreateDirOrLink(buffer, CopyPath);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 42;
@@ -778,7 +778,7 @@ _FX void Ipc_CreateObjects(void)
     wcscpy(buffer, CopyPath);
     wcscat(buffer, L"\\Session");
 
-    status = SbieApi_CreateDirOrLink(buffer, BNOLINKS);
+    status = AsbxApi_CreateDirOrLink(buffer, BNOLINKS);
 
     if (! NT_SUCCESS(status)) {
         errlvl = 43;
@@ -801,7 +801,7 @@ finish:
         Dll_Free(buffer2);
 
     if (errlvl)
-        SbieApi_Log(2308, L"[%d / %08X]", errlvl, status);
+        AsbxApi_Log(2308, L"[%d / %08X]", errlvl, status);
 }
 
 
@@ -1080,10 +1080,10 @@ _FX BOOLEAN Ipc_GetName_AdjustSplWow64Path(WCHAR *TruePath, BOOLEAN adj)
     // a sandbox that wants to print has a corresponding SplWow64 process.
     //
 
-    // NoSbieDesk BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieDesktop", FALSE))
+    // NoAsbxDesk BEGIN
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxDesktop", FALSE))
         return TRUE;
-	// NoSbieDesk END
+	// NoAsbxDesk END
 
     WCHAR *nameStart = wcsrchr(TruePath, L'\\');
     if (nameStart && (0 == _wcsnicmp(nameStart + 1, L"SplWow64_", 9)
@@ -1217,8 +1217,8 @@ _FX NTSTATUS Ipc_GetName2(
     if (NT_SUCCESS(status)) 
     {
         WCHAR msg[1024];
-        Sbie_snwprintf(msg, 1024, L"%s: %s", NtName, *OutTruePath);
-        SbieApi_MonitorPutMsg(MONITOR_IPC | MONITOR_TRACE, msg);
+        Asbx_snwprintf(msg, 1024, L"%s: %s", NtName, *OutTruePath);
+        AsbxApi_MonitorPutMsg(MONITOR_IPC | MONITOR_TRACE, msg);
     }
 
     return status;
@@ -1282,7 +1282,7 @@ _FX NTSTATUS Ipc_CreatePath(WCHAR *TruePath, WCHAR *CopyPath)
 
             *backslash = L'\0';
 
-            status = SbieApi_CreateDirOrLink(CopyPath, NULL);
+            status = AsbxApi_CreateDirOrLink(CopyPath, NULL);
 
             *backslash = L'\\';
 
@@ -1396,7 +1396,7 @@ _FX NTSTATUS Ipc_NtCreatePort(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -1491,7 +1491,7 @@ _FX NTSTATUS Ipc_NtConnectPort(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -1619,7 +1619,7 @@ _FX NTSTATUS Ipc_NtSecureConnectPort(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -1771,7 +1771,7 @@ _FX NTSTATUS Ipc_NtAlpcCreatePort(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -1866,7 +1866,7 @@ _FX NTSTATUS Ipc_NtAlpcConnectPort(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -2039,7 +2039,7 @@ _FX NTSTATUS Ipc_NtAlpcConnectPortEx(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -2318,7 +2318,7 @@ _FX NTSTATUS Ipc_ImpersonateSelf(PORT_MESSAGE *PortMsg)
             ImpLevel = SecurityAnonymous;
 
         if (PortMsg && (ImpLevel >= SecurityImpersonation)
-                && (! (Dll_ProcessFlags & SBIE_FLAG_IMAGE_FROM_SBIE_DIR))
+                && (! (Dll_ProcessFlags & ASBX_FLAG_IMAGE_FROM_ASBX_DIR))
                 && (! Ipc_IsAdminToken(hOldToken))) {
 
             //
@@ -2350,9 +2350,9 @@ _FX NTSTATUS Ipc_ImpersonateSelf(PORT_MESSAGE *PortMsg)
             }
             if (OtherProcessId) {
                 WCHAR ImageName[96];
-                SbieApi_QueryProcess(
+                AsbxApi_QueryProcess(
                                 OtherProcessId, NULL, ImageName, NULL, NULL);
-                if (_wcsicmp(ImageName, Ipc_SandboxieRpcSs) == 0) {
+                if (_wcsicmp(ImageName, Ipc_AsbxRpcSs) == 0) {
 
                     ImpLevel = SecurityAnonymous;
                 }
@@ -2504,7 +2504,7 @@ _FX NTSTATUS Ipc_NtImpersonateAnonymousToken(HANDLE ThreadHandle)
     // be fixed for the new Windows to properly select thunk zero
 
     if (status == STATUS_ACCESS_DENIED)
-        SbieApi_Log(2205, L"ImpersonateAnonymousToken %08X", ThreadHandle);
+        AsbxApi_Log(2205, L"ImpersonateAnonymousToken %08X", ThreadHandle);
 
     return status;
 }
@@ -2519,7 +2519,7 @@ _FX NTSTATUS Ipc_NtImpersonateThread(
     HANDLE ServerThreadHandle, HANDLE ClientThreadHandle,
     PSECURITY_QUALITY_OF_SERVICE SecurityQos)
 {
-    SbieApi_Log(2205, L"ImpersonateThread");
+    AsbxApi_Log(2205, L"ImpersonateThread");
     return STATUS_ACCESS_DENIED;
 }
 
@@ -2578,7 +2578,7 @@ _FX NTSTATUS Ipc_NtCreateEvent(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateEvent(
             EventHandle, DesiredAccess, ObjectAttributes,
@@ -2594,7 +2594,7 @@ _FX NTSTATUS Ipc_NtCreateEvent(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -2696,7 +2696,7 @@ _FX NTSTATUS Ipc_NtOpenEvent(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -2803,7 +2803,7 @@ _FX NTSTATUS Ipc_NtCreateEventPair(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateEventPair(
             EventPairHandle, DesiredAccess, ObjectAttributes);
@@ -2818,7 +2818,7 @@ _FX NTSTATUS Ipc_NtCreateEventPair(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -2917,7 +2917,7 @@ _FX NTSTATUS Ipc_NtOpenEventPair(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3026,7 +3026,7 @@ _FX NTSTATUS Ipc_NtCreateKeyedEvent(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateKeyedEvent(
             KeyedEventHandle, DesiredAccess, ObjectAttributes,
@@ -3042,7 +3042,7 @@ _FX NTSTATUS Ipc_NtCreateKeyedEvent(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3144,7 +3144,7 @@ _FX NTSTATUS Ipc_NtOpenKeyedEvent(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3253,7 +3253,7 @@ _FX NTSTATUS Ipc_NtCreateTimer(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateTimer(
             TimerHandle, DesiredAccess, ObjectAttributes,
@@ -3269,7 +3269,7 @@ _FX NTSTATUS Ipc_NtCreateTimer(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3371,7 +3371,7 @@ _FX NTSTATUS Ipc_NtOpenTimer(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3480,7 +3480,7 @@ _FX NTSTATUS Ipc_NtCreateMutant(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateMutant(
             MutantHandle, DesiredAccess, ObjectAttributes,
@@ -3496,7 +3496,7 @@ _FX NTSTATUS Ipc_NtCreateMutant(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3598,7 +3598,7 @@ _FX NTSTATUS Ipc_NtOpenMutant(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3708,7 +3708,7 @@ _FX NTSTATUS Ipc_NtCreateSemaphore(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateSemaphore(
             SemaphoreHandle, DesiredAccess, ObjectAttributes,
@@ -3724,7 +3724,7 @@ _FX NTSTATUS Ipc_NtCreateSemaphore(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3826,7 +3826,7 @@ _FX NTSTATUS Ipc_NtOpenSemaphore(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3948,7 +3948,7 @@ _FX NTSTATUS Ipc_NtCreateSection(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateSection(
             SectionHandle, DesiredAccess, ObjectAttributes,
@@ -3964,7 +3964,7 @@ _FX NTSTATUS Ipc_NtCreateSection(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4087,7 +4087,7 @@ _FX NTSTATUS Ipc_NtCreateSectionEx(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateSectionEx(
             SectionHandle, DesiredAccess, ObjectAttributes,
@@ -4103,7 +4103,7 @@ _FX NTSTATUS Ipc_NtCreateSectionEx(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4205,7 +4205,7 @@ _FX NTSTATUS Ipc_NtOpenSection(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4302,7 +4302,7 @@ _FX NTSTATUS Ipc_NtMapViewOfSection(
 					// Upgrade to RWX so that the AsbxDll.dll in the child can install the required hooks
                     // else NtProtectVirtualMemory will bug out with STATUS_SECTION_PROTECTION !
 
-                    //SbieApi_MonitorPutMsg(MONITOR_HOOK, L"BAM: Firefox NtMapViewOfSection hack");
+                    //AsbxApi_MonitorPutMsg(MONITOR_HOOK, L"BAM: Firefox NtMapViewOfSection hack");
 
                     Protect = PAGE_EXECUTE_READWRITE;
                 }
@@ -4370,7 +4370,7 @@ _FX NTSTATUS Ipc_NtCreateSymbolicLinkObject(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateSymbolicLinkObject(
             SymbolicLinkHandle, DesiredAccess, ObjectAttributes,
@@ -4386,7 +4386,7 @@ _FX NTSTATUS Ipc_NtCreateSymbolicLinkObject(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4488,7 +4488,7 @@ _FX NTSTATUS Ipc_NtOpenSymbolicLinkObject(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4601,7 +4601,7 @@ _FX NTSTATUS Ipc_NtCreateDirectoryObject(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateDirectoryObject(DirectoryHandle, DesiredAccess, ObjectAttributes);
 
@@ -4615,7 +4615,7 @@ _FX NTSTATUS Ipc_NtCreateDirectoryObject(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4717,7 +4717,7 @@ _FX NTSTATUS Ipc_NtCreateDirectoryObjectEx(
     if (! TruePath) {
 
         if(ObjectAttributes->ObjectName->Buffer)
-            SbieApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
+            AsbxApi_MonitorPut2(MONITOR_IPC, ObjectAttributes->ObjectName->Buffer, FALSE);
 
         status = __sys_NtCreateDirectoryObjectEx(DirectoryHandle, DesiredAccess, ObjectAttributes
                                                     , ShadowDirectoryHandle, Flags);
@@ -4732,7 +4732,7 @@ _FX NTSTATUS Ipc_NtCreateDirectoryObjectEx(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath2(L'i', TruePath, FALSE, TRUE); // AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -4830,7 +4830,7 @@ _FX NTSTATUS Ipc_NtOpenDirectoryObject(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'i', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'i', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -5321,7 +5321,7 @@ _FX BOOLEAN Ipc_IsKnownDllInSandbox(
     if (NT_SUCCESS(status)) {
 
         BOOLEAN IsBoxedPath;
-        status = SbieDll_GetHandlePath(handle, NULL, &IsBoxedPath);
+        status = AsbxDll_GetHandlePath(handle, NULL, &IsBoxedPath);
 
         if (NT_SUCCESS(status) && IsBoxedPath)
             is_known_dll_in_sandbox = TRUE;
@@ -5448,7 +5448,7 @@ _FX NTSTATUS Ipc_ConnectProxyPort(
     else
         req->max_msg_len = -1;
 
-    rpl = (NAMED_PIPE_LPC_CONNECT_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (NAMED_PIPE_LPC_CONNECT_RPL *)AsbxDll_CallServer(&req->h);
     Dll_Free(req);
 
     //
@@ -5501,7 +5501,7 @@ finish:
     }
 
     if (err) {
-        SbieApi_Log(2205, L"ConnectPort (%02X/%08X) %S", err, status, TruePath);
+        AsbxApi_Log(2205, L"ConnectPort (%02X/%08X) %S", err, status, TruePath);
         if (status == STATUS_SUCCESS)
             status = STATUS_INVALID_PARAMETER;
     }
@@ -5578,7 +5578,7 @@ _FX NTSTATUS Ipc_NtRequestWaitReplyPort(
     if (info)
         memcpy(req->info, info->Buffer, info->BufferLen);
 
-    rpl = (NAMED_PIPE_LPC_REQUEST_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (NAMED_PIPE_LPC_REQUEST_RPL *)AsbxDll_CallServer(&req->h);
     Dll_Free(req);
 
     //
@@ -5640,7 +5640,7 @@ finish:
         Dll_Free(rpl);
 
     if (err) {
-        SbieApi_Log(2205, L"RequestPort (%02X/%08X)", err, status);
+        AsbxApi_Log(2205, L"RequestPort (%02X/%08X)", err, status);
         if (status == STATUS_SUCCESS)
             status = STATUS_INVALID_PARAMETER;
     }
@@ -5699,12 +5699,12 @@ _FX NTSTATUS Ipc_NtAlpcSendWaitReceivePort(
             return STATUS_SUCCESS;
         }
 
-        /*SbieApi_Log(2205, L"SendPort - SF=%08X SM=%c SV=%c RM=%c RV=%c",
+        /*AsbxApi_Log(2205, L"SendPort - SF=%08X SM=%c SV=%c RM=%c RV=%c",
             SendFlags,
             (SendMsg ? 'Y' : 'N'), (SendView ? 'Y' : 'N'),
             (ReceiveMsg ? 'Y' : 'N'), (ReceiveView ? 'Y' : 'N'));
         if (SendView) {
-            SbieApi_Log(2205, L"SendPort - SVSF=%08X SVRF=%08X SVVA=%08X",
+            AsbxApi_Log(2205, L"SendPort - SVSF=%08X SVRF=%08X SVVA=%08X",
                 SendView->SendFlags,  SendView->ReceiveFlags, SendView->u.s2.ViewAttrs);
         }*/
 
@@ -5737,7 +5737,7 @@ _FX NTSTATUS Ipc_NtAlpcSendWaitReceivePort(
 
     memcpy(req->data, SendMsg, SendMsg->u1.s1.TotalLength);
 
-    rpl = (NAMED_PIPE_ALPC_REQUEST_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (NAMED_PIPE_ALPC_REQUEST_RPL *)AsbxDll_CallServer(&req->h);
     Dll_Free(req);
 
     //
@@ -5824,7 +5824,7 @@ finish:
         Dll_Free(rpl);
 
     if (err) {
-        SbieApi_Log(2205, L"SendPort (%02X/%08X)", err, status);
+        AsbxApi_Log(2205, L"SendPort (%02X/%08X)", err, status);
         if (status == STATUS_SUCCESS)
             status = STATUS_INVALID_PARAMETER;
     }

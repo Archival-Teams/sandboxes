@@ -112,7 +112,7 @@ static P_NtTraceEvent  __sys_NtTraceEvent = NULL;
 
 static ULONG_PTR *SysInfo_JobCallbackData = NULL;
 
-BOOLEAN SysInfo_UseSbieJob = FALSE;
+BOOLEAN SysInfo_UseAsbxJob = FALSE;
 BOOLEAN SysInfo_CanUseJobs = FALSE;
 
 //---------------------------------------------------------------------------
@@ -128,29 +128,29 @@ _FX BOOLEAN SysInfo_Init(void)
 
     if (! Dll_SkipHook(L"ntqsi")) {
 
-        SBIEDLL_HOOK(SysInfo_,NtQuerySystemInformation);
+        ASBXDLL_HOOK(SysInfo_,NtQuerySystemInformation);
     }
 
     extern BOOLEAN Gui_OpenAllWinClasses;
-    SysInfo_UseSbieJob = !Gui_OpenAllWinClasses && !SbieApi_QueryConfBool(NULL, L"NoAddProcessToJob", FALSE) && !Dll_CompartmentMode;
+    SysInfo_UseAsbxJob = !Gui_OpenAllWinClasses && !AsbxApi_QueryConfBool(NULL, L"NoAddProcessToJob", FALSE) && !Dll_CompartmentMode;
 
     if (Dll_OsBuild >= 8400)
-        SysInfo_CanUseJobs = SbieApi_QueryConfBool(NULL, L"AllowBoxedJobs", FALSE);
+        SysInfo_CanUseJobs = AsbxApi_QueryConfBool(NULL, L"AllowBoxedJobs", FALSE);
 
-    SBIEDLL_HOOK(SysInfo_, NtCreateJobObject);
-    SBIEDLL_HOOK(SysInfo_, NtOpenJobObject);
-    if (SysInfo_UseSbieJob) {
+    ASBXDLL_HOOK(SysInfo_, NtCreateJobObject);
+    ASBXDLL_HOOK(SysInfo_, NtOpenJobObject);
+    if (SysInfo_UseAsbxJob) {
         if (!SysInfo_CanUseJobs) {
-            SBIEDLL_HOOK(SysInfo_, NtAssignProcessToJobObject);
+            ASBXDLL_HOOK(SysInfo_, NtAssignProcessToJobObject);
         }
-        SBIEDLL_HOOK(SysInfo_, NtSetInformationJobObject);
+        ASBXDLL_HOOK(SysInfo_, NtSetInformationJobObject);
     }
 
     {
         HMODULE module = Dll_Kernel32;
 
-        SBIEDLL_HOOK(SysInfo_, SetLocaleInfoW);
-        SBIEDLL_HOOK(SysInfo_, SetLocaleInfoA);
+        ASBXDLL_HOOK(SysInfo_, SetLocaleInfoW);
+        ASBXDLL_HOOK(SysInfo_, SetLocaleInfoA);
     }
 
     //
@@ -161,7 +161,7 @@ _FX BOOLEAN SysInfo_Init(void)
     NtTraceEvent = GetProcAddress(Dll_Ntdll, "NtTraceEvent");
     if (NtTraceEvent) {
 
-        SBIEDLL_HOOK(SysInfo_, NtTraceEvent);
+        ASBXDLL_HOOK(SysInfo_, NtTraceEvent);
     }
 
     if (Dll_OsBuild >= 8400) {
@@ -175,7 +175,7 @@ _FX BOOLEAN SysInfo_Init(void)
         if (NtDeleteWnfStateData) {
 
             P_NtDeleteWnfStateData __sys_NtDeleteWnfStateData = NULL;
-            SBIEDLL_HOOK(SysInfo_,NtDeleteWnfStateData);
+            ASBXDLL_HOOK(SysInfo_,NtDeleteWnfStateData);
         }
     }
 
@@ -347,9 +347,9 @@ _FX void SysInfo_DiscardProcesses(SYSTEM_PROCESS_INFORMATION *buf)
     SYSTEM_PROCESS_INFORMATION *next;
     WCHAR boxname[BOXNAME_COUNT];
 
-	BOOL hideOther = SbieApi_QueryConfBool(NULL, L"HideOtherBoxes", TRUE);
-    BOOL hideNonSys = SbieApi_QueryConfBool(NULL, L"HideNonSystemProcesses", FALSE);
-    BOOL hideSbie = SbieApi_QueryConfBool(NULL, L"HideSbieProcesses", FALSE);
+	BOOL hideOther = AsbxApi_QueryConfBool(NULL, L"HideOtherBoxes", TRUE);
+    BOOL hideNonSys = AsbxApi_QueryConfBool(NULL, L"HideNonSystemProcesses", FALSE);
+    BOOL hideAsbx = AsbxApi_QueryConfBool(NULL, L"HideAsbxProcesses", FALSE);
 
 	WCHAR* hiddenProcesses = NULL;
 	WCHAR* hiddenProcessesPtr = NULL;
@@ -360,7 +360,7 @@ _FX void SysInfo_DiscardProcesses(SYSTEM_PROCESS_INFORMATION *buf)
     ULONG tempSession = 0;
 
 	for (ULONG index = 0; ; ++index) {
-		NTSTATUS status = SbieApi_QueryConfAsIs(NULL, L"HideHostProcess", index, hiddenProcess, 108 * sizeof(WCHAR));
+		NTSTATUS status = AsbxApi_QueryConfAsIs(NULL, L"HideHostProcess", index, hiddenProcess, 108 * sizeof(WCHAR));
 		if (NT_SUCCESS(status)) {
 			if (hiddenProcesses == NULL) {
 				hiddenProcesses = (WCHAR*)HeapAlloc(GetProcessHeap(), 0, hiddenProcessesLen * sizeof(WCHAR));
@@ -370,7 +370,7 @@ _FX void SysInfo_DiscardProcesses(SYSTEM_PROCESS_INFORMATION *buf)
 			}
 			ULONG nameLen = wcslen(hiddenProcess) + 1; // include terminating 0
 			if ((hiddenProcessesPtr - hiddenProcesses) + nameLen + 1 > hiddenProcessesLen) {
-				SbieApi_Log(2310, L", 'HideProcess'"); // todo add custom message
+				AsbxApi_Log(2310, L", 'HideProcess'"); // todo add custom message
 				break;
 			}
 			wmemcpy(hiddenProcessesPtr, hiddenProcess, nameLen);
@@ -402,7 +402,7 @@ _FX void SysInfo_DiscardProcesses(SYSTEM_PROCESS_INFORMATION *buf)
 			else			imagename = next->ImageName.Buffer;
         }
 
-		SbieApi_QueryProcess(next->UniqueProcessId, boxname, NULL, tempSid, &tempSession);
+		AsbxApi_QueryProcess(next->UniqueProcessId, boxname, NULL, tempSid, &tempSession);
 		BOOL hideProcess = FALSE;
         if (hideNonSys && !*boxname
           && _wcsnicmp(tempSid, L"S-1-5-18", 8) != 0
@@ -414,7 +414,7 @@ _FX void SysInfo_DiscardProcesses(SYSTEM_PROCESS_INFORMATION *buf)
         else if (hideOther && *boxname && _wcsicmp(boxname, Dll_BoxName) != 0) {
             hideProcess = TRUE;
         }
-        else if (hideSbie && imagename && _wcsnicmp(imagename, L"Asbx", 4) == 0) {
+        else if (hideAsbx && imagename && _wcsnicmp(imagename, L"Asbx", 4) == 0) {
             hideProcess = TRUE;
         }
 		else if(hiddenProcesses && imagename) {
@@ -478,7 +478,7 @@ _FX NTSTATUS SysInfo_NtTraceEvent(
     HANDLE TraceHandle, ULONG Flags, ULONG FieldSize, PVOID Fields)
 {
     // this prevents the CAPI2 application event 'The Cryptographic Services service failed to initialize the VSS backup "System Writer" object.'
-    if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_CRYPTO) {
+    if (Dll_ImageType == DLL_IMAGE_ASBX_CRYPTO) {
         return STATUS_ACCESS_DENIED;
     }
     return __sys_NtTraceEvent(TraceHandle, Flags, FieldSize, Fields);
@@ -493,8 +493,8 @@ _FX NTSTATUS SysInfo_NtTraceEvent(
 static NTSTATUS SysInfo_NtDeleteWnfStateData(
     ULONG_PTR UnknownParameter1, ULONG_PTR UnknownParameter2)
 {
-    if (Dll_ImageType != DLL_IMAGE_SANDBOXIE_RPCSS)
-        SbieApi_Log(2205, L"NtDeleteWnfStateData (%S)", Dll_ImageName);
+    if (Dll_ImageType != DLL_IMAGE_ASBX_RPCSS)
+        AsbxApi_Log(2205, L"NtDeleteWnfStateData (%S)", Dll_ImageName);
     return STATUS_SUCCESS;
 }
 
@@ -589,7 +589,7 @@ _FX ULONG_PTR SysInfo_GetServicesProcessId(void)
             entry->ImageName.Length == 12 * sizeof(WCHAR) &&
             _wcsnicmp(entry->ImageName.Buffer, L"services.exe", 12) == 0 &&
             *(const ULONG *)entry->Reserved4 /* SessionId */ == 0 &&
-            SbieApi_QueryProcessInfo(entry->UniqueProcessId, 0) == 0) {
+            AsbxApi_QueryProcessInfo(entry->UniqueProcessId, 0) == 0) {
 
             services_pid = (ULONG_PTR)entry->UniqueProcessId;
             break;
@@ -644,8 +644,8 @@ _FX NTSTATUS SysInfo_GetJobName(OBJECT_ATTRIBUTES* ObjectAttributes, WCHAR** Out
             return STATUS_BAD_INITIAL_PC;
 
         ULONG jobCounter = InterlockedIncrement(&JobCounter);
-        Sbie_snwprintf(dummy_name, MAX_PATH, L"%s_DummyJob_%s_p%d_t%d_c%d",
-                        SBIE, Dll_ImageName, GetCurrentProcessId(), GetCurrentThreadId(), jobCounter);
+        Asbx_snwprintf(dummy_name, MAX_PATH, L"%s_DummyJob_%s_p%d_t%d_c%d",
+                        ASBX, Dll_ImageName, GetCurrentProcessId(), GetCurrentThreadId(), jobCounter);
         
         objname_len = wcslen(dummy_name);
         objname_buf = dummy_name;
@@ -698,7 +698,7 @@ _FX NTSTATUS SysInfo_NtCreateJobObject(
     // job object, and to not request some specific rights
     //
 
-    if(!SysInfo_CanUseJobs && SysInfo_UseSbieJob)
+    if(!SysInfo_CanUseJobs && SysInfo_UseAsbxJob)
         DesiredAccess &= ~(JOB_OBJECT_ASSIGN_PROCESS | JOB_OBJECT_TERMINATE);
 
     if (NT_SUCCESS(SysInfo_GetJobName(ObjectAttributes, &CopyPath))) {
@@ -727,7 +727,7 @@ _FX NTSTATUS SysInfo_NtOpenJobObject(
     UNICODE_STRING objname;
     WCHAR* CopyPath;
 
-    if(!SysInfo_CanUseJobs && SysInfo_UseSbieJob)
+    if(!SysInfo_CanUseJobs && SysInfo_UseAsbxJob)
         DesiredAccess &= ~(JOB_OBJECT_ASSIGN_PROCESS | JOB_OBJECT_TERMINATE);
 
     if (NT_SUCCESS(SysInfo_GetJobName(ObjectAttributes, &CopyPath))) {

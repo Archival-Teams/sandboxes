@@ -711,7 +711,7 @@ static BOOLEAN CmdLine_ParseArguments(CMD_STATE* state)
         if (pos == length)
             break;
         if (state->count >= capacity) {
-            SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
                 L"CustomProcessCommandLine: argument limit exceeded");
             return FALSE;
         }
@@ -990,7 +990,7 @@ static WCHAR* CmdLine_GetParentName(void)
             info.InheritedFromUniqueProcessId == info.UniqueProcessId)
         goto finish;
 
-    parent = SbieDll_OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,
+    parent = AsbxDll_OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,
         (HANDLE)(ULONG_PTR)info.InheritedFromUniqueProcessId);
     if (!parent)
         goto finish;
@@ -1091,26 +1091,26 @@ static BOOLEAN CmdLine_EvaluateCondition(
     if (_wcsicmp(condition, L"NotEmpty") == 0)
         return arg_count != 0;
     if (_wcsicmp(condition, L"Forced") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS) != 0;
     if (_wcsicmp(condition, L"ForcedChild") == 0) {
         // Requires the unmerged Force/Breakout process flag.
-        // return (Dll_ProcessFlags & SBIE_FLAG_FORCED_CHILD_PROCESS) != 0;
+        // return (Dll_ProcessFlags & ASBX_FLAG_FORCED_CHILD_PROCESS) != 0;
         return FALSE;
     }
     if (_wcsicmp(condition, L"ParentWasStartExe") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_PARENT_WAS_START_EXE) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_PARENT_WAS_START_EXE) != 0;
     if (_wcsicmp(condition, L"DropRights") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_DROP_RIGHTS) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_DROP_RIGHTS) != 0;
     if (_wcsicmp(condition, L"FakeAdmin") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0;
     if (_wcsicmp(condition, L"OpenAllWinClass") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_OPEN_ALL_WIN_CLASS) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_OPEN_ALL_WIN_CLASS) != 0;
     if (_wcsicmp(condition, L"AppCompartment") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_APP_COMPARTMENT) != 0;
     if (_wcsicmp(condition, L"ProcessInAppPkg") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_PROCESS_IN_APP_PKG) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_PROCESS_IN_APP_PKG) != 0;
     if (_wcsicmp(condition, L"PCA") == 0)
-        return (Dll_ProcessFlags & SBIE_FLAG_PROCESS_IN_PCA_JOB) != 0;
+        return (Dll_ProcessFlags & ASBX_FLAG_PROCESS_IN_PCA_JOB) != 0;
 
     if (CmdLine_ParseCountCondition(
             condition, L"InputArgCount", state->input_count, &result))
@@ -1452,7 +1452,7 @@ static BOOLEAN CmdLine_AddChromiumFlags(
             *count >= CMDLINE_MAX_RULES)
         return TRUE;
 
-    status = SbieApi_QueryConfAsIs(
+    status = AsbxApi_QueryConfAsIs(
         NULL, CMDLINE_CHROMIUM_SETTING, 0, flags, sizeof(flags));
     if (!NT_SUCCESS(status) || !*flags)
         return TRUE;
@@ -1496,7 +1496,7 @@ static NTSTATUS CmdLine_QuerySetting(
     NTSTATUS status = STATUS_OBJECT_NAME_NOT_FOUND;
 
     while (*source < 2) {
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
             *source ? CMDLINE_GLOBAL_SECTION : NULL, setting,
             (*index)++ | (*source ? 0 : CONF_GET_NO_GLOBAL),
             buffer, buffer_len);
@@ -1574,7 +1574,7 @@ BOOLEAN CmdLine_Build(
 
         if (!NT_SUCCESS(status)) {
             if (status == STATUS_BUFFER_TOO_SMALL) {
-                SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
+                AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
                     L"CustomProcessCommandLine: oversized rule ignored");
                 continue;
             }
@@ -1589,7 +1589,7 @@ BOOLEAN CmdLine_Build(
             goto finish;
 
         if (!CmdLine_ParseRule(storage, &candidate)) {
-            SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
                 L"CustomProcessCommandLine: invalid rule ignored");
             LocalFree(storage);
             continue;
@@ -1599,7 +1599,7 @@ BOOLEAN CmdLine_Build(
             continue;
         }
         if (count >= CMDLINE_MAX_RULES) {
-            SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE,
                 L"CustomProcessCommandLine: relevant rule limit reached; later rules ignored");
             LocalFree(storage);
             break;
@@ -1666,13 +1666,13 @@ BOOLEAN CmdLine_Build(
             continue;
 
         NTSTATUS expansion_status;
-        rule->expanded = SbieDll_ExpandEnvironmentStrings(*value, 0x7FFF, &expansion_status);
+        rule->expanded = AsbxDll_ExpandEnvironmentStrings(*value, 0x7FFF, &expansion_status);
         if (!rule->expanded || !NT_SUCCESS(expansion_status)) {
             WCHAR diagnostic[160];
-            Sbie_snwprintf(diagnostic, ARRAYSIZE(diagnostic),
+            Asbx_snwprintf(diagnostic, ARRAYSIZE(diagnostic),
                 L"CustomProcessCommandLine: expansion failed (%08X); %s",
                 expansion_status, rule->expanded ? L"some variables kept literal" : L"plan discarded");
-            SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, diagnostic);
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, diagnostic);
         }
         if (!rule->expanded) {
             failure = NULL;
@@ -1796,7 +1796,7 @@ BOOLEAN CmdLine_Build(
 
 finish:
     if (!result && failure)
-        SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, failure);
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, failure);
     if (state.text)
         LocalFree(state.text);
     if (peb.text)

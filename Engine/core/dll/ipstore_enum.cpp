@@ -165,7 +165,7 @@ IEnumPStoreTypes *IEnumPStoreTypesImpl::CreateEnumType(
     req.pst_key = pst_key;
 
     PSTORE_ENUM_TYPES_RPL *rpl =
-        (PSTORE_ENUM_TYPES_RPL *)SbieDll_CallServer(&req.h);
+        (PSTORE_ENUM_TYPES_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl && rpl->h.status == 0) {
 
@@ -218,7 +218,7 @@ IEnumPStoreTypes *IEnumPStoreTypesImpl::CreateEnumSubtype(
     req.enum_subtypes = TRUE;
 
     PSTORE_ENUM_TYPES_RPL *rpl =
-        (PSTORE_ENUM_TYPES_RPL *)SbieDll_CallServer(&req.h);
+        (PSTORE_ENUM_TYPES_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl && rpl->h.status == 0) {
 
@@ -283,7 +283,7 @@ IEnumPStoreTypesImpl::~IEnumPStoreTypesImpl(void)
 
 extern "C"
 {
-void Sbie_StringFromGUID(const GUID* guid, WCHAR* str)
+void Asbx_StringFromGUID(const GUID* guid, WCHAR* str)
 {
     struct _s {
         ULONG a;
@@ -298,7 +298,7 @@ void Sbie_StringFromGUID(const GUID* guid, WCHAR* str)
         UCHAR y5;
         UCHAR y6;
     } *s = (_s *)guid;
-    Sbie_snwprintf(str, 48, L"{%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",
+    Asbx_snwprintf(str, 48, L"{%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",
         s->a, s->b, s->c,
         s->x1, s->x2,
         s->y1, s->y2, s->y3, s->y4, s->y5, s->y6);
@@ -314,11 +314,11 @@ void IEnumPStoreTypesImpl::InsertSorted(GUID *guid)
 {
     WCHAR guidL[48], guidR[48];
 
-    Sbie_StringFromGUID(guid, guidR);
+    Asbx_StringFromGUID(guid, guidR);
     IEnumPStoreListElem *elem =
         (IEnumPStoreListElem *)List_Head(&m_list->list);
     while (elem) {
-        Sbie_StringFromGUID(&elem->v.guid, guidL);
+        Asbx_StringFromGUID(&elem->v.guid, guidL);
         int c = wcscmp(guidL, guidR);
         if (c == 0)
             return;
@@ -477,7 +477,7 @@ IEnumPStoreItems *IEnumPStoreItemsImpl::CreateEnumItem(
     req.subtype_id = *subtype_guid;
 
     PSTORE_ENUM_ITEMS_RPL *rpl =
-        (PSTORE_ENUM_ITEMS_RPL *)SbieDll_CallServer(&req.h);
+        (PSTORE_ENUM_ITEMS_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl && rpl->h.status == 0) {
 

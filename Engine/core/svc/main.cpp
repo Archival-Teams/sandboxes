@@ -62,7 +62,7 @@ DWORD WINAPI ServiceHandlerEx(
 //---------------------------------------------------------------------------
 
 
-static WCHAR                *ServiceName = SBIESVC;
+static WCHAR                *ServiceName = ASBXSVC;
 static SERVICE_STATUS        ServiceStatus;
 static SERVICE_STATUS_HANDLE ServiceStatusHandle = NULL;
 
@@ -107,31 +107,31 @@ int WinMain(
     WCHAR *cmdline = GetCommandLine();
     if (cmdline) {
 
-        WCHAR *cmdline2 = wcsstr(cmdline, SANDBOXIE L"_ComProxy");
+        WCHAR *cmdline2 = wcsstr(cmdline, ASBX_NAME L"_ComProxy");
         if (cmdline2) {
             ComServer::RunSlave(cmdline2);
             return NO_ERROR;
         }
 
-        WCHAR *cmdline3 = wcsstr(cmdline, SANDBOXIE L"_UacProxy");
+        WCHAR *cmdline3 = wcsstr(cmdline, ASBX_NAME L"_UacProxy");
         if (cmdline3) {
             ServiceServer::RunUacSlave(cmdline3);
             return NO_ERROR;
         }
 
-        WCHAR *cmdline4 = wcsstr(cmdline, SANDBOXIE L"_NetProxy");
+        WCHAR *cmdline4 = wcsstr(cmdline, ASBX_NAME L"_NetProxy");
         if (cmdline4) {
             NetApiServer::RunSlave(cmdline4);
             return NO_ERROR;
         }
 
-        WCHAR *cmdline5 = wcsstr(cmdline, SANDBOXIE L"_GuiProxy");
+        WCHAR *cmdline5 = wcsstr(cmdline, ASBX_NAME L"_GuiProxy");
         if (cmdline5) {
             GuiServer::RunSlave(cmdline5);
             return NO_ERROR;
         }
 
-        WCHAR *cmdline6 = wcsstr(cmdline, SANDBOXIE L"_UserProxy");
+        WCHAR *cmdline6 = wcsstr(cmdline, ASBX_NAME L"_UserProxy");
         if (cmdline6) {
             UserServer::RunWorker(cmdline6);
             return NO_ERROR;
@@ -190,7 +190,7 @@ void WINAPI ServiceMain(DWORD argc, WCHAR *argv[])
     if (status == 0) {
         status = InitializePipe();
 
-		SbieDll_DisableCHPE();
+		AsbxDll_DisableCHPE();
     }
 
     if (status == 0) {
@@ -235,7 +235,7 @@ DWORD InitializePipe(void)
         return (0x00300000 + GetLastError());
 
     new ProcessServer(pipeServer);
-    new SbieIniServer(pipeServer);
+    new AsbxIniServer(pipeServer);
     new ServiceServer(pipeServer);
     new PStoreServer(pipeServer);
     new TerminalServer(pipeServer);
@@ -353,7 +353,7 @@ void LogMessage_Event(ULONG code, wchar_t* data, ULONG pid)
     WCHAR *str2 = str1 + str1_len + 1;
     ULONG str2_len = wcslen(str2);
 
-    WCHAR *text = SbieDll_FormatMessage2(code, str1, str2);
+    WCHAR *text = AsbxDll_FormatMessage2(code, str1, str2);
     if (! text)
         return;
 
@@ -402,7 +402,7 @@ void AbortServer(void)
     SC_HANDLE handle1 = OpenSCManager(NULL, NULL, GENERIC_READ);
     SC_HANDLE handle2 = NULL;
     if (handle1)
-        handle2 = OpenService(handle1, SBIESVC, SERVICE_STOP);
+        handle2 = OpenService(handle1, ASBXSVC, SERVICE_STOP);
     if (handle2) {
         SERVICE_STATUS ss;
         ControlService(handle2, SERVICE_CONTROL_STOP, &ss);
@@ -583,7 +583,7 @@ finish:
 bool CheckDropRights(const WCHAR *BoxName, const WCHAR *ExeName)
 {
     // Allow setting of DropAdminRights to suppress UAC prompts / elevation from the sandboxed realm
-    if (SbieDll_GetSettingsForName_bool(BoxName, ExeName, L"DropAdminRights", FALSE))
+    if (AsbxDll_GetSettingsForName_bool(BoxName, ExeName, L"DropAdminRights", FALSE))
         return true;
     return false;
 }
@@ -676,14 +676,14 @@ bool IsHostPath(HANDLE idProcess, WCHAR* dos_path)
     // get the box file path for the calling process
     //
 
-    if (!NT_SUCCESS(SbieApi_QueryProcessPath(idProcess, NULL, NULL, NULL, &len, NULL, NULL)))
+    if (!NT_SUCCESS(AsbxApi_QueryProcessPath(idProcess, NULL, NULL, NULL, &len, NULL, NULL)))
         goto finish;
 
     sandbox_path = (WCHAR*)HeapAlloc(GetProcessHeap(), 0, len + 8 * sizeof(WCHAR));
     if (!sandbox_path)
         goto finish;
 
-    if (!NT_SUCCESS(SbieApi_QueryProcessPath(idProcess, sandbox_path, NULL, NULL, &len, NULL, NULL)))
+    if (!NT_SUCCESS(AsbxApi_QueryProcessPath(idProcess, sandbox_path, NULL, NULL, &len, NULL, NULL)))
         goto finish;
 
     //

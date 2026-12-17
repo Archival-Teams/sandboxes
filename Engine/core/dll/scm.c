@@ -382,9 +382,9 @@ static const WCHAR *Scm_ServicesKeyPath =
 static const WCHAR *Scm_MsiServer     = L"MSIServer";
        const WCHAR *Scm_CryptSvc      = L"cryptsvc";
 
-static const WCHAR *SandboxieBITS     = SANDBOXIE L"BITS.exe";
-static const WCHAR *SandboxieWUAU     = SANDBOXIE L"WUAU.exe";
-static const WCHAR *SandboxieCrypto   = SANDBOXIE L"Crypto.exe";
+static const WCHAR *AsbxBITS     = ASBX_NAME L"BITS.exe";
+static const WCHAR *AsbxWUAU     = ASBX_NAME L"WUAU.exe";
+static const WCHAR *AsbxCrypto   = ASBX_NAME L"Crypto.exe";
 
 static const WCHAR *_bits             = L"bits";
 static const WCHAR *_wuauserv         = L"wuauserv";
@@ -408,7 +408,7 @@ static volatile BOOLEAN Scm_Stopped = FALSE;
     __sys_##base##suffix =                                              \
     (P_##base)Ldr_GetProcAddrNew(m, L#base L#suffix,#base #suffix);     \
     if (! __sys_##base##suffix) {                                       \
-        SbieApi_Log(2303, L"%s (ADV)", ProcName);                       \
+        AsbxApi_Log(2303, L"%s (ADV)", ProcName);                       \
         return FALSE;                                                   \
     }                                                                   \
     }
@@ -419,22 +419,22 @@ static volatile BOOLEAN Scm_Stopped = FALSE;
 
 
 //---------------------------------------------------------------------------
-// SBIEDLL_HOOK_SCM
+// ASBXDLL_HOOK_SCM
 //---------------------------------------------------------------------------
 
 
-#define SBIEDLL_HOOK_SCM(proc)                                      \
+#define ASBXDLL_HOOK_SCM(proc)                                      \
     *(ULONG_PTR *)&__sys_##proc = (ULONG_PTR)                       \
-        SbieDll_Hook(#proc, __sys_##proc, Scm_##proc, module);      \
+        AsbxDll_Hook(#proc, __sys_##proc, Scm_##proc, module);      \
     if (! __sys_##proc) return FALSE;
 
-#define SBIEDLL_HOOK_SCM_EX(base,suffix)                            \
+#define ASBXDLL_HOOK_SCM_EX(base,suffix)                            \
     if (__sys_##base##suffix == NULL) {                             \
         __sys_##base##suffix =                                      \
             (P_##base)GetProcAddress(module, #base #suffix);        \
         if (__sys_##base##suffix) {                                 \
             *(ULONG_PTR *)&__sys_##base##suffix = (ULONG_PTR)       \
-                SbieDll_Hook(#base #suffix, __sys_##base##suffix, Scm_##base##suffix, module); \
+                AsbxDll_Hook(#base #suffix, __sys_##base##suffix, Scm_##base##suffix, module); \
             if (! __sys_##base##suffix) return FALSE;               \
         }                                                           \
     }
@@ -545,68 +545,68 @@ _FX BOOLEAN Scm_Init(HMODULE module)
     // As Windows got older, a lot of service-related functions have been subsequently moved
     // from advapi32.dll to the sechost.dll. This happened continuously over many releases.
     // To solve this more elegantly, we invoke the below code twice once when the sechost.dll
-    // is loaded and once when advapi32.dll is loaded. The SBIEDLL_HOOK_SCM_EX template was
+    // is loaded and once when advapi32.dll is loaded. The ASBXDLL_HOOK_SCM_EX template was
     // designed such that it will only hook the first encounter of any given function.
     // 
     // To work properly this mechanism necessitates the sechost.dll handler being called before
     // the one for advapi32.dll
     //
 
-    SBIEDLL_HOOK_SCM_EX(OpenSCManager,A);
-    SBIEDLL_HOOK_SCM_EX(OpenSCManager,W);
+    ASBXDLL_HOOK_SCM_EX(OpenSCManager,A);
+    ASBXDLL_HOOK_SCM_EX(OpenSCManager,W);
 
-    SBIEDLL_HOOK_SCM_EX(OpenService,A);
-    SBIEDLL_HOOK_SCM_EX(OpenService,W);
+    ASBXDLL_HOOK_SCM_EX(OpenService,A);
+    ASBXDLL_HOOK_SCM_EX(OpenService,W);
 
-    SBIEDLL_HOOK_SCM_EX(CloseServiceHandle,);
+    ASBXDLL_HOOK_SCM_EX(CloseServiceHandle,);
 
-    SBIEDLL_HOOK_SCM_EX(QueryServiceStatus,);
-    SBIEDLL_HOOK_SCM_EX(QueryServiceStatusEx,);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceStatus,);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceStatusEx,);
 
-    SBIEDLL_HOOK_SCM_EX(QueryServiceConfig,A);
-    SBIEDLL_HOOK_SCM_EX(QueryServiceConfig,W);
-    SBIEDLL_HOOK_SCM_EX(QueryServiceConfig2,A);
-    SBIEDLL_HOOK_SCM_EX(QueryServiceConfig2,W);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceConfig,A);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceConfig,W);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceConfig2,A);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceConfig2,W);
 
-    SBIEDLL_HOOK_SCM_EX(EnumServicesStatus,A);
-    SBIEDLL_HOOK_SCM_EX(EnumServicesStatus,W);
-    SBIEDLL_HOOK_SCM_EX(EnumServicesStatusEx,A);
-    SBIEDLL_HOOK_SCM_EX(EnumServicesStatusEx,W);
+    ASBXDLL_HOOK_SCM_EX(EnumServicesStatus,A);
+    ASBXDLL_HOOK_SCM_EX(EnumServicesStatus,W);
+    ASBXDLL_HOOK_SCM_EX(EnumServicesStatusEx,A);
+    ASBXDLL_HOOK_SCM_EX(EnumServicesStatusEx,W);
 
-    SBIEDLL_HOOK_SCM_EX(QueryServiceLockStatus,A);
-    SBIEDLL_HOOK_SCM_EX(QueryServiceLockStatus,W);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceLockStatus,A);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceLockStatus,W);
 
-    SBIEDLL_HOOK_SCM_EX(GetServiceDisplayName,A);
-    SBIEDLL_HOOK_SCM_EX(GetServiceDisplayName,W);
+    ASBXDLL_HOOK_SCM_EX(GetServiceDisplayName,A);
+    ASBXDLL_HOOK_SCM_EX(GetServiceDisplayName,W);
 
-    SBIEDLL_HOOK_SCM_EX(GetServiceKeyName,A);
-    SBIEDLL_HOOK_SCM_EX(GetServiceKeyName,W);
+    ASBXDLL_HOOK_SCM_EX(GetServiceKeyName,A);
+    ASBXDLL_HOOK_SCM_EX(GetServiceKeyName,W);
 
-    SBIEDLL_HOOK_SCM_EX(EnumDependentServices,A);
-    SBIEDLL_HOOK_SCM_EX(EnumDependentServices,W);
+    ASBXDLL_HOOK_SCM_EX(EnumDependentServices,A);
+    ASBXDLL_HOOK_SCM_EX(EnumDependentServices,W);
 
-    SBIEDLL_HOOK_SCM_EX(QueryServiceObjectSecurity,);
-    SBIEDLL_HOOK_SCM_EX(SetServiceObjectSecurity,);
+    ASBXDLL_HOOK_SCM_EX(QueryServiceObjectSecurity,);
+    ASBXDLL_HOOK_SCM_EX(SetServiceObjectSecurity,);
 
-    SBIEDLL_HOOK_SCM_EX(LockServiceDatabase,);
-    SBIEDLL_HOOK_SCM_EX(UnlockServiceDatabase,);
+    ASBXDLL_HOOK_SCM_EX(LockServiceDatabase,);
+    ASBXDLL_HOOK_SCM_EX(UnlockServiceDatabase,);
 
-    SBIEDLL_HOOK_SCM_EX(CreateService,A);
-    SBIEDLL_HOOK_SCM_EX(CreateService,W);
+    ASBXDLL_HOOK_SCM_EX(CreateService,A);
+    ASBXDLL_HOOK_SCM_EX(CreateService,W);
 
-    SBIEDLL_HOOK_SCM_EX(ChangeServiceConfig,A);
-    SBIEDLL_HOOK_SCM_EX(ChangeServiceConfig,W);
+    ASBXDLL_HOOK_SCM_EX(ChangeServiceConfig,A);
+    ASBXDLL_HOOK_SCM_EX(ChangeServiceConfig,W);
 
-    SBIEDLL_HOOK_SCM_EX(ChangeServiceConfig2,A);
-    SBIEDLL_HOOK_SCM_EX(ChangeServiceConfig2,W);
+    ASBXDLL_HOOK_SCM_EX(ChangeServiceConfig2,A);
+    ASBXDLL_HOOK_SCM_EX(ChangeServiceConfig2,W);
 
-    SBIEDLL_HOOK_SCM_EX(DeleteService,);
+    ASBXDLL_HOOK_SCM_EX(DeleteService,);
 
-    SBIEDLL_HOOK_SCM_EX(StartService,A);
-    SBIEDLL_HOOK_SCM_EX(StartService,W);
+    ASBXDLL_HOOK_SCM_EX(StartService,A);
+    ASBXDLL_HOOK_SCM_EX(StartService,W);
 
-    SBIEDLL_HOOK_SCM_EX(StartServiceCtrlDispatcher,A);
-    SBIEDLL_HOOK_SCM_EX(StartServiceCtrlDispatcher,W);
+    ASBXDLL_HOOK_SCM_EX(StartServiceCtrlDispatcher,A);
+    ASBXDLL_HOOK_SCM_EX(StartServiceCtrlDispatcher,W);
 
     if (__sys_RegisterServiceCtrlHandlerW == NULL) {
         __sys_RegisterServiceCtrlHandlerA = (P_RegisterServiceCtrlHandler)GetProcAddress(module, "RegisterServiceCtrlHandlerA");
@@ -617,11 +617,11 @@ _FX BOOLEAN Scm_Init(HMODULE module)
             return FALSE;
     }
 
-    SBIEDLL_HOOK_SCM_EX(SetServiceStatus,);
+    ASBXDLL_HOOK_SCM_EX(SetServiceStatus,);
 
-    SBIEDLL_HOOK_SCM_EX(ControlService,);
-    SBIEDLL_HOOK_SCM_EX(ControlServiceEx,A);
-    SBIEDLL_HOOK_SCM_EX(ControlServiceEx,W);
+    ASBXDLL_HOOK_SCM_EX(ControlService,);
+    ASBXDLL_HOOK_SCM_EX(ControlServiceEx,A);
+    ASBXDLL_HOOK_SCM_EX(ControlServiceEx,W);
 
     //
     // NotifyServiceStatusChange is available on Windows Vista and later
@@ -643,8 +643,8 @@ _FX BOOLEAN Scm_Init(HMODULE module)
     // hook the API
     //
 
-    SBIEDLL_HOOK_SCM_EX(NotifyServiceStatusChange,A);
-    SBIEDLL_HOOK_SCM_EX(NotifyServiceStatusChange,W);
+    ASBXDLL_HOOK_SCM_EX(NotifyServiceStatusChange,A);
+    ASBXDLL_HOOK_SCM_EX(NotifyServiceStatusChange,W);
 
     return TRUE;
 }
@@ -662,18 +662,18 @@ _FX BOOLEAN Scm_Init_AdvApi(HMODULE module)
     //
 
     SCM_IMPORT_AW(RegisterEventSource);
-    SBIEDLL_HOOK_SCM(RegisterEventSourceA);
-    SBIEDLL_HOOK_SCM(RegisterEventSourceW);
+    ASBXDLL_HOOK_SCM(RegisterEventSourceA);
+    ASBXDLL_HOOK_SCM(RegisterEventSourceW);
 
     SCM_IMPORT___(DeregisterEventSource);
-    SBIEDLL_HOOK_SCM(DeregisterEventSource);
+    ASBXDLL_HOOK_SCM(DeregisterEventSource);
 
     SCM_IMPORT_AW(ReportEvent);
-    SBIEDLL_HOOK_SCM(ReportEventA);
-    SBIEDLL_HOOK_SCM(ReportEventW);
+    ASBXDLL_HOOK_SCM(ReportEventA);
+    ASBXDLL_HOOK_SCM(ReportEventW);
 
     SCM_IMPORT___(CloseEventLog);
-    SBIEDLL_HOOK_SCM(CloseEventLog);
+    ASBXDLL_HOOK_SCM(CloseEventLog);
 
     //
     // hook SCM functions
@@ -712,14 +712,14 @@ BOOLEAN SecHost_Init(HMODULE module)
         //
 
         SCM_IMPORT_W8___(SubscribeServiceChangeNotifications);
-        SBIEDLL_HOOK_SCM(SubscribeServiceChangeNotifications);
+        ASBXDLL_HOOK_SCM(SubscribeServiceChangeNotifications);
 
         //
         // on Windows 8, hook sechost!WaitServiceState
         //
 
         SCM_IMPORT_W8___(WaitServiceState);
-        SBIEDLL_HOOK_SCM(WaitServiceState);
+        ASBXDLL_HOOK_SCM(WaitServiceState);
 
         //
         // on Windows 8, the cred functions have been moved from advapi32.dll to sechost.dll
@@ -779,7 +779,7 @@ BOOLEAN Scm_HookRegisterServiceCtrlHandler(HMODULE module)
 
             void *__sys_RegisterServiceCtrlHandlerHelp = (void *)AddrW;
 
-            SBIEDLL_HOOK_SCM(RegisterServiceCtrlHandlerHelp);
+            ASBXDLL_HOOK_SCM(RegisterServiceCtrlHandlerHelp);
 
             HookedRegisterServiceCtrlHandler = TRUE;
         }
@@ -794,10 +794,10 @@ BOOLEAN Scm_HookRegisterServiceCtrlHandler(HMODULE module)
     // otherwise hook the four functions normally
     //
 
-    SBIEDLL_HOOK_SCM(RegisterServiceCtrlHandlerA);
-    SBIEDLL_HOOK_SCM(RegisterServiceCtrlHandlerW);
-    SBIEDLL_HOOK_SCM(RegisterServiceCtrlHandlerExA);
-    SBIEDLL_HOOK_SCM(RegisterServiceCtrlHandlerExW);
+    ASBXDLL_HOOK_SCM(RegisterServiceCtrlHandlerA);
+    ASBXDLL_HOOK_SCM(RegisterServiceCtrlHandlerW);
+    ASBXDLL_HOOK_SCM(RegisterServiceCtrlHandlerExA);
+    ASBXDLL_HOOK_SCM(RegisterServiceCtrlHandlerExW);
 
     return TRUE;
 }
@@ -1080,13 +1080,13 @@ _FX BOOLEAN Scm_IsBoxedService(const WCHAR *ServiceName)
 
     Dll_Free(names);
 
-    if (SbieDll_CheckStringInList(ServiceName, NULL, L"SandboxService"))
+    if (AsbxDll_CheckStringInList(ServiceName, NULL, L"SandboxService"))
         found = TRUE;
 
     /*
     if (_wcsicmp(ServiceName, _eventsystem) == 0) {
         //
-        // SandboxieEventSys does not run well on Windows Vista,
+        // AsbxEventSys does not run well on Windows Vista,
         //  so make it available only on earlier systems
         //
         if (! __sys_ControlServiceExW)
@@ -1133,7 +1133,7 @@ _FX WCHAR *Scm_GetBoxedServices(void)
     // the SandboxedServices value of the AsbxSvc key
     //
 
-    hkey = Scm_OpenKeyForService(SBIESVC, FALSE);
+    hkey = Scm_OpenKeyForService(ASBXSVC, FALSE);
     if (! hkey)
         goto finish;
 
@@ -1186,7 +1186,7 @@ _FX WCHAR *Scm_GetAllServices(void)
     req.type_filter = SERVICE_TYPE_ALL;
     req.state_filter = SERVICE_STATE_ALL;
 
-    rpl = (SERVICE_LIST_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (SERVICE_LIST_RPL *)AsbxDll_CallServer(&req.h);
     if (rpl && rpl->h.status == 0) {
         true_names = rpl->names;
         free_true_names = FALSE;
@@ -1353,11 +1353,11 @@ _FX HANDLE Scm_OpenKeyForService(const WCHAR *ServiceName, BOOLEAN ForWrite)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsBoxedService
+// AsbxDll_IsBoxedService
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_IsBoxedService(HANDLE hService)
+_FX BOOLEAN AsbxDll_IsBoxedService(HANDLE hService)
 {
     WCHAR *ServiceName = Scm_GetHandleName(hService);
     if (! ServiceName)
@@ -1384,11 +1384,11 @@ _FX void Scm_DiscardKeyCache(const WCHAR *ServiceName)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CheckProcessLocalSystem
+// AsbxDll_CheckProcessLocalSystem
 //---------------------------------------------------------------------------
 
 
-_FX BOOL SbieDll_CheckProcessLocalSystem(HANDLE ProcessHandle)
+_FX BOOL AsbxDll_CheckProcessLocalSystem(HANDLE ProcessHandle)
 {
     BOOL IsLocalSystem = FALSE;
 

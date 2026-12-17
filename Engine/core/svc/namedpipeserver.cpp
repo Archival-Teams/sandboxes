@@ -111,7 +111,7 @@ MSG_HEADER *NamedPipeServer::Handler(void *_this, MSG_HEADER *msg)
         return NULL;
     }
 
-    if (0 != SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL))
+    if (0 != AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL))
         return SHORT_REPLY(STATUS_ACCESS_DENIED);
 
     if (PipeServer::ImpersonateCaller(&msg) != 0)

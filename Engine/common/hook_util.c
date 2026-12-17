@@ -887,7 +887,7 @@ _FX void* Hook_CheckChromeHook(void *SourceFunc, void* ProcBase, void* NtdllBase
         //...
     }*/
     
-    /*sboxie 64bit jtable hook signature */
+    /* engine 64bit jtable hook signature */
     /* // use this to hook jtable location (useful for debugging)
     //else if(func[0] == 0x51 && func[1] == 0x48 && func[2] == 0xb8 ) {
     else if(func[0] == 0x90 && func[1] == 0x48 && func[2] == 0xb8 ) {

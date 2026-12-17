@@ -541,7 +541,7 @@ _FX NTSTATUS File_ResolveAfUnixPath(const WCHAR *Path, BOOLEAN Bind, WCHAR **Res
             __leave;
         }
         wmemcpy(path, selected, count);
-        if (!SbieDll_TranslateNtToDosPath(path))
+        if (!AsbxDll_TranslateNtToDosPath(path))
             status = STATUS_OBJECT_PATH_INVALID;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         status = GetExceptionCode();
@@ -657,12 +657,12 @@ BOOL File_WriteProcessMemory(
                 WCHAR dbg[1024];
                 WCHAR* dbg_ptr = dbg;
                 size_t dbg_size = ARRAYSIZE(dbg);
-                int len = Sbie_snwprintf(dbg_ptr, dbg_size, L"Application Hooking: %s!%S+0x%Ix [", pModule, pExport, ((UINT_PTR)lpBaseAddress - (UINT_PTR)pAddress));
+                int len = Asbx_snwprintf(dbg_ptr, dbg_size, L"Application Hooking: %s!%S+0x%Ix [", pModule, pExport, ((UINT_PTR)lpBaseAddress - (UINT_PTR)pAddress));
                 dbg_ptr += len;
                 dbg_size -= len;
                 BufferToHexW(lpBuffer, nSize, dbg_ptr, dbg_size - 1);
                 wcscat(dbg_ptr, L"]");
-                SbieApi_MonitorPutMsg(MONITOR_HOOK, dbg);
+                AsbxApi_MonitorPutMsg(MONITOR_HOOK, dbg);
             }
         }
     }

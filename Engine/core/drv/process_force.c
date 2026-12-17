@@ -158,7 +158,7 @@ _FX BOX *Process_GetForcedStartBox(
     ULONG alert;
     BOOLEAN check_force;
     BOOLEAN is_start_exe;
-    BOOLEAN image_sbie;
+    BOOLEAN image_asbx;
     BOOLEAN force_alert;
     BOOLEAN dfp_already_added;
     BOOLEAN same_image_name;
@@ -264,7 +264,7 @@ _FX BOX *Process_GetForcedStartBox(
         // when the process is AsbxStart.exe we ignore the CurDir and DocArg
         //
 
-        Process_IsSbieImage(ImagePath, &image_sbie, &is_start_exe);
+        Process_IsAsbxImage(ImagePath, &image_asbx, &is_start_exe);
 
         if ((! box) && CurDir && !is_start_exe)
             box = Process_CheckBoxPath(&boxes, CurDir);
@@ -312,7 +312,7 @@ _FX BOX *Process_GetForcedStartBox(
         // we also must exempt conhost.exe for console applications
         //
 
-        if (!box && !image_sbie && _wcsicmp(ImageName, L"conhost.exe") != 0) {
+        if (!box && !image_asbx && _wcsicmp(ImageName, L"conhost.exe") != 0) {
 
             WCHAR boxname[BOXNAME_COUNT];
 

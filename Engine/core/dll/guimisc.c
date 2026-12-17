@@ -187,37 +187,37 @@ _FX BOOLEAN Gui_InitMisc(HMODULE module)
 {
     if (! Gui_OpenAllWinClasses) {
 
-        Gui_BlockInterferenceControl = SbieApi_QueryConfBool(NULL, L"BlockInterferenceControl", FALSE);
+        Gui_BlockInterferenceControl = AsbxApi_QueryConfBool(NULL, L"BlockInterferenceControl", FALSE);
         if(Gui_BlockInterferenceControl)
-            Gui_DontAllowCoverTaskbar = !SbieApi_QueryConfBool(NULL, L"AllowCoverTaskbar", FALSE);
+            Gui_DontAllowCoverTaskbar = !AsbxApi_QueryConfBool(NULL, L"AllowCoverTaskbar", FALSE);
         
-        SBIEDLL_HOOK_GUI(SetParent);
+        ASBXDLL_HOOK_GUI(SetParent);
         if (Gui_UseProxyService) {
-            SBIEDLL_HOOK_GUI(GetWindow);
-            SBIEDLL_HOOK_GUI(GetParent);
+            ASBXDLL_HOOK_GUI(GetWindow);
+            ASBXDLL_HOOK_GUI(GetParent);
             
-            SBIEDLL_HOOK_GUI(MonitorFromWindow);
+            ASBXDLL_HOOK_GUI(MonitorFromWindow);
         
-            SBIEDLL_HOOK_GUI(SetCursor);
-            SBIEDLL_HOOK_GUI(GetIconInfo);
+            ASBXDLL_HOOK_GUI(SetCursor);
+            ASBXDLL_HOOK_GUI(GetIconInfo);
             
         }
-		SBIEDLL_HOOK_GUI(SetCursorPos);
-		SBIEDLL_HOOK_GUI(SetForegroundWindow);
-		SBIEDLL_HOOK_GUI(ClipCursor);
-        SBIEDLL_HOOK_GUI(SwapMouseButton);
-        SBIEDLL_HOOK_GUI(SetDoubleClickTime);
-        SBIEDLL_HOOK_GUI(ShowCursor);
-        SBIEDLL_HOOK_GUI(BringWindowToTop);
-        SBIEDLL_HOOK_GUI(SwitchToThisWindow);
-        SBIEDLL_HOOK_GUI(SetActiveWindow);
+		ASBXDLL_HOOK_GUI(SetCursorPos);
+		ASBXDLL_HOOK_GUI(SetForegroundWindow);
+		ASBXDLL_HOOK_GUI(ClipCursor);
+        ASBXDLL_HOOK_GUI(SwapMouseButton);
+        ASBXDLL_HOOK_GUI(SetDoubleClickTime);
+        ASBXDLL_HOOK_GUI(ShowCursor);
+        ASBXDLL_HOOK_GUI(BringWindowToTop);
+        ASBXDLL_HOOK_GUI(SwitchToThisWindow);
+        ASBXDLL_HOOK_GUI(SetActiveWindow);
 		
         if (Gui_UseBlockCapture) {
-            SBIEDLL_HOOK_GUI(GetWindowDC);
-            SBIEDLL_HOOK_GUI(GetDC);
-            SBIEDLL_HOOK_GUI(GetDCEx);
-            SBIEDLL_HOOK_GUI(PrintWindow);
-            SBIEDLL_HOOK_GUI(ReleaseDC);
+            ASBXDLL_HOOK_GUI(GetWindowDC);
+            ASBXDLL_HOOK_GUI(GetDC);
+            ASBXDLL_HOOK_GUI(GetDCEx);
+            ASBXDLL_HOOK_GUI(PrintWindow);
+            ASBXDLL_HOOK_GUI(ReleaseDC);
         }
 
         if (Dll_OsBuild >= 6000) {
@@ -229,19 +229,19 @@ _FX BOOLEAN Gui_InitMisc(HMODULE module)
             // in core/drv/gui.c and PostThreadMessage in core/dll/guimsg.c
             //
 
-            SBIEDLL_HOOK_GUI(BlockInput);
-            SBIEDLL_HOOK_GUI(SendInput);
+            ASBXDLL_HOOK_GUI(BlockInput);
+            ASBXDLL_HOOK_GUI(SendInput);
         }
     }
 
 	if (!Gui_UseProxyService)
 		return TRUE;
 
-    SBIEDLL_HOOK_GUI(OpenClipboard);
-    SBIEDLL_HOOK_GUI(CloseClipboard);
-    SBIEDLL_HOOK_GUI(SetClipboardData);
-    SBIEDLL_HOOK_GUI(GetClipboardData);
-    SBIEDLL_HOOK_GUI(EmptyClipboard);
+    ASBXDLL_HOOK_GUI(OpenClipboard);
+    ASBXDLL_HOOK_GUI(CloseClipboard);
+    ASBXDLL_HOOK_GUI(SetClipboardData);
+    ASBXDLL_HOOK_GUI(GetClipboardData);
+    ASBXDLL_HOOK_GUI(EmptyClipboard);
 
     //
     // Chinese instant messenger QQ.exe (aka TM.exe) uses OpenInputDesktop,
@@ -265,11 +265,11 @@ _FX BOOLEAN Gui_InitMisc(HMODULE module)
             Ldr_GetProcAddrNew(DllName_user32, L"GetUserObjectInformationW","GetUserObjectInformationW");
 
         if (__sys_OpenInputDesktop) {
-            SBIEDLL_HOOK_GUI(OpenInputDesktop);
+            ASBXDLL_HOOK_GUI(OpenInputDesktop);
         }
 
         if (__sys_GetUserObjectInformationW) {
-            SBIEDLL_HOOK_GUI(GetUserObjectInformationW);
+            ASBXDLL_HOOK_GUI(GetUserObjectInformationW);
         }
     }
 
@@ -282,26 +282,26 @@ _FX BOOLEAN Gui_InitMisc(HMODULE module)
             Ldr_GetProcAddrNew(DllName_user32, L"ChangeDisplaySettingsExA","ChangeDisplaySettingsExA");
         P_ChangeDisplaySettingsEx __sys_ChangeDisplaySettingsExW =
             Ldr_GetProcAddrNew(DllName_user32, L"ChangeDisplaySettingsExW","ChangeDisplaySettingsExW");
-        SBIEDLL_HOOK_GUI(ChangeDisplaySettingsExA);
-        SBIEDLL_HOOK_GUI(ChangeDisplaySettingsExW);
+        ASBXDLL_HOOK_GUI(ChangeDisplaySettingsExA);
+        ASBXDLL_HOOK_GUI(ChangeDisplaySettingsExW);
     }
 
-    SBIEDLL_HOOK_GUI(GetRawInputDeviceInfoA);
-    SBIEDLL_HOOK_GUI(GetRawInputDeviceInfoW);
+    ASBXDLL_HOOK_GUI(GetRawInputDeviceInfoA);
+    ASBXDLL_HOOK_GUI(GetRawInputDeviceInfoW);
 
 	__sys_GetThreadDpiAwarenessContext = (P_GetThreadDpiAwarenessContext)
 		Ldr_GetProcAddrNew(DllName_user32, L"GetThreadDpiAwarenessContext","GetThreadDpiAwarenessContext");
 
 
-    if (SbieApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE)) {
 
-        SBIEDLL_HOOK_GUI(ShutdownBlockReasonCreate);
+        ASBXDLL_HOOK_GUI(ShutdownBlockReasonCreate);
     }
 	
-	if (SbieApi_QueryConfBool(NULL, L"UseChangeSpeed", FALSE)) 	{
+	if (AsbxApi_QueryConfBool(NULL, L"UseChangeSpeed", FALSE)) 	{
 		P_SetTimer SetTimer = Ldr_GetProcAddrNew(DllName_user32, L"SetTimer", "SetTimer");
         if (SetTimer) {
-            SBIEDLL_HOOK(Gui_, SetTimer);
+            ASBXDLL_HOOK(Gui_, SetTimer);
         }
 
         // hook winmm timeGetTime and timeSetEvent
@@ -312,13 +312,13 @@ _FX BOOLEAN Gui_InitMisc(HMODULE module)
 
         P_timeGetTime timeGetTime = (P_timeGetTime)Ldr_GetProcAddrNew(DllName_winmm, L"timeGetTime", "timeGetTime");
         if (timeGetTime) {
-            SBIEDLL_HOOK(Wimm_, timeGetTime);
+            ASBXDLL_HOOK(Wimm_, timeGetTime);
             Dll_FirsttimeGetTimeValue = __sys_timeGetTime();
         }
 
         P_timeSetEvent timeSetEvent = (P_timeSetEvent)Ldr_GetProcAddrNew(DllName_winmm, L"timeSetEvent", "timeSetEvent");
         if(timeSetEvent) {
-            SBIEDLL_HOOK(Wimm_, timeSetEvent);
+            ASBXDLL_HOOK(Wimm_, timeSetEvent);
         }
 	}
 	
@@ -376,7 +376,7 @@ _FX HWND Gui_SetParent(HWND hWndChild, HWND hWndNewParent)
         if (hWndNewParent == __sys_GetDesktopWindow())
             hWndNewParent = NULL;
         else {
-            //SbieApi_Log(2205, L"SetParent");
+            //AsbxApi_Log(2205, L"SetParent");
             SetLastError(ERROR_INVALID_WINDOW_HANDLE);
             return NULL;
         }
@@ -867,7 +867,7 @@ _FX BOOL Gui_CloseClipboard(void)
 
 _FX HANDLE Gui_SetClipboardData(UINT uFormat, HANDLE hMem)
 {
-    if (!SbieApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
+    if (!AsbxApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
         return NULL;
 
     return __sys_SetClipboardData(uFormat, hMem);
@@ -881,7 +881,7 @@ _FX HANDLE Gui_SetClipboardData(UINT uFormat, HANDLE hMem)
 
 _FX BOOL Gui_EmptyClipboard()
 {
-    if (!SbieApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
+    if (!AsbxApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
         return FALSE;
 
     return __sys_EmptyClipboard();
@@ -915,7 +915,7 @@ _FX HANDLE Gui_GetClipboardData(UINT uFormat)
     // clipboard data
     //
 
-    if (!SbieApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
+    if (!AsbxApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
         return NULL;
 
     hGlobalRet = __sys_GetClipboardData(uFormat);
@@ -1109,7 +1109,7 @@ _FX void Gui_GetClipboardData_BMP(void *buf, ULONG fmt)
     HBITMAP hBitmap = NULL;
 
     if (fmt != CF_BITMAP)
-        SbieApi_Log(2205, L"Clipboard Bitmap (fmt %04X)", fmt);
+        AsbxApi_Log(2205, L"Clipboard Bitmap (fmt %04X)", fmt);
 
     else {
         BITMAPINFO *pBitmapInfo = (BITMAPINFO *)buf;
@@ -1156,7 +1156,7 @@ _FX void Gui_GetClipboardData_EnhMF(void *buf, ULONG sz, ULONG fmt)
     HENHMETAFILE hEnhMetaFile;
 
     if (fmt != CF_ENHMETAFILE) {
-        SbieApi_Log(2205, L"Clipboard Enhanced MetaFile (fmt %04X sz %d)", fmt, sz);
+        AsbxApi_Log(2205, L"Clipboard Enhanced MetaFile (fmt %04X sz %d)", fmt, sz);
         return;
     }
 
@@ -1187,11 +1187,11 @@ _FX void Gui_GetClipboardData_MF(void *buf, ULONG sz, ULONG fmt)
     // create a local HMETAFILE handle
     //
 
-    if (!SbieApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
+    if (!AsbxApi_QueryConfBool(NULL, L"OpenClipboard", TRUE))
         return;
 
     if ((fmt != CF_METAFILEPICT) || (sz != sizeof(METAFILEPICT))) {
-        SbieApi_Log(2205, L"Clipboard MetaFile (fmt %04X sz %d)", fmt, sz);
+        AsbxApi_Log(2205, L"Clipboard MetaFile (fmt %04X sz %d)", fmt, sz);
         return;
     }
 
@@ -1260,7 +1260,7 @@ _FX LONG Gui_ChangeDisplaySettingsEx_impl(
     GUI_CHANGE_DISPLAY_SETTINGS_RPL* rpl;
 
     if ((dwflags & ~(CDS_UNKNOWNFLAG | CDS_RESET | CDS_FULLSCREEN | CDS_TEST)) || lParam || hwnd) {
-        SbieApi_Log(2205, L"ChangeDisplaySettingsEx %08X", dwflags);
+        AsbxApi_Log(2205, L"ChangeDisplaySettingsEx %08X", dwflags);
         SetLastError(ERROR_ACCESS_DENIED);
         return DISP_CHANGE_FAILED;
     }
@@ -1471,10 +1471,10 @@ static P_ImmCreateContext       __sys_ImmCreateContext      = NULL;
 
 _FX BOOLEAN Gui_Init_IMM32(HMODULE module)
 {
-    // NoSbieDesk BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieDesktop", FALSE))
+    // NoAsbxDesk BEGIN
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxDesktop", FALSE))
         return TRUE;
-	// NoSbieDesk END
+	// NoAsbxDesk END
 
     __sys_ImmAssociateContext = (P_ImmAssociateContext)
                 GetProcAddress(module, "ImmAssociateContext");
@@ -1488,11 +1488,11 @@ _FX BOOLEAN Gui_Init_IMM32(HMODULE module)
     if (__sys_ImmCreateContext) {
 
         if (__sys_ImmAssociateContext) {
-            SBIEDLL_HOOK_GUI(ImmAssociateContext);
+            ASBXDLL_HOOK_GUI(ImmAssociateContext);
         }
 
         if (__sys_ImmAssociateContextEx) {
-            SBIEDLL_HOOK_GUI(ImmAssociateContextEx);
+            ASBXDLL_HOOK_GUI(ImmAssociateContextEx);
         }
     }
 
@@ -1678,7 +1678,7 @@ _FX BOOL Gui_ShutdownBlockReasonCreate(HWND hWnd, LPCWSTR pwszReason)
 
 _FX UINT_PTR Gui_SetTimer(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC lpTimerFunc)
 {
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTimerSpeed", 1), low = SbieApi_QueryConfNumber(NULL, L"LowTimerSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTimerSpeed", 1), low = AsbxApi_QueryConfNumber(NULL, L"LowTimerSpeed", 1);
 	if (add != 0 && low != 0) {
         UINT64 newElapse = uElapse;
         newElapse = newElapse * low / add;
@@ -1696,7 +1696,7 @@ _FX UINT_PTR Gui_SetTimer(HWND hWnd, UINT_PTR nIDEvent, UINT uElapse, TIMERPROC 
 
 _FX DWORD Wimm_timeGetTime()
 {
-    ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTimerSpeed", 1), low = SbieApi_QueryConfNumber(NULL, L"LowTimerSpeed", 1);
+    ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTimerSpeed", 1), low = AsbxApi_QueryConfNumber(NULL, L"LowTimerSpeed", 1);
     ULONG64 time = __sys_timeGetTime();
     if(add != 0 && low != 0) {
         time = Dll_FirsttimeGetTimeValue + (time - Dll_FirsttimeGetTimeValue) * add / low; // multi
@@ -1713,7 +1713,7 @@ _FX DWORD Wimm_timeGetTime()
 
 _FX MMRESULT Wimm_timeSetEvent(UINT uDelay, UINT uResolution, LPTIMECALLBACK lpTimeProc, DWORD_PTR dwUser, UINT fuEvent)
 {
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTimerSpeed", 1), low = SbieApi_QueryConfNumber(NULL, L"LowTimerSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTimerSpeed", 1), low = AsbxApi_QueryConfNumber(NULL, L"LowTimerSpeed", 1);
 	if (add != 0 && low != 0) {
         UINT64 newDelay = uDelay;
         newDelay = newDelay * low / add;

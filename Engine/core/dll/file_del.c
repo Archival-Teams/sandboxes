@@ -97,7 +97,7 @@ BOOL File_GetAttributes_internal(const WCHAR *name, ULONG64 *size, ULONG64 *date
 
 HANDLE File_AcquireMutex(const WCHAR* MutexName);
 void File_ReleaseMutex(HANDLE hMutex);
-#define FILE_VFS_MUTEX SBIE L"_VFS_Mutex"
+#define FILE_VFS_MUTEX ASBX L"_VFS_Mutex"
 
 //---------------------------------------------------------------------------
 // File_ClearPathBranche
@@ -1223,5 +1223,5 @@ BOOL File_GetAttributes_internal(const WCHAR *name, ULONG64 *size, ULONG64 *date
     wcscat(PathsFile, L"\\");
     wcscat(PathsFile, name);
 
-    return SbieDll_QueryFileAttributes(PathsFile, size, date, attrs);
+    return AsbxDll_QueryFileAttributes(PathsFile, size, date, attrs);
 }

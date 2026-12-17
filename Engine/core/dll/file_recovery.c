@@ -117,7 +117,7 @@ _FX void File_InitRecoverFolders(void)
     // init list of recover folders
     //
 
-    if (SbieApi_QueryConfBool(NULL, L"AutoRecover", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"AutoRecover", FALSE)) {
 
         ULONG buf_len = 4096 * sizeof(WCHAR);
         WCHAR *buf = Dll_AllocTemp(buf_len);
@@ -151,7 +151,7 @@ _FX void File_InitRecoverList(
     ULONG index = 0;
     while (1) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             NULL, setting, index, buf, buf_len - 16 * sizeof(WCHAR));
         if (! NT_SUCCESS(status))
             break;
@@ -478,7 +478,7 @@ static BOOLEAN File_IsPathInRecoverFolderList(
                     ULONG RecoverDosPathLen;
 
                     wcscpy(RecoverDosPath, fold->path);
-                    if (SbieDll_TranslateNtToDosPath(RecoverDosPath)) {
+                    if (AsbxDll_TranslateNtToDosPath(RecoverDosPath)) {
                         RecoverDosPathLen = (ULONG)wcslen(RecoverDosPath);
                         if (_wcsnicmp(
                                 RecoverDosPath, DosPath,
@@ -600,7 +600,7 @@ _FX BOOLEAN File_IsRecoverable(
         DosPath = Dll_AllocTemp((wcslen(TruePath) + 64) * sizeof(WCHAR));
         if (DosPath) {
             wcscpy(DosPath, TruePath);
-            if (! SbieDll_TranslateNtToDosPath(DosPath)) {
+            if (! AsbxDll_TranslateNtToDosPath(DosPath)) {
                 Dll_Free(DosPath);
                 DosPath = NULL;
             } else
@@ -668,7 +668,7 @@ _FX BOOLEAN File_IsRecoverable(
                     (TruePath_len + 64) * sizeof(WCHAR));
                 if (DosPath) {
                     wcscpy(DosPath, TruePath);
-                    if (! SbieDll_TranslateNtToDosPath(DosPath)) {
+                    if (! AsbxDll_TranslateNtToDosPath(DosPath)) {
                         Dll_Free(DosPath);
                         DosPath = NULL;
                     } else {
@@ -945,7 +945,7 @@ _FX void File_DoAutoRecover_2(BOOLEAN force, ULONG ticks)
         MSG_HEADER req;
         req.length = sizeof(req);
         req.msgid = MSGID_FILE_GET_ALL_HANDLES;
-        rpl = (FILE_GET_ALL_HANDLES_RPL *)SbieDll_CallServer(&req);
+        rpl = (FILE_GET_ALL_HANDLES_RPL *)AsbxDll_CallServer(&req);
 
         if (rpl) {
             info = NULL;
@@ -989,7 +989,7 @@ _FX void File_DoAutoRecover_2(BOOLEAN force, ULONG ticks)
                 status = File_GetName(NULL, &uni, &TruePath, &CopyPath, NULL);
 
 				const WCHAR* strings[] = { Dll_BoxName, rec->path, CopyPath, NULL };
-				SbieApi_LogMsgExt(-1, 2199, strings);
+				AsbxApi_LogMsgExt(-1, 2199, strings);
 			}
             List_Remove(&File_RecPaths, rec);
         }

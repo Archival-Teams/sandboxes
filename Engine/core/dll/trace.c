@@ -54,7 +54,7 @@ static NTSTATUS InstallInstrumentationCallback();
 // Variables
 //---------------------------------------------------------------------------
 
-extern SBIELOW_DATA* SbieApi_data;
+extern ASBXLOW_DATA* AsbxApi_data;
 
 
 typedef void (*P_RtlSetLastWin32Error)(ULONG err);
@@ -64,7 +64,7 @@ static P_RtlSetLastWin32Error       __sys_RtlSetLastWin32Error      = NULL;
 static P_OutputDebugString          __sys_OutputDebugStringW        = NULL;
 static P_OutputDebugString          __sys_OutputDebugStringA        = NULL;
 
-BOOLEAN Dll_SbieTrace = FALSE;
+BOOLEAN Dll_AsbxTrace = FALSE;
 BOOLEAN Dll_ApiTrace = FALSE;
 BOOLEAN Dll_FileTrace = FALSE;
 
@@ -76,15 +76,15 @@ BOOLEAN Dll_FileTrace = FALSE;
 
 _FX int Trace_Init(void)
 {
-    Dll_HookTrace = SbieApi_QueryConfBool(NULL, L"HookTrace", FALSE);
+    Dll_HookTrace = AsbxApi_QueryConfBool(NULL, L"HookTrace", FALSE);
 
-    Dll_SbieTrace = SbieApi_QueryConfBool(NULL, L"SbieTrace", FALSE);
+    Dll_AsbxTrace = AsbxApi_QueryConfBool(NULL, L"AsbxTrace", FALSE);
 
     Dll_ApiTrace = Config_GetSettingsForImageName_bool(L"ApiTrace", FALSE);
 
     Dll_FileTrace = Config_GetSettingsForImageName_bool(L"FileTrace", FALSE);
 
-    if (SbieApi_QueryConfBool(NULL, L"ErrorTrace", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"ErrorTrace", FALSE)) {
 
         //
         // intercept NTDLL entry points
@@ -93,10 +93,10 @@ _FX int Trace_Init(void)
 
         P_RtlSetLastWin32Error RtlSetLastWin32Error = (P_RtlSetLastWin32Error)
             GetProcAddress(Dll_Ntdll, "RtlSetLastWin32Error");
-        SBIEDLL_HOOK(Trace_, RtlSetLastWin32Error);
+        ASBXDLL_HOOK(Trace_, RtlSetLastWin32Error);
     }
 
-    if (SbieApi_QueryConfBool(NULL, L"DebugTrace", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"DebugTrace", FALSE)) {
 
         //
         // intercept KERNEL32 entry points
@@ -105,11 +105,11 @@ _FX int Trace_Init(void)
 
         P_OutputDebugString OutputDebugStringW = (P_OutputDebugString)
             GetProcAddress(Dll_Kernel32, "OutputDebugStringW");
-        SBIEDLL_HOOK(Trace_, OutputDebugStringW);
+        ASBXDLL_HOOK(Trace_, OutputDebugStringW);
 
         P_OutputDebugString OutputDebugStringA = (P_OutputDebugString)
             GetProcAddress(Dll_Kernel32, "OutputDebugStringA");
-        SBIEDLL_HOOK(Trace_, OutputDebugStringA);
+        ASBXDLL_HOOK(Trace_, OutputDebugStringA);
 
 
         OutputDebugString(L"AsbxDll injected...\n");
@@ -120,9 +120,9 @@ _FX int Trace_Init(void)
     //
 
     WCHAR wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"CallTraceEx", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0') {
+    if (AsbxApi_QueryConf(NULL, L"CallTraceEx", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0') {
         if (!NT_SUCCESS(InstallInstrumentationCallback()))
-            SbieApi_Log(2205, L"ProcessInstrumentationCallback");
+            AsbxApi_Log(2205, L"ProcessInstrumentationCallback");
     }
 
     return TRUE;
@@ -150,8 +150,8 @@ ALIGNED void Trace_RtlSetLastWin32Error(ULONG err)
 {
     if (err) {
 		WCHAR strW[64];
-        Sbie_snwprintf(strW, 64, L"SetError: %d\n", err);
-		SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
+        Asbx_snwprintf(strW, 64, L"SetError: %d\n", err);
+		AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
     }
     __sys_RtlSetLastWin32Error(err);
 }
@@ -164,7 +164,7 @@ ALIGNED void Trace_RtlSetLastWin32Error(ULONG err)
 
 ALIGNED void Trace_OutputDebugStringW(const WCHAR *strW)
 {
-	SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
+	AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
 
     __sys_OutputDebugStringW(strW);
 }
@@ -178,8 +178,8 @@ ALIGNED void Trace_OutputDebugStringW(const WCHAR *strW)
 ALIGNED void Trace_OutputDebugStringA(const UCHAR *strA)
 {
 	WCHAR strW[256 + 1];
-	Sbie_snwprintf(strW, 256 + 1, L"%S", strA); // convert to WCHAR
-	SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
+	Asbx_snwprintf(strW, 256 + 1, L"%S", strA); // convert to WCHAR
+	AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, strW);
 
     __sys_OutputDebugStringA(strA);
 }
@@ -391,8 +391,8 @@ VOID InstrumentationTrace(ULONG_PTR ReturnAddress, NTSTATUS ReturnStatus)
 
 #ifdef _WIN64
     // Note: this would also be needed in native 32 bit
-    extern SBIELOW_DATA* SbieApi_data;
-    if (NtFunction == (ULONG_PTR)SbieApi_data->NtDeviceIoControlFile_code)
+    extern ASBXLOW_DATA* AsbxApi_data;
+    if (NtFunction == (ULONG_PTR)AsbxApi_data->NtDeviceIoControlFile_code)
         return; // this is used by our sys call interface, the driver will log this syscall
 #endif
     
@@ -432,14 +432,14 @@ VOID InstrumentationTrace(ULONG_PTR ReturnAddress, NTSTATUS ReturnStatus)
                 FunctionName += 2;
 
             WCHAR trace_str[128];
-            ULONG len = Sbie_snwprintf(trace_str, 128, L"%S%S%cstatus = 0x%X", 
+            ULONG len = Asbx_snwprintf(trace_str, 128, L"%S%S%cstatus = 0x%X", 
                 FunctionName ? FunctionName : "Unknown Function", 
                 NtFunction == MatchFunction ? "" : "(?)",
                 '\0',
                 ReturnStatus);
             if (len == (ULONG)-1)
                 len = 127; // truncated, the string embeds a '\0' so wcslen cannot be used
-            SbieApi_MonitorPut2Ex(MONITOR_SYSCALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+            AsbxApi_MonitorPut2Ex(MONITOR_SYSCALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
 
             //DbgPrint("[TRACKING] %s Called\n", FunctionName ? FunctionName : "Unknown Function");
             break;
@@ -513,17 +513,17 @@ void __fastcall ApiInstrumentation(const char* pName, void** pStack)
 #endif
 {
     TEB* pTEB = NtCurrentTeb();
-    ULONG_PTR* sbie_deph = (ULONG_PTR*)&pTEB->ReservedForDebuggerInstrumentation[15];
+    ULONG_PTR* asbx_deph = (ULONG_PTR*)&pTEB->ReservedForDebuggerInstrumentation[15];
 
     (void)pStack;
 
-    if (*sbie_deph)
+    if (*asbx_deph)
         return;
-    *sbie_deph += 1;
+    *asbx_deph += 1;
 
-    SbieApi_MonitorPutApiTrace(pName);
+    AsbxApi_MonitorPutApiTrace(pName);
 
-    *sbie_deph -= 1;
+    *asbx_deph -= 1;
 }
 
 
@@ -539,7 +539,7 @@ void BufferToHexW(const void* lpBuffer, size_t nSize, wchar_t* outBuf, size_t ou
 
     for (size_t i = 0; i < nSize && offset + 4 < outBufSize; ++i)
     {
-        int written = Sbie_snwprintf(outBuf + offset, outBufSize - offset, L"%02X", p[i]);
+        int written = Asbx_snwprintf(outBuf + offset, outBufSize - offset, L"%02X", p[i]);
         if (written <= 0 || (size_t)written >= outBufSize - offset)
             break;
         offset += written;
@@ -549,12 +549,12 @@ void BufferToHexW(const void* lpBuffer, size_t nSize, wchar_t* outBuf, size_t ou
 }
 
 //---------------------------------------------------------------------------
-// Trace_SbieDrvFunc2Str
+// Trace_AsbxDrvFunc2Str
 //---------------------------------------------------------------------------
 
 #include "core/drv/api_defs.h"
 
-const wchar_t* Trace_SbieDrvFunc2Str(ULONG func)
+const wchar_t* Trace_AsbxDrvFunc2Str(ULONG func)
 {
     switch (func)
     {
@@ -612,12 +612,12 @@ const wchar_t* Trace_SbieDrvFunc2Str(ULONG func)
 
 
 //---------------------------------------------------------------------------
-// Trace_SbieSvcFunc2Str
+// Trace_AsbxSvcFunc2Str
 //---------------------------------------------------------------------------
 
 #include "core/svc/msgids.h"
 
-const wchar_t* Trace_SbieSvcFunc2Str(ULONG func)
+const wchar_t* Trace_AsbxSvcFunc2Str(ULONG func)
 {
     switch (func)
     {
@@ -667,18 +667,18 @@ const wchar_t* Trace_SbieSvcFunc2Str(ULONG func)
         case MSGID_FILE_OPEN_WOW64_KEY:         return L"MSGID_FILE_OPEN_WOW64_KEY";
         case MSGID_FILE_CHECK_KEY_EXISTS:       return L"MSGID_FILE_CHECK_KEY_EXISTS";
 
-        case MSGID_SBIE_INI_GET_USER:           return L"MSGID_SBIE_INI_GET_USER";
-        case MSGID_SBIE_INI_GET_PATH:           return L"MSGID_SBIE_INI_GET_PATH";
-        case MSGID_SBIE_INI_TEMPLATE:           return L"MSGID_SBIE_INI_TEMPLATE";
-        case MSGID_SBIE_INI_SET_PASSWORD:       return L"MSGID_SBIE_INI_SET_PASSWORD";
-        case MSGID_SBIE_INI_TEST_PASSWORD:      return L"MSGID_SBIE_INI_TEST_PASSWORD";
-        case MSGID_SBIE_INI_GET_SETTING:        return L"MSGID_SBIE_INI_GET_SETTING";
-        case MSGID_SBIE_INI_SET_SETTING:        return L"MSGID_SBIE_INI_SET_SETTING";
-        case MSGID_SBIE_INI_ADD_SETTING:        return L"MSGID_SBIE_INI_ADD_SETTING";
-        case MSGID_SBIE_INI_INS_SETTING:        return L"MSGID_SBIE_INI_INS_SETTING";
-        case MSGID_SBIE_INI_DEL_SETTING:        return L"MSGID_SBIE_INI_DEL_SETTING";
-        case MSGID_SBIE_INI_GET_VERSION:        return L"MSGID_SBIE_INI_GET_VERSION";
-        case MSGID_SBIE_INI_GET_WAIT_HANDLE:    return L"MSGID_SBIE_INI_GET_WAIT_HANDLE";
+        case MSGID_ASBX_INI_GET_USER:           return L"MSGID_ASBX_INI_GET_USER";
+        case MSGID_ASBX_INI_GET_PATH:           return L"MSGID_ASBX_INI_GET_PATH";
+        case MSGID_ASBX_INI_TEMPLATE:           return L"MSGID_ASBX_INI_TEMPLATE";
+        case MSGID_ASBX_INI_SET_PASSWORD:       return L"MSGID_ASBX_INI_SET_PASSWORD";
+        case MSGID_ASBX_INI_TEST_PASSWORD:      return L"MSGID_ASBX_INI_TEST_PASSWORD";
+        case MSGID_ASBX_INI_GET_SETTING:        return L"MSGID_ASBX_INI_GET_SETTING";
+        case MSGID_ASBX_INI_SET_SETTING:        return L"MSGID_ASBX_INI_SET_SETTING";
+        case MSGID_ASBX_INI_ADD_SETTING:        return L"MSGID_ASBX_INI_ADD_SETTING";
+        case MSGID_ASBX_INI_INS_SETTING:        return L"MSGID_ASBX_INI_INS_SETTING";
+        case MSGID_ASBX_INI_DEL_SETTING:        return L"MSGID_ASBX_INI_DEL_SETTING";
+        case MSGID_ASBX_INI_GET_VERSION:        return L"MSGID_ASBX_INI_GET_VERSION";
+        case MSGID_ASBX_INI_GET_WAIT_HANDLE:    return L"MSGID_ASBX_INI_GET_WAIT_HANDLE";
 
         case MSGID_NETAPI_USE_ADD:              return L"MSGID_NETAPI_USE_ADD";
 //        case MSGID_NETAPI_WKSTA_GET_INFO:       return L"MSGID_NETAPI_WKSTA_GET_INFO";
@@ -718,12 +718,12 @@ const wchar_t* Trace_SbieSvcFunc2Str(ULONG func)
 
 
 //---------------------------------------------------------------------------
-// Trace_SbieSvcFunc2Str
+// Trace_AsbxSvcFunc2Str
 //---------------------------------------------------------------------------
 
 #include "core/svc/GuiWire.h"
 
-const wchar_t* Trace_SbieGuiFunc2Str(ULONG func)
+const wchar_t* Trace_AsbxGuiFunc2Str(ULONG func)
 {
     switch (func)
     {

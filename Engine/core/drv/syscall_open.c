@@ -278,7 +278,7 @@ _FX NTSTATUS Syscall_OpenHandle(
     // so we strip the "write" permissions here until the AsbxDll finishes loading
     //
 
-    if (strcmp(syscall_entry->name, "OpenDirectoryObject") == 0 && proc->ipc_namespace_isoaltion && !proc->sbiedll_loaded){
+    if (strcmp(syscall_entry->name, "OpenDirectoryObject") == 0 && proc->ipc_namespace_isoaltion && !proc->asbxdll_loaded){
         ULONG_PTR PermissibleAccess = READ_CONTROL | DIRECTORY_QUERY | DIRECTORY_TRAVERSE;
         if (user_args[1] == MAXIMUM_ALLOWED)
             user_args[1] = PermissibleAccess;

@@ -86,23 +86,23 @@
 #define MSGID_FILE_OPEN_WOW64_KEY               0x1782
 #define MSGID_FILE_CHECK_KEY_EXISTS             0x1783
 
-#define MSGID_SBIE_INI                          0x1800
-#define MSGID_SBIE_INI_GET_USER                 0x1801
-#define MSGID_SBIE_INI_GET_PATH                 0x1802
-#define MSGID_SBIE_INI_TEMPLATE                 0x1806
-#define MSGID_SBIE_INI_SET_PASSWORD             0x1807
-#define MSGID_SBIE_INI_TEST_PASSWORD            0x1808
-#define MSGID_SBIE_INI_GET_SETTING              0x1810
-#define MSGID_SBIE_INI_SET_SETTING              0x1811
-#define MSGID_SBIE_INI_ADD_SETTING              0x1812
-#define MSGID_SBIE_INI_INS_SETTING              0x1813
-#define MSGID_SBIE_INI_DEL_SETTING              0x1814
-#define MSGID_SBIE_INI_GET_VERSION              0x18AA
-#define MSGID_SBIE_INI_GET_WAIT_HANDLE          0x18AB
-#define MSGID_SBIE_INI_SET_DAT                  0x18D1
-#define MSGID_SBIE_INI_GET_DAT                  0x18D2
+#define MSGID_ASBX_INI                          0x1800
+#define MSGID_ASBX_INI_GET_USER                 0x1801
+#define MSGID_ASBX_INI_GET_PATH                 0x1802
+#define MSGID_ASBX_INI_TEMPLATE                 0x1806
+#define MSGID_ASBX_INI_SET_PASSWORD             0x1807
+#define MSGID_ASBX_INI_TEST_PASSWORD            0x1808
+#define MSGID_ASBX_INI_GET_SETTING              0x1810
+#define MSGID_ASBX_INI_SET_SETTING              0x1811
+#define MSGID_ASBX_INI_ADD_SETTING              0x1812
+#define MSGID_ASBX_INI_INS_SETTING              0x1813
+#define MSGID_ASBX_INI_DEL_SETTING              0x1814
+#define MSGID_ASBX_INI_GET_VERSION              0x18AA
+#define MSGID_ASBX_INI_GET_WAIT_HANDLE          0x18AB
+#define MSGID_ASBX_INI_SET_DAT                  0x18D1
+#define MSGID_ASBX_INI_GET_DAT                  0x18D2
 
-//#define MSGID_SBIE_MGR                          0x1900
+//#define MSGID_ASBX_MGR                          0x1900
 
 #define MSGID_NETAPI                            0x1A00
 #define MSGID_NETAPI_USE_ADD                    0x1A01

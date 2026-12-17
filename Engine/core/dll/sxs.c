@@ -446,7 +446,7 @@ _FX BOOL Sxs_ReadTextAndClose(HANDLE hFile, UCHAR *Text)
     if (ok && ((! len) || (len >= SXS_TEXT_LEN))) {
 
         if (len >= SXS_TEXT_LEN)
-            SbieApi_Log(2205, Sxs_Manifest_Length, len);
+            AsbxApi_Log(2205, Sxs_Manifest_Length, len);
         LastError = ERROR_SXS_MANIFEST_FORMAT_ERROR;
         ok = FALSE;
 
@@ -502,7 +502,7 @@ _FX void Sxs_ConvertUnicodeToAscii(UCHAR *Text)
     }
 
     if (warn)
-        SbieApi_Log(2205, L"SXS/UNICODE");
+        AsbxApi_Log(2205, L"SXS/UNICODE");
 }
 
 
@@ -765,7 +765,7 @@ _FX BOOLEAN Sxs_GetPathAndText(ACTCTX *ActCtx, SXS_ARGS *args)
             if ((! len) || (len >= SXS_TEXT_LEN)) {
 
                 if (len >= SXS_TEXT_LEN)
-                    SbieApi_Log(2205, Sxs_Manifest_Length, len);
+                    AsbxApi_Log(2205, Sxs_Manifest_Length, len);
                 LastError = ERROR_SXS_MANIFEST_FORMAT_ERROR;
 
             } else {
@@ -937,12 +937,12 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
 
     for (retries = 0; retries < 3; ++retries) {
 
-        status = SbieDll_QueuePutReq(
+        status = AsbxDll_QueuePutReq(
                             Sxs_QueueName, buf1, len1, &RequestId, &handle);
 
         if (status == STATUS_OBJECT_NAME_NOT_FOUND) {
 
-            if (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS) {
+            if (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS) {
 
                 status = STATUS_BAD_INITIAL_PC;     // see below
                 break;
@@ -951,12 +951,12 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
 
                 WCHAR EvtName[128];
                 HANDLE EvtHandle;
-                wcscpy(EvtName, SBIE_BOXED_);
+                wcscpy(EvtName, ASBX_BOXED_);
                 wcscat(EvtName, Sxs_QueueName);
                 wcscat(EvtName, L"_READY");
                 EvtHandle = CreateEvent(NULL, TRUE, FALSE, EvtName);
 
-                SbieDll_StartCOM(FALSE);
+                AsbxDll_StartCOM(FALSE);
 
                 WaitForSingleObject(EvtHandle, 30 * 1000);
                 CloseHandle(EvtHandle);
@@ -972,7 +972,7 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
         if (status != 0)
             continue;
 
-        status = SbieDll_QueueGetRpl(Sxs_QueueName, RequestId, &buf2, &len2);
+        status = AsbxDll_QueueGetRpl(Sxs_QueueName, RequestId, &buf2, &len2);
 
         break;
     }
@@ -1003,7 +1003,7 @@ _FX void *Sxs_CallService(SXS_ARGS *args, BOOLEAN *UseAltCreateActCtx)
 
         } else {
 
-            SbieApi_Log(2203, L"%S - %S [%08X]",
+            AsbxApi_Log(2203, L"%S - %S [%08X]",
                         Sxs_QueueName, Dll_ImageName, status);
         }
 
@@ -1342,13 +1342,13 @@ _FX HANDLE Sxs_CreateActCtxW_Alt(ACTCTX *ActCtx)
 
             MySource = Dll_AllocTemp(sizeof(WCHAR) * 8192);
 
-            status = SbieDll_GetHandlePath(hFile, MySource, &IsBoxedPath);
+            status = AsbxDll_GetHandlePath(hFile, MySource, &IsBoxedPath);
 
             CloseHandle(hFile);
 
             if (NT_SUCCESS(status) && IsBoxedPath) {
 
-                if (SbieDll_TranslateNtToDosPath(MySource)) {
+                if (AsbxDll_TranslateNtToDosPath(MySource)) {
 
                     memcpy(&MyActCtx, ActCtx, sizeof(ACTCTX));
                     MyActCtx.lpSource = MySource;
@@ -1555,7 +1555,7 @@ _FX void Sxs_RtlRaiseException(EXCEPTION_RECORD *ExceptionRecord)
 {
     ULONG code = ExceptionRecord->ExceptionCode;
     if ((code & 0xFFFF0000) != 0x40010000)  // ignore debug exceptions
-        SbieApi_Log(2205, L"TrustedInstaller %08X", code);
+        AsbxApi_Log(2205, L"TrustedInstaller %08X", code);
     __sys_RtlRaiseException(ExceptionRecord);
 }
 
@@ -1583,7 +1583,7 @@ _FX BOOL Sxs_SxsInstallW(void *info)
 {
     BOOL ok = __sys_SxsInstallW(info);
     if (! ok) {
-        SbieApi_Log(2205, L"SxsInstallW");
+        AsbxApi_Log(2205, L"SxsInstallW");
         SetLastError(0);
         ok = TRUE;
     }
@@ -1654,7 +1654,7 @@ _FX BOOLEAN Sxs_InitKernel32(void)
         // if the sandbox setting DisableBoxedWinSxS=y
         //
 
-        if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS || Dll_AppContainerToken ||
+        if (Dll_ImageType == DLL_IMAGE_ASBX_RPCSS || Dll_AppContainerToken ||
                 Config_GetSettingsForImageName_bool(L"DisableBoxedWinSxS", FALSE)) {
 
             Sxs_UseAltCreateActCtx = TRUE;
@@ -1664,7 +1664,7 @@ _FX BOOLEAN Sxs_InitKernel32(void)
         // hook CreateActCtx
         //
 
-        SBIEDLL_HOOK(Sxs_,CreateActCtxW);
+        ASBXDLL_HOOK(Sxs_,CreateActCtxW);
     }
 
     //
@@ -1672,12 +1672,12 @@ _FX BOOLEAN Sxs_InitKernel32(void)
     // the activation context might have been with sandboxed paths
     //
 
-    if (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS) {
+    if (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS) {
 
         void *QueryActCtxW = GetProcAddress(module, "QueryActCtxW");
         if (QueryActCtxW) {
 
-            SBIEDLL_HOOK(Sxs_,QueryActCtxW);
+            ASBXDLL_HOOK(Sxs_,QueryActCtxW);
         }
     }
 
@@ -1692,7 +1692,7 @@ _FX BOOLEAN Sxs_InitKernel32(void)
 
     NtSetInformationThread = GetProcAddress(Dll_Ntdll, "NtSetInformationThread");
     if (NtSetInformationThread) {
-        SBIEDLL_HOOK(Sxs_, NtSetInformationThread);
+        ASBXDLL_HOOK(Sxs_, NtSetInformationThread);
     }
 
     //
@@ -1709,19 +1709,19 @@ _FX BOOLEAN Sxs_InitKernel32(void)
     RtlRaiseException     = GetProcAddress(module, "RtlRaiseException");
 
     if (NtCreateTransaction) {
-        SBIEDLL_HOOK(Sxs_,NtCreateTransaction);
+        ASBXDLL_HOOK(Sxs_,NtCreateTransaction);
     }
     if (NtOpenTransaction) {
-        SBIEDLL_HOOK(Sxs_,NtOpenTransaction);
+        ASBXDLL_HOOK(Sxs_,NtOpenTransaction);
     }
     if (NtCommitTransaction) {
-        SBIEDLL_HOOK(Sxs_,NtCommitTransaction);
+        ASBXDLL_HOOK(Sxs_,NtCommitTransaction);
     }
     if (NtRollbackTransaction) {
-        SBIEDLL_HOOK(Sxs_,NtRollbackTransaction);
+        ASBXDLL_HOOK(Sxs_,NtRollbackTransaction);
     }
     if (RtlRaiseException) {
-        SBIEDLL_HOOK(Sxs_,RtlRaiseException);
+        ASBXDLL_HOOK(Sxs_,RtlRaiseException);
     }
 
     //
@@ -1770,7 +1770,7 @@ _FX BOOLEAN Sxs_InitKernel32(void)
                 Dll_KernelBase, "CheckTokenMembership");
         P_CheckTokenMembership __sys_CheckTokenMembership;
 
-        SBIEDLL_HOOK(Sxs_,CheckTokenMembership);
+        ASBXDLL_HOOK(Sxs_,CheckTokenMembership);
     }
 
     return TRUE;
@@ -1788,7 +1788,7 @@ _FX BOOLEAN Sxs_Init(HMODULE module)
 
     SxsInstallW = (P_SxsInstall)GetProcAddress(module, "SxsInstallW");
 
-    SBIEDLL_HOOK(Sxs_,SxsInstallW);
+    ASBXDLL_HOOK(Sxs_,SxsInstallW);
 
     return TRUE;
 }
@@ -1804,7 +1804,7 @@ _FX void Sxs_ActivateDefaultManifest(void *ImageBase)
     if (! __sys_CreateActCtxW)
         return;
 
-    if (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS) {
+    if (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS) {
 
         //
         // if we are a forced process then csrss already applied the
@@ -1845,7 +1845,7 @@ _FX void Sxs_ActivateDefaultManifest(void *ImageBase)
         WCHAR *DosPath =
             Dll_Alloc((wcslen(Ldr_ImageTruePath) + 4) * sizeof(WCHAR));
         wcscpy(DosPath, Ldr_ImageTruePath);
-        SbieDll_TranslateNtToDosPath(DosPath);
+        AsbxDll_TranslateNtToDosPath(DosPath);
 
         memzero(&ActCtx, sizeof(ACTCTX));
         ActCtx.cbSize = sizeof(ACTCTX);
@@ -1958,7 +1958,7 @@ _FX ULONG Sxs_CheckManifestForCreateProcess(const WCHAR *DosPath)
     // was used, to prevent any more interference from UAC
     //
 
-    ElvType = SbieDll_GetTokenElevationType();
+    ElvType = AsbxDll_GetTokenElevationType();
 
     if (ElvType == TokenElevationTypeFull) {
         TlsData->proc_create_process_as_invoker = TRUE;
@@ -1989,7 +1989,7 @@ _FX ULONG Sxs_CheckManifestForCreateProcess(const WCHAR *DosPath)
             // that would cause an infinite loop
             //
 
-            if (Dll_ImageType != DLL_IMAGE_SANDBOXIE_SBIESVC) {
+            if (Dll_ImageType != DLL_IMAGE_ASBX_SVC) {
 
                 if (Sxs_CheckCompatLayer(DosPath, L"RunAsInvoker"))
                     TlsData->proc_create_process_as_invoker = TRUE;
@@ -2025,7 +2025,7 @@ _FX BOOLEAN Sxs_PreferExternal(THREAD_DATA *TlsData)
     WCHAR *ptr1 = wcsrchr(TlsData->proc_image_path, L'\\');
 
     WCHAR value[16];
-    SbieDll_GetSettingsForName(NULL, ptr1 + 1, L"PreferExternalManifest", value, sizeof(value), NULL);
+    AsbxDll_GetSettingsForName(NULL, ptr1 + 1, L"PreferExternalManifest", value, sizeof(value), NULL);
     return Config_String2Bool(value, FALSE);
 }
 
@@ -2072,7 +2072,7 @@ _FX BOOLEAN Sxs_KeyCallback(const WCHAR *path, HANDLE *out_handle)
         if (redirect) {
 
             const WCHAR *ValueName = L"PreferExternalManifest";
-            extern WCHAR *Support_SbieSvcKeyPath;
+            extern WCHAR *Support_AsbxSvcKeyPath;
 
             UNICODE_STRING objname;
             OBJECT_ATTRIBUTES objattrs;
@@ -2081,7 +2081,7 @@ _FX BOOLEAN Sxs_KeyCallback(const WCHAR *path, HANDLE *out_handle)
             InitializeObjectAttributes(
                 &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-            RtlInitUnicodeString(&objname, Support_SbieSvcKeyPath);
+            RtlInitUnicodeString(&objname, Support_AsbxSvcKeyPath);
 
             if (0 != __sys_NtOpenKey(&handle, KEY_READ, &objattrs))
                 handle = NULL;
@@ -2106,7 +2106,7 @@ _FX BOOLEAN Sxs_KeyCallback(const WCHAR *path, HANDLE *out_handle)
                     *(ULONG *)info.kvpi.Data != 0) {
 
                     //WCHAR txt[1024];
-                    //Sbie_snwprintf(txt, 1024, L"REDIR KEY - %s\n", path);
+                    //Asbx_snwprintf(txt, 1024, L"REDIR KEY - %s\n", path);
                     //OutputDebugString(txt);
 
                     *out_handle = handle;
@@ -2116,7 +2116,7 @@ _FX BOOLEAN Sxs_KeyCallback(const WCHAR *path, HANDLE *out_handle)
                 CloseHandle(handle);
             }
 
-            SbieApi_Log(2205, ValueName);
+            AsbxApi_Log(2205, ValueName);
         }
     }
 
@@ -2214,7 +2214,7 @@ _FX BOOLEAN Sxs_FileCallback(const WCHAR *path, HANDLE *out_handle)
                             open_info.EndOfFile.QuadPart == FileSize) {
 
                 //WCHAR txt[1024];
-                //Sbie_snwprintf(txt, 1024, L"REDIR FILE - %s\n", path);
+                //Asbx_snwprintf(txt, 1024, L"REDIR FILE - %s\n", path);
                 //OutputDebugString(txt);
 
                 *out_handle = handle;
@@ -2224,7 +2224,7 @@ _FX BOOLEAN Sxs_FileCallback(const WCHAR *path, HANDLE *out_handle)
             CloseHandle(handle);
         }
 
-        SbieApi_Log(2205, FileName + 1);
+        AsbxApi_Log(2205, FileName + 1);
     }
 
     return FALSE;

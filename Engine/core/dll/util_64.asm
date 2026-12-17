@@ -510,7 +510,7 @@ endif
 
 ifndef _M_ARM64EC
 
-Sbie_CallNtServiceFunction_asm proc FRAME
+Asbx_CallNtServiceFunction_asm proc FRAME
 
     .endprolog
 
@@ -519,6 +519,6 @@ Sbie_CallNtServiceFunction_asm proc FRAME
     syscall  
     ret
 
-Sbie_CallNtServiceFunction_asm endp
+Asbx_CallNtServiceFunction_asm endp
 
 endif

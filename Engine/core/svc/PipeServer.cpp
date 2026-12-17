@@ -260,7 +260,7 @@ bool PipeServer::Start()
     // create server port
     //
 
-    RtlInitUnicodeString(&PortName, SbieDll_PortName());
+    RtlInitUnicodeString(&PortName, AsbxDll_PortName());
 
     InitializeObjectAttributes(
         &objattrs, &PortName, OBJ_CASE_INSENSITIVE, NULL, sd);
@@ -1188,7 +1188,7 @@ void PipeServer::FreeMsg(MSG_HEADER *msg)
     UCHAR *buf = (UCHAR *)msg;
     if (    *(ULONG *)(buf + msg->length) != 0 ||
             *(ULONG *)(buf + msg->length + sizeof(ULONG)) != tzuk) {
-        SbieApi_Log(2316, NULL);
+        AsbxApi_Log(2316, NULL);
         __debugbreak();
     }
     Pool_Free(msg, msg->length + sizeof(ULONG) * 2);
@@ -1298,7 +1298,7 @@ bool PipeServer::IsCallerAdmin()
     if (processHandle != NULL) {
         HANDLE hToken;
         if (OpenProcessToken(processHandle, TOKEN_QUERY, &hToken)) {
-            IsAdmin = SbieIniServer::TokenIsAdmin(hToken, true);
+            IsAdmin = AsbxIniServer::TokenIsAdmin(hToken, true);
 
             CloseHandle(hToken);
         }

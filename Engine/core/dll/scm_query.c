@@ -415,7 +415,7 @@ _FX void *Scm_QueryBoxedServiceByName(
 
     ServiceState = SERVICE_STOPPED;
 
-    RtlInitUnicodeString(&uni, SBIE L"_CurrentState");
+    RtlInitUnicodeString(&uni, ASBX L"_CurrentState");
     status = NtQueryValueKey(
         hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
     if (NT_SUCCESS(status) &&
@@ -429,7 +429,7 @@ _FX void *Scm_QueryBoxedServiceByName(
 
     if (ServiceState == SERVICE_START_PENDING) {
 
-        RtlInitUnicodeString(&uni, SBIE L"_StartTicks");
+        RtlInitUnicodeString(&uni, ASBX L"_StartTicks");
         status = NtQueryValueKey(
             hkey, &uni, KeyValuePartialInformation,
             &u.info, sizeof(u), &len);
@@ -437,7 +437,7 @@ _FX void *Scm_QueryBoxedServiceByName(
                 u.info.Type == REG_DWORD && u.info.DataLength == 4 &&
                 (GetTickCount() - *(ULONG *)u.info.Data <= 8 * 1000)) {
 
-            RtlInitUnicodeString(&uni, SBIE L"_ProcessId");
+            RtlInitUnicodeString(&uni, ASBX L"_ProcessId");
             status = NtQueryValueKey(
                 hkey, &uni, KeyValuePartialInformation,
                 &u.info, sizeof(u), &len);
@@ -453,7 +453,7 @@ _FX void *Scm_QueryBoxedServiceByName(
 
     } else if (ServiceState != SERVICE_STOPPED) {
 
-        RtlInitUnicodeString(&uni, SBIE L"_ProcessId");
+        RtlInitUnicodeString(&uni, ASBX L"_ProcessId");
         status = NtQueryValueKey(
             hkey, &uni, KeyValuePartialInformation,
             &u.info, sizeof(u), &len);
@@ -476,7 +476,7 @@ _FX void *Scm_QueryBoxedServiceByName(
         WCHAR *ptr, *ptr2;
 
         pid = *(ULONG *)u.info.Data;
-        status = SbieApi_QueryProcess(
+        status = AsbxApi_QueryProcess(
             (HANDLE)(ULONG_PTR)pid, boxname, imagename, NULL, &session_id);
 
         if (NT_SUCCESS(status) &&
@@ -520,7 +520,7 @@ _FX void *Scm_QueryBoxedServiceByName(
                 //
                 // special cases for unsadboxed system services running
                 // as sandboxed services, where the sandboxed process
-                // name is SandboxieXxx.exe and does not match the
+                // name is AsbxXxx.exe and does not match the
                 // service image name as specified in the registry
                 //
 
@@ -531,10 +531,10 @@ _FX void *Scm_QueryBoxedServiceByName(
                 } else {
 
                     const WCHAR **MySvc, *MySvcs[] = {
-                        _bits,          SandboxieBITS,
-                        Scm_CryptSvc,   SandboxieCrypto,
-                        _wuauserv,      SandboxieWUAU,
-                        // _eventsystem,   SandboxieEventSys,
+                        _bits,          AsbxBITS,
+                        Scm_CryptSvc,   AsbxCrypto,
+                        _wuauserv,      AsbxWUAU,
+                        // _eventsystem,   AsbxEventSys,
                         NULL };
 
                     for (MySvc = MySvcs; *MySvc; MySvc += 2) {
@@ -563,14 +563,14 @@ _FX void *Scm_QueryBoxedServiceByName(
     // even if the service is not running, i.e. if it just stopped
     //
 
-    RtlInitUnicodeString(&uni, SBIE L"_Win32ExitCode");
+    RtlInitUnicodeString(&uni, ASBX L"_Win32ExitCode");
     status = NtQueryValueKey(
         hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
     if (NT_SUCCESS(status) &&
                 u.info.Type == REG_DWORD && u.info.DataLength == 4)
         rpl->service_status.dwWin32ExitCode = *(ULONG *)u.info.Data;
 
-    RtlInitUnicodeString(&uni, SBIE L"_ServiceSpecificExitCode");
+    RtlInitUnicodeString(&uni, ASBX L"_ServiceSpecificExitCode");
     status = NtQueryValueKey(
         hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
     if (NT_SUCCESS(status) &&
@@ -585,21 +585,21 @@ _FX void *Scm_QueryBoxedServiceByName(
     if (rpl->service_status.dwCurrentState == SERVICE_STOPPED)
         goto after_service_status;
 
-    RtlInitUnicodeString(&uni, SBIE L"_ControlsAccepted");
+    RtlInitUnicodeString(&uni, ASBX L"_ControlsAccepted");
     status = NtQueryValueKey(
         hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
     if (NT_SUCCESS(status) &&
                 u.info.Type == REG_DWORD && u.info.DataLength == 4)
         rpl->service_status.dwControlsAccepted = *(ULONG *)u.info.Data;
 
-    RtlInitUnicodeString(&uni, SBIE L"_CheckPoint");
+    RtlInitUnicodeString(&uni, ASBX L"_CheckPoint");
     status = NtQueryValueKey(
         hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
     if (NT_SUCCESS(status) &&
                 u.info.Type == REG_DWORD && u.info.DataLength == 4)
         rpl->service_status.dwCheckPoint = *(ULONG *)u.info.Data;
 
-    RtlInitUnicodeString(&uni, SBIE L"_WaitHint");
+    RtlInitUnicodeString(&uni, ASBX L"_WaitHint");
     status = NtQueryValueKey(
         hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
     if (NT_SUCCESS(status) &&
@@ -779,7 +779,7 @@ _FX void *Scm_QueryServiceByName(
                    + (u.req.name_len + 1) * sizeof(WCHAR);
     u.req.h.msgid = MSGID_SERVICE_QUERY;
 
-    rpl = (SERVICE_QUERY_RPL *)SbieDll_CallServer(&u.req.h);
+    rpl = (SERVICE_QUERY_RPL *)AsbxDll_CallServer(&u.req.h);
 
     if (rpl) {
         error = rpl->h.status;

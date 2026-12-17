@@ -21,8 +21,8 @@
 //---------------------------------------------------------------------------
 
 
-#ifndef _MY_SBIEAPI_H
-#define _MY_SBIEAPI_H
+#ifndef _MY_ASBXAPI_H
+#define _MY_ASBXAPI_H
 
 
 #ifdef __cplusplus
@@ -30,8 +30,8 @@ extern "C" {
 #endif
 
 
-#ifndef SBIEAPI_EXPORT
-#define SBIEAPI_EXPORT  __declspec(dllexport)
+#ifndef ASBXAPI_EXPORT
+#define ASBXAPI_EXPORT  __declspec(dllexport)
 #endif
 
 
@@ -47,27 +47,27 @@ extern "C" {
 // Archival Sandboxes API Calls
 //---------------------------------------------------------------------------
 
-SBIEAPI_EXPORT
-long SbieApi_Ioctl(ULONG64* parms);
+ASBXAPI_EXPORT
+long AsbxApi_Ioctl(ULONG64* parms);
 
-SBIEAPI_EXPORT
-LONG SbieApi_Call(ULONG api_code, LONG arg_num, ...);
+ASBXAPI_EXPORT
+LONG AsbxApi_Call(ULONG api_code, LONG arg_num, ...);
 
-SBIEAPI_EXPORT LONG SbieApi_GetVersion(
+ASBXAPI_EXPORT LONG AsbxApi_GetVersion(
     WCHAR *version_string);         // WCHAR [16]
 
-SBIEAPI_EXPORT LONG SbieApi_GetVersionEx(
+ASBXAPI_EXPORT LONG AsbxApi_GetVersionEx(
     WCHAR* version_string,          // WCHAR [16]
     ULONG* abi_version);
 
-/*SBIEAPI_EXPORT
-LONG SbieApi_GetWork(
+/*ASBXAPI_EXPORT
+LONG AsbxApi_GetWork(
     ULONG SessionId,
     void *Buffer,
     ULONG *Length);*/
 
-SBIEAPI_EXPORT 
-ULONG SbieApi_GetMessage(
+ASBXAPI_EXPORT 
+ULONG AsbxApi_GetMessage(
 	ULONG* MessageNum,
 	ULONG SessionId,
 	ULONG *MessageId,
@@ -75,23 +75,23 @@ ULONG SbieApi_GetMessage(
 	wchar_t *Buffer,
 	ULONG Length);
 
-SBIEAPI_EXPORT LONG SbieApi_Log(
+ASBXAPI_EXPORT LONG AsbxApi_Log(
     ULONG msgid, const WCHAR *format, ...);
 
-SBIEAPI_EXPORT LONG SbieApi_LogEx(
+ASBXAPI_EXPORT LONG AsbxApi_LogEx(
     ULONG session_id, ULONG msgid, const WCHAR *format, ...);
 
-SBIEAPI_EXPORT LONG SbieApi_vLogEx(
+ASBXAPI_EXPORT LONG AsbxApi_vLogEx(
     ULONG session_id, ULONG msgid, const WCHAR *format, va_list va_args);
 
-SBIEAPI_EXPORT LONG SbieApi_LogMsgEx(
+ASBXAPI_EXPORT LONG AsbxApi_LogMsgEx(
 	ULONG session_id, ULONG msgid, const WCHAR* msg_data, USHORT msg_len);
 
-SBIEAPI_EXPORT LONG SbieApi_LogMsgExt(
+ASBXAPI_EXPORT LONG AsbxApi_LogMsgExt(
 	ULONG session_id, ULONG msgid, const WCHAR** strings);
 
-SBIEAPI_EXPORT
-LONG SbieApi_GetHomePath(
+ASBXAPI_EXPORT
+LONG AsbxApi_GetHomePath(
     WCHAR *NtPath, ULONG NtPathMaxLen,
     WCHAR *DosPath, ULONG DosPathMaxLen);
 
@@ -100,16 +100,16 @@ LONG SbieApi_GetHomePath(
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryProcess(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryProcess(
     HANDLE ProcessId,
     WCHAR *out_box_name_wchar34,        // WCHAR [BOXNAME_COUNT]
     WCHAR *out_image_name_wchar96,      // WCHAR [96]
     WCHAR *out_sid_wchar96,             // WCHAR [96]
     ULONG *out_session_id);             // ULONG
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryProcessEx(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryProcessEx(
     HANDLE ProcessId,
     ULONG image_name_len_in_wchars,
     WCHAR *out_box_name_wchar34,        // WCHAR [BOXNAME_COUNT]
@@ -117,8 +117,8 @@ LONG SbieApi_QueryProcessEx(
     WCHAR *out_sid_wchar96,             // WCHAR [96]
     ULONG *out_session_id);             // ULONG
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryProcessEx2(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryProcessEx2(
     HANDLE ProcessId,
     ULONG image_name_len_in_wchars,
     WCHAR *out_box_name_wchar34,        // WCHAR [BOXNAME_COUNT]
@@ -127,26 +127,26 @@ LONG SbieApi_QueryProcessEx2(
     ULONG *out_session_id,              // ULONG
     ULONG64 *out_create_time);          // ULONG64
 
-SBIEAPI_EXPORT
-ULONG64 SbieApi_QueryProcessInfo(
+ASBXAPI_EXPORT
+ULONG64 AsbxApi_QueryProcessInfo(
     HANDLE ProcessId,
     ULONG info_type);
 
-SBIEAPI_EXPORT
-ULONG64 SbieApi_QueryProcessInfoEx(
+ASBXAPI_EXPORT
+ULONG64 AsbxApi_QueryProcessInfoEx(
     HANDLE ProcessId,
     ULONG info_type,
     ULONG64 ext_data);
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryProcessInfoStr(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryProcessInfoStr(
     HANDLE ProcessId,
     ULONG info_type,
     WCHAR *out_str,
     ULONG *inout_str_len);
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryBoxPath(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryBoxPath(
     const WCHAR *box_name,              // WCHAR [BOXNAME_COUNT]
     WCHAR *out_file_path,
     WCHAR *out_key_path,
@@ -155,8 +155,8 @@ LONG SbieApi_QueryBoxPath(
     ULONG *inout_key_path_len,
     ULONG *inout_ipc_path_len);
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryProcessPath(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryProcessPath(
     HANDLE ProcessId,
     WCHAR *out_file_path,
     WCHAR *out_key_path,
@@ -165,36 +165,36 @@ LONG SbieApi_QueryProcessPath(
     ULONG *inout_key_path_len,
     ULONG *inout_ipc_path_len);
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryPathList(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryPathList(
     ULONG path_code,
     ULONG *path_len,
     WCHAR *path_str,
     HANDLE process_id,
     BOOLEAN prepend_level);
 
-SBIEAPI_EXPORT
-LONG SbieApi_EnumProcessEx(
+ASBXAPI_EXPORT
+LONG AsbxApi_EnumProcessEx(
     const WCHAR* box_name,          // WCHAR [BOXNAME_COUNT]
     BOOLEAN all_sessions,
     ULONG which_session,            // -1 for current session
     ULONG* boxed_pids,             // ULONG [512]
     ULONG* boxed_count);
 
-#define SbieApi_EnumProcess(box_name,boxed_pids) \
-    SbieApi_EnumProcessEx(box_name,FALSE,-1,boxed_pids, NULL)
+#define AsbxApi_EnumProcess(box_name,boxed_pids) \
+    AsbxApi_EnumProcessEx(box_name,FALSE,-1,boxed_pids, NULL)
 
 
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT
-LONG SbieApi_SessionLeader(
+ASBXAPI_EXPORT
+LONG AsbxApi_SessionLeader(
     ULONG session_id,
     HANDLE *ProcessId);
 
-SBIEAPI_EXPORT
-LONG SbieApi_DisableForceProcess(
+ASBXAPI_EXPORT
+LONG AsbxApi_DisableForceProcess(
     ULONG *NewState,
     ULONG *OldState);
 
@@ -202,51 +202,51 @@ LONG SbieApi_DisableForceProcess(
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT
-LONG SbieApi_MonitorControl(
+ASBXAPI_EXPORT
+LONG AsbxApi_MonitorControl(
     ULONG *NewState,
     ULONG *OldState);
 
-SBIEAPI_EXPORT
-    LONG SbieApi_MonitorPut(
+ASBXAPI_EXPORT
+    LONG AsbxApi_MonitorPut(
     ULONG Type,
     const WCHAR *Name);
 
-SBIEAPI_EXPORT
-LONG SbieApi_MonitorPut2(
+ASBXAPI_EXPORT
+LONG AsbxApi_MonitorPut2(
     ULONG Type,
     const WCHAR *Name,
     BOOLEAN bCheckObjectExists);
 
-SBIEAPI_EXPORT
-    LONG SbieApi_MonitorPutMsg(
+ASBXAPI_EXPORT
+    LONG AsbxApi_MonitorPutMsg(
     ULONG Type,
     const WCHAR *Message);
 
-SBIEAPI_EXPORT
-LONG SbieApi_MonitorPut2Ex(
+ASBXAPI_EXPORT
+LONG AsbxApi_MonitorPut2Ex(
     ULONG Type,
     ULONG NameLen,
     const WCHAR *Name,
     BOOLEAN bCheckObjectExists,
     BOOLEAN bIsMessage);
 
-LONG SbieApi_MonitorPutApiTrace(const CHAR *Name);
+LONG AsbxApi_MonitorPutApiTrace(const CHAR *Name);
 
-SBIEAPI_EXPORT
-LONG SbieApi_MonitorPutEx(
+ASBXAPI_EXPORT
+LONG AsbxApi_MonitorPutEx(
     ULONG Type,
     ULONG Pid,
     ULONG Tid,
     const WCHAR *Message);          // WCHAR [256]
 
-//SBIEAPI_EXPORT
-//LONG SbieApi_MonitorGet(
+//ASBXAPI_EXPORT
+//LONG AsbxApi_MonitorGet(
 //    ULONG *Type,
 //    WCHAR *Name);                   // WCHAR [256]
 
-SBIEAPI_EXPORT
-LONG SbieApi_MonitorGetEx(
+ASBXAPI_EXPORT
+LONG AsbxApi_MonitorGetEx(
 	ULONG *Type,
     ULONG *Pid,
     ULONG *Tid,
@@ -256,39 +256,39 @@ LONG SbieApi_MonitorGetEx(
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT
-LONG SbieApi_HookTramp(void *Source, void *Trampoline);
+ASBXAPI_EXPORT
+LONG AsbxApi_HookTramp(void *Source, void *Trampoline);
 
 
 //---------------------------------------------------------------------------
 
 
-//SBIEAPI_EXPORT
-LONG SbieApi_RenameFile(
+//ASBXAPI_EXPORT
+LONG AsbxApi_RenameFile(
     HANDLE FileHandle,
     const WCHAR *TargetDir, const WCHAR *TargetName,
     BOOLEAN ReplaceIfExists);
 
-SBIEAPI_EXPORT
-LONG SbieApi_GetFileName(
+ASBXAPI_EXPORT
+LONG AsbxApi_GetFileName(
     HANDLE FileHandle,
     WCHAR *NameBuf,
     ULONG *NameLen,
     ULONG *ObjType);
 
-//SBIEAPI_EXPORT
-LONG SbieApi_OpenFile(
+//ASBXAPI_EXPORT
+LONG AsbxApi_OpenFile(
     HANDLE *FileHandle,
     const WCHAR *Path);
 
-SBIEAPI_EXPORT
-LONG SbieApi_CheckInternetAccess(
+ASBXAPI_EXPORT
+LONG AsbxApi_CheckInternetAccess(
     HANDLE ProcessId,
     const WCHAR *DeviceName32,
     BOOLEAN IssueMessage);
 
-SBIEAPI_EXPORT
-LONG SbieApi_GetBlockedDll(
+ASBXAPI_EXPORT
+LONG AsbxApi_GetBlockedDll(
     WCHAR *DllNameBuf,
     ULONG DllNameLen);
 
@@ -296,53 +296,53 @@ LONG SbieApi_GetBlockedDll(
 //---------------------------------------------------------------------------
 
 
-//SBIEAPI_EXPORT
-LONG SbieApi_OpenKey(
+//ASBXAPI_EXPORT
+LONG AsbxApi_OpenKey(
     HANDLE *KeyHandle,
     const WCHAR *Path);
 
-//SBIEAPI_EXPORT
-LONG SbieApi_SetLowLabelKey(
+//ASBXAPI_EXPORT
+LONG AsbxApi_SetLowLabelKey(
     const WCHAR *Path);
 
 
 //---------------------------------------------------------------------------
 
 
-//SBIEAPI_EXPORT
-LONG SbieApi_CreateDirOrLink(
+//ASBXAPI_EXPORT
+LONG AsbxApi_CreateDirOrLink(
     const WCHAR *ObjectName, const WCHAR *TargetName);
 
 
 //---------------------------------------------------------------------------
 
 
-//SBIEAPI_EXPORT
-LONG SbieApi_DuplicateObject(
+//ASBXAPI_EXPORT
+LONG AsbxApi_DuplicateObject(
     HANDLE *TargetHandle,
     HANDLE OtherProcessHandle,
     HANDLE SourceHandle,
     ACCESS_MASK DesiredAccess,
     ULONG Options);
 
-SBIEAPI_EXPORT
-LONG SbieApi_OpenProcess(
+ASBXAPI_EXPORT
+LONG AsbxApi_OpenProcess(
     HANDLE *ProcessHandle,
     HANDLE ProcessId);
 
-//SBIEAPI_EXPORT
-LONG SbieApi_OpenDeviceMap(
+//ASBXAPI_EXPORT
+LONG AsbxApi_OpenDeviceMap(
     HANDLE *DirectoryHandle);
 
-//SBIEAPI_EXPORT
-LONG SbieApi_QuerySymbolicLink(
+//ASBXAPI_EXPORT
+LONG AsbxApi_QuerySymbolicLink(
     WCHAR *NameBuf,
     ULONG NameLen);
 
 //---------------------------------------------------------------------------
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryDrvInfo(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryDrvInfo(
     ULONG info_class,
     VOID* info_data,
     ULONG info_size);
@@ -350,62 +350,62 @@ LONG SbieApi_QueryDrvInfo(
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT
-LONG SbieApi_ReloadConf(ULONG session_id, ULONG flags);
+ASBXAPI_EXPORT
+LONG AsbxApi_ReloadConf(ULONG session_id, ULONG flags);
 
-SBIEAPI_EXPORT
-ULONG SbieApi_UpdateConf(
+ASBXAPI_EXPORT
+ULONG AsbxApi_UpdateConf(
     ULONG op, 
     const WCHAR *section_name,
     const WCHAR *setting_name, 
     const WCHAR *value_ptr);
 
-SBIEAPI_EXPORT
-LONG SbieApi_QueryConf(
+ASBXAPI_EXPORT
+LONG AsbxApi_QueryConf(
     const WCHAR *section_name,      // WCHAR [66]
     const WCHAR *setting_name,      // WCHAR [66]
     ULONG setting_index,
     WCHAR *out_buffer,
     ULONG buffer_len);
 
-#define SbieApi_QueryConfAsIs(bx, st, idx, buf, buflen) \
-    SbieApi_QueryConf((bx), (st), ((idx) | CONF_GET_NO_EXPAND), buf, buflen)
+#define AsbxApi_QueryConfAsIs(bx, st, idx, buf, buflen) \
+    AsbxApi_QueryConf((bx), (st), ((idx) | CONF_GET_NO_EXPAND), buf, buflen)
 
-SBIEAPI_EXPORT
-BOOLEAN SbieApi_QueryConfBool(
+ASBXAPI_EXPORT
+BOOLEAN AsbxApi_QueryConfBool(
     const WCHAR *section_name,      // WCHAR [66]
     const WCHAR *setting_name,      // WCHAR [66]
     BOOLEAN def);
 
-SBIEAPI_EXPORT
-ULONG SbieApi_QueryConfNumber(
+ASBXAPI_EXPORT
+ULONG AsbxApi_QueryConfNumber(
     const WCHAR *section_name,      // WCHAR [66]
     const WCHAR *setting_name,      // WCHAR [66]
     ULONG def);
 
-SBIEAPI_EXPORT
-ULONG64 SbieApi_QueryConfNumber64(
+ASBXAPI_EXPORT
+ULONG64 AsbxApi_QueryConfNumber64(
     const WCHAR *section_name,      // WCHAR [66]
     const WCHAR *setting_name,      // WCHAR [66]
     ULONG64 def);
 
-SBIEAPI_EXPORT
-LONG SbieApi_EnumBoxes(
+ASBXAPI_EXPORT
+LONG AsbxApi_EnumBoxes(
     LONG index,                     // initialize to -1
     WCHAR *box_name);               // WCHAR [BOXNAME_COUNT]
 
-SBIEAPI_EXPORT
-LONG SbieApi_EnumBoxesEx(
+ASBXAPI_EXPORT
+LONG AsbxApi_EnumBoxesEx(
     LONG index,                     // initialize to -1
     WCHAR *box_name,                // WCHAR [BOXNAME_COUNT]
     BOOLEAN ignore_hidden);
 
-SBIEAPI_EXPORT
-LONG SbieApi_IsBoxEnabled(
+ASBXAPI_EXPORT
+LONG AsbxApi_IsBoxEnabled(
     const WCHAR *box_name);         // WCHAR [BOXNAME_COUNT]
 
-SBIEAPI_EXPORT
-LONG SbieApi_SetUserName(
+ASBXAPI_EXPORT
+LONG AsbxApi_SetUserName(
     const WCHAR *SidString,
     const WCHAR *UserName);
 
@@ -413,15 +413,15 @@ LONG SbieApi_SetUserName(
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT
-LONG SbieApi_GetUnmountHive(
+ASBXAPI_EXPORT
+LONG AsbxApi_GetUnmountHive(
     WCHAR *path);                   // WCHAR [256]
 
 
 //---------------------------------------------------------------------------
 
-SBIEAPI_EXPORT
-LONG SbieApi_ProcessExemptionControl(
+ASBXAPI_EXPORT
+LONG AsbxApi_ProcessExemptionControl(
 	HANDLE process_id,
 	ULONG action_id,
 	ULONG *NewState,
@@ -430,12 +430,12 @@ LONG SbieApi_ProcessExemptionControl(
 //---------------------------------------------------------------------------
 
 
-SBIEAPI_EXPORT 
-void* SbieDll_GetSysFunction(
+ASBXAPI_EXPORT 
+void* AsbxDll_GetSysFunction(
     const WCHAR* name);
 
-SBIEAPI_EXPORT 
-BOOL SbieDll_RunStartExe(
+ASBXAPI_EXPORT 
+BOOL AsbxDll_RunStartExe(
     const WCHAR* cmd, 
     const wchar_t* boxname);
 
@@ -443,4 +443,4 @@ BOOL SbieDll_RunStartExe(
 }
 #endif
 
-#endif /* _MY_SBIEAPI_H */
+#endif /* _MY_ASBXAPI_H */

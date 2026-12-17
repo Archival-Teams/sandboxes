@@ -75,7 +75,7 @@ typedef long NTSTATUS;
 
 #endif _WIN64
 
-#define SBIELOW_CALL(x) ((P_##x)&data->x##_code)
+#define ASBXLOW_CALL(x) ((P_##x)&data->x##_code)
 
 
 //---------------------------------------------------------------------------
@@ -91,31 +91,31 @@ extern UINT_PTR EcExitThunkPtr;
 
 extern void* DetourCodeARM64;
 
-extern SBIELOW_DATA SbieLowData;
+extern ASBXLOW_DATA AsbxLowData;
 
 ULONG_PTR EntrypointC();
 #else
-ULONG_PTR EntrypointC(SBIELOW_DATA *data, void *DetourCode, void *SystemService);
+ULONG_PTR EntrypointC(ASBXLOW_DATA *data, void *DetourCode, void *SystemService);
 #endif
 
-extern void InitInject(SBIELOW_DATA *data, void *DetourCode);
+extern void InitInject(ASBXLOW_DATA *data, void *DetourCode);
 
-static void InitSyscalls(SBIELOW_DATA *data, void *);
+static void InitSyscalls(ASBXLOW_DATA *data, void *);
 
 #ifdef _M_ARM64
-static void DisableCHPE(SBIELOW_DATA *data);
+static void DisableCHPE(ASBXLOW_DATA *data);
 #endif
 
-static void InitConsoleWOW64(SBIELOW_DATA *data);
+static void InitConsoleWOW64(ASBXLOW_DATA *data);
 
 
 
 //---------------------------------------------------------------------------
-// SbieApi_Ioctl
+// AsbxApi_Ioctl
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS SbieApi_Ioctl(SBIELOW_DATA *data, void *parms)
+_FX NTSTATUS AsbxApi_Ioctl(ASBXLOW_DATA *data, void *parms)
 {
     IO_STATUS_BLOCK MyIoStatusBlock;
 
@@ -124,19 +124,19 @@ _FX NTSTATUS SbieApi_Ioctl(SBIELOW_DATA *data, void *parms)
     *(ULONG_PTR *)&MyIoStatusBlock = (ULONG_PTR)MyIoStatusBlock32;
 #endif _WIN64
 
-    return SBIELOW_CALL(NtDeviceIoControlFile)(
+    return ASBXLOW_CALL(NtDeviceIoControlFile)(
         (HANDLE)data->api_device_handle, NULL, NULL, NULL, &MyIoStatusBlock,
-        API_SBIEDRV_CTLCODE, parms, sizeof(ULONG64) * 8, NULL, 0);
+        API_ASBXDRV_CTLCODE, parms, sizeof(ULONG64) * 8, NULL, 0);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieApi_QueryProcessInfo
+// AsbxApi_QueryProcessInfo
 //---------------------------------------------------------------------------
 
 
 //#ifdef _WIN64
-//_FX ULONG64 SbieApi_QueryProcessInfo(SBIELOW_DATA *data, ULONG info_type)
+//_FX ULONG64 AsbxApi_QueryProcessInfo(ASBXLOW_DATA *data, ULONG info_type)
 //{
 //    NTSTATUS status;
 //    __declspec(align(8)) ULONG64 ResultValue;
@@ -150,7 +150,7 @@ _FX NTSTATUS SbieApi_Ioctl(SBIELOW_DATA *data, void *parms)
 //    args->info_type.val64       = (ULONG64)(ULONG_PTR)info_type;
 //    args->info_data.val64       = (ULONG64)(ULONG_PTR)&ResultValue;
 //
-//    status = SbieApi_Ioctl(data, parms);
+//    status = AsbxApi_Ioctl(data, parms);
 //    if (! NT_SUCCESS(status))
 //        ResultValue = 0;
 //
@@ -160,11 +160,11 @@ _FX NTSTATUS SbieApi_Ioctl(SBIELOW_DATA *data, void *parms)
 
 
 //---------------------------------------------------------------------------
-// SbieApi_LogMsg
+// AsbxApi_LogMsg
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS SbieApi_LogMsg(ULONG64 pNtDeviceIoControlFile, ULONG64 api_device_handle, ULONG code, const WCHAR *text)
+_FX NTSTATUS AsbxApi_LogMsg(ULONG64 pNtDeviceIoControlFile, ULONG64 api_device_handle, ULONG code, const WCHAR *text)
 {
     NTSTATUS status = 0;
     __declspec(align(8)) UNICODE_STRING64 msgtext;
@@ -184,7 +184,7 @@ _FX NTSTATUS SbieApi_LogMsg(ULONG64 pNtDeviceIoControlFile, ULONG64 api_device_h
     args->session_id.val = -1;
     args->msgid.val = code;
     args->msgtext.val = &msgtext;
-    //status = SbieApi_Ioctl(data, parms);
+    //status = AsbxApi_Ioctl(data, parms);
 
     IO_STATUS_BLOCK MyIoStatusBlock;
 #ifdef _WIN64
@@ -193,18 +193,18 @@ _FX NTSTATUS SbieApi_LogMsg(ULONG64 pNtDeviceIoControlFile, ULONG64 api_device_h
 #endif _WIN64
     return ((P_NtDeviceIoControlFile)pNtDeviceIoControlFile)(
         (HANDLE)api_device_handle, NULL, NULL, NULL, &MyIoStatusBlock,
-        API_SBIEDRV_CTLCODE, parms, sizeof(ULONG64) * 8, NULL, 0);
+        API_ASBXDRV_CTLCODE, parms, sizeof(ULONG64) * 8, NULL, 0);
 
     return status;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieApi_DebugError
+// AsbxApi_DebugError
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS SbieApi_DebugError(SBIELOW_DATA* data, ULONG error)
+_FX NTSTATUS AsbxApi_DebugError(ASBXLOW_DATA* data, ULONG error)
 {
     // Note: A normal string like L"text" would not result in position independent code !!!
     // hence we create a string array and fill it byte by byte
@@ -218,7 +218,7 @@ _FX NTSTATUS SbieApi_DebugError(SBIELOW_DATA* data, ULONG error)
     for(int i=28; i >= 0; i-=4)
         *ptr++ = table[(error >> i) & 0xF];
 
-    return SbieApi_LogMsg(data->NtDeviceIoControlFile, data->api_device_handle, 2180, text);
+    return AsbxApi_LogMsg(data->NtDeviceIoControlFile, data->api_device_handle, 2180, text);
 }
 
 
@@ -228,7 +228,7 @@ _FX NTSTATUS SbieApi_DebugError(SBIELOW_DATA* data, ULONG error)
 
 
 #if 0
-_FX void WaitForDebugger(SBIELOW_DATA *data)
+_FX void WaitForDebugger(ASBXLOW_DATA *data)
 {
     volatile UCHAR *pIsDebuggerPresent = (UCHAR *)(GET_ADDR_OF_PEB + 2);
 
@@ -254,13 +254,13 @@ _FX void WaitForDebugger(SBIELOW_DATA *data)
 //---------------------------------------------------------------------------
 
 
-_FX void WriteMemorySafe(SBIELOW_DATA* data, void *Address, SIZE_T Size, void *Data)
+_FX void WriteMemorySafe(ASBXLOW_DATA* data, void *Address, SIZE_T Size, void *Data)
 {
     void *RegionBase = Address;
     SIZE_T RegionSize = Size;
     ULONG OldProtect;
 
-    SBIELOW_CALL(NtProtectVirtualMemory)(
+    ASBXLOW_CALL(NtProtectVirtualMemory)(
         NtCurrentProcess(), &RegionBase, &RegionSize,
         PAGE_EXECUTE_READWRITE, &OldProtect);
 
@@ -275,7 +275,7 @@ _FX void WriteMemorySafe(SBIELOW_DATA* data, void *Address, SIZE_T Size, void *D
             ((UCHAR*)Address)[i] = ((UCHAR*)Data)[i];
     }
 
-    SBIELOW_CALL(NtProtectVirtualMemory)(
+    ASBXLOW_CALL(NtProtectVirtualMemory)(
         NtCurrentProcess(), &RegionBase, &RegionSize,
         OldProtect, &OldProtect);
 }
@@ -286,7 +286,7 @@ _FX void WriteMemorySafe(SBIELOW_DATA* data, void *Address, SIZE_T Size, void *D
 //---------------------------------------------------------------------------
 
 
-_FX void PrepSyscalls(SBIELOW_DATA *data, void * SystemService)
+_FX void PrepSyscalls(ASBXLOW_DATA *data, void * SystemService)
 {
 #ifdef _M_ARM64
     if (data->flags.is_arm64ec) {
@@ -366,7 +366,7 @@ _FX void PrepSyscalls(SBIELOW_DATA *data, void * SystemService)
 //---------------------------------------------------------------------------
 
 
-_FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
+_FX void InitSyscalls(ASBXLOW_DATA *data, void * SystemService)
 {
     UCHAR *SystemServiceAsm, *ZwXxxPtr;
     ULONG *SyscallPtr;
@@ -409,7 +409,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
                 ZwXxxPtr = ChromeFunc;
             else {
                 if(data->flags.hook_dbg)
-                    SbieApi_DebugError(data, 0x60 | (SyscallPtr[0] << 16));
+                    AsbxApi_DebugError(data, 0x60 | (SyscallPtr[0] << 16));
                 //SyscallPtr += 2;
                 //continue;
             }
@@ -424,7 +424,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
 #ifdef _M_ARM64
         RegionSize = 16;
 #elif _WIN64
-        RegionSize = data->Sbie64bitJumpTable ? 13 : 14; // 16;
+        RegionSize = data->Asbx64bitJumpTable ? 13 : 14; // 16;
 #else ! _WIN64
         RegionSize = 10;
 #endif _WIN64
@@ -438,7 +438,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
         // and then restore the original page protection
         //
 
-        SBIELOW_CALL(NtProtectVirtualMemory)(
+        ASBXLOW_CALL(NtProtectVirtualMemory)(
             NtCurrentProcess(), &RegionBase, &RegionSize,
             PAGE_EXECUTE_READWRITE, &OldProtect);
 
@@ -455,9 +455,9 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
         // so we have only 16 bytes to use per detour
         //
 
-        if (data->Sbie64bitJumpTable) {
+        if (data->Asbx64bitJumpTable) {
 
-            unsigned char * jTableTarget = (unsigned char *)&data->Sbie64bitJumpTable->entry[SyscallNum & 0x3ff]; // jump table is sized for up to 1024 entries
+            unsigned char * jTableTarget = (unsigned char *)&data->Asbx64bitJumpTable->entry[SyscallNum & 0x3ff]; // jump table is sized for up to 1024 entries
 
             ULONG* aCode = (ULONG*)jTableTarget;
 
@@ -490,15 +490,15 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
             // 16
         }
 
-        SBIELOW_CALL(NtFlushInstructionCache)(
+        ASBXLOW_CALL(NtFlushInstructionCache)(
             NtCurrentProcess(), RegionBase, (ULONG)RegionSize);
 
 #elif _WIN64
 
-        if (data->Sbie64bitJumpTable) {
+        if (data->Asbx64bitJumpTable) {
             // bytes overwritten /*16*/ 13;
 
-            unsigned char * jTableTarget = (unsigned char *)&data->Sbie64bitJumpTable->entry[SyscallNum & 0x3ff]; // jump table is sized for up to 1024 entries
+            unsigned char * jTableTarget = (unsigned char *)&data->Asbx64bitJumpTable->entry[SyscallNum & 0x3ff]; // jump table is sized for up to 1024 entries
             // write new patch for jump table
             // The jTable is now injected in the same memory module with lowlevel; no need for a 64 bit long jump
             // mov r10, <4 byte SyscallNum>
@@ -521,7 +521,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
             //  *(ULONGLONG *) &jTableTarget[-8] = 0x9090909090909090; /*patch location for AsbxDll hook. jtable elements need to be at 0x18 in size for this*/
             // jump table: using push rcx instead of push rax to differentiate from the chrome sandbox hook
             // the AsbxDll.dll needs this distinction to handle the chrome type hook properly and to not search
-            // for the chrome target in a sbox 64 bit jtable hook
+            // for the chrome target in an engine 64 bit jtable hook
 
             // using ret is not compatible with CET - Hardware-enforced Stack Protection
             /*ZwXxxPtr[0] = 0x51;     //push rcx
@@ -578,7 +578,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
 
 #endif _WIN64
 
-        SBIELOW_CALL(NtProtectVirtualMemory)(
+        ASBXLOW_CALL(NtProtectVirtualMemory)(
             NtCurrentProcess(), &RegionBase, &RegionSize,
             OldProtect, &OldProtect);
 
@@ -595,7 +595,7 @@ _FX void InitSyscalls(SBIELOW_DATA *data, void * SystemService)
 
 
 _FX NTSTATUS MyImageOptionsEx(PUNICODE_STRING SubKey, PCWSTR ValueName, 
-    ULONG Type, PVOID Buffer, ULONG BufferSize, PULONG ReturnedLength, BOOLEAN Wow64, SBIELOW_DATA* data)
+    ULONG Type, PVOID Buffer, ULONG BufferSize, PULONG ReturnedLength, BOOLEAN Wow64, ASBXLOW_DATA* data)
 {
     // Note: A normal string like L"LoadCHPEBinaries" would not result in position independent code !!!
     wchar_t LoadCHPEBinaries[] = { 'L','o','a','d','C','H','P','E','B','i','n','a','r','i','e','s',0 }; 
@@ -617,10 +617,10 @@ _FX NTSTATUS MyImageOptionsEx(PUNICODE_STRING SubKey, PCWSTR ValueName,
 //---------------------------------------------------------------------------
 
 
-_FX void DisableCHPE(SBIELOW_DATA* data)
+_FX void DisableCHPE(ASBXLOW_DATA* data)
 {
     SYSCALL_DATA* syscall_data;
-    SBIELOW_EXTRA_DATA *extra;
+    ASBXLOW_EXTRA_DATA *extra;
     ULONG uError = 0;
 
     //
@@ -649,7 +649,7 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
 
     syscall_data = (SYSCALL_DATA *)data->syscall_data;
 
-    extra = (SBIELOW_EXTRA_DATA *) (data->syscall_data + syscall_data->extra_data_offset);
+    extra = (ASBXLOW_EXTRA_DATA *) (data->syscall_data + syscall_data->extra_data_offset);
 
     void* RtlImageOptionsEx = FindDllExport((void*)data->ntdll_base, 
                                     (UCHAR*)extra + extra->RtlImageOptionsEx_offset, &uError);
@@ -667,7 +667,7 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
 
     RegionBase = (void*)data->RtlImageOptionsEx_tramp;
     RegionSize = sizeof(data->RtlImageOptionsEx_tramp);
-    SBIELOW_CALL(NtProtectVirtualMemory)(
+    ASBXLOW_CALL(NtProtectVirtualMemory)(
         NtCurrentProcess(), &RegionBase, &RegionSize,
         PAGE_EXECUTE_READWRITE, &OldProtect);
 
@@ -680,11 +680,11 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
 	*(DWORD64*)&aCode[2] = (DWORD64)RtlImageOptionsEx + DetourSize; 
     // 44
 
-    SBIELOW_CALL(NtProtectVirtualMemory)(
+    ASBXLOW_CALL(NtProtectVirtualMemory)(
         NtCurrentProcess(), &RegionBase, &RegionSize,
         OldProtect, &OldProtect);
 
-    SBIELOW_CALL(NtFlushInstructionCache)(
+    ASBXLOW_CALL(NtFlushInstructionCache)(
         NtCurrentProcess(), RegionBase, (ULONG)RegionSize);
 
     //
@@ -693,7 +693,7 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
 
     RegionBase = (void*)RtlImageOptionsEx;
     RegionSize = DetourSize;
-    SBIELOW_CALL(NtProtectVirtualMemory)(
+    ASBXLOW_CALL(NtProtectVirtualMemory)(
         NtCurrentProcess(), &RegionBase, &RegionSize,
         PAGE_EXECUTE_READWRITE, &OldProtect);
 
@@ -705,11 +705,11 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
     *(DWORD64*)&aCode[5] = (DWORD64)data;
     //28
 
-    SBIELOW_CALL(NtProtectVirtualMemory)(
+    ASBXLOW_CALL(NtProtectVirtualMemory)(
         NtCurrentProcess(), &RegionBase, &RegionSize,
         OldProtect, &OldProtect);
 
-    SBIELOW_CALL(NtFlushInstructionCache)(
+    ASBXLOW_CALL(NtFlushInstructionCache)(
         NtCurrentProcess(), RegionBase, (ULONG)RegionSize);
 }
 #endif
@@ -722,7 +722,7 @@ _FX void DisableCHPE(SBIELOW_DATA* data)
 //---------------------------------------------------------------------------
 
 
-_FX void InitConsoleWOW64(SBIELOW_DATA *data)
+_FX void InitConsoleWOW64(ASBXLOW_DATA *data)
 {
     ULONG64 addr64;
     ULONG   addr32;
@@ -779,11 +779,11 @@ _FX void InitConsoleWOW64(SBIELOW_DATA *data)
 
 #ifdef _M_ARM64
 ULONG_PTR EntrypointC() {
-    SBIELOW_DATA* data = &SbieLowData;
+    ASBXLOW_DATA* data = &AsbxLowData;
     void* DetourCode = &DetourCodeARM64;
     void* SystemService = &SystemServiceARM64;
 #else
-ULONG_PTR EntrypointC(SBIELOW_DATA *data, void *DetourCode, void *SystemService) {
+ULONG_PTR EntrypointC(ASBXLOW_DATA *data, void *DetourCode, void *SystemService) {
 #endif
 
     //
@@ -802,27 +802,27 @@ ULONG_PTR EntrypointC(SBIELOW_DATA *data, void *DetourCode, void *SystemService)
     if(!data->Init_Done)
     {
         SYSCALL_DATA* syscall_data;
-        SBIELOW_EXTRA_DATA *extra;
+        ASBXLOW_EXTRA_DATA *extra;
 
         //
         // Starting with Windows 11 build 26040 ProcessHeap must be 0
         // for the process initialisation to be successful, hence from
-        // now on we use Init_Lock in the SBIELOW_EXTRA_DATA to synchronize
+        // now on we use Init_Lock in the ASBXLOW_EXTRA_DATA to synchronize
         // the execution of the init code, the first thread to arrive here
         // will encounter the initial 0 value and be allowed to execute
         // the value will be changed to -1 indicating initialization in
         // progress. Subsequent threads will wait, until the first thread,
         // once done changes the value to 1 indicating initialization completion.
         // 
-        // Since SBIELOW_EXTRA_DATA is freed by Ldr_Inject_Entry hence we need
-        // to also use Init_Done in SBIELOW_DATA its initially 0 and
+        // Since ASBXLOW_EXTRA_DATA is freed by Ldr_Inject_Entry hence we need
+        // to also use Init_Done in ASBXLOW_DATA its initially 0 and
         // once the initialization is completed will be set to 1, such
         // that later created threads can skip the initialization code.
         //
 
         syscall_data = (SYSCALL_DATA*)data->syscall_data;
       
-        extra = (SBIELOW_EXTRA_DATA *) (data->syscall_data + syscall_data->extra_data_offset);
+        extra = (ASBXLOW_EXTRA_DATA *) (data->syscall_data + syscall_data->extra_data_offset);
 
         volatile ULONG_PTR *Init_Lock = &extra->Init_Lock;
 
@@ -841,7 +841,7 @@ ULONG_PTR EntrypointC(SBIELOW_DATA *data, void *DetourCode, void *SystemService)
             // WaitForDebugger(data);
 
             //wchar_t text[] = { 't','e','s','t',0 };
-            //SbieApi_LogMsg(data->NtDeviceIoControlFile, data->api_device_handle, 1122, text);
+            //AsbxApi_LogMsg(data->NtDeviceIoControlFile, data->api_device_handle, 1122, text);
 
             PrepSyscalls(data, SystemService);
             if (!data->flags.bHostInject && !data->flags.bNoSysHooks)
@@ -876,7 +876,7 @@ ULONG_PTR EntrypointC(SBIELOW_DATA *data, void *DetourCode, void *SystemService)
 
             //
             // any other threads arrive here and will wait for
-            // the first thread to finish initializing SbieLow
+            // the first thread to finish initializing AsbxLow
             //
 
             LARGE_INTEGER delay;
@@ -893,7 +893,7 @@ ULONG_PTR EntrypointC(SBIELOW_DATA *data, void *DetourCode, void *SystemService)
     }
 
     //
-    // when SbieLow initialization is done, pass control
+    // when AsbxLow initialization is done, pass control
     // to original LdrInitializeThunk code in ntdll
     //
 

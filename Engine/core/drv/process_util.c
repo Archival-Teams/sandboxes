@@ -469,7 +469,7 @@ _FX BOOLEAN Process_GetPaths(
         if (closed && (*value == L'!')) {
 
             // don't close paths for engine components
-            if (closed_ipc && proc->image_sbie)
+            if (closed_ipc && proc->image_asbx)
                 continue; 
 
             // for all other advance to the path and apply the block for all sandboxed images
@@ -1348,13 +1348,13 @@ _FX BOOLEAN Process_CancelProcess(PROCESS *proc)
 
 
 //---------------------------------------------------------------------------
-// Process_IsSbieImage
+// Process_IsAsbxImage
 //---------------------------------------------------------------------------
 
 
-_FX VOID Process_IsSbieImage(const WCHAR* image_path, BOOLEAN *image_sbie, BOOLEAN *is_start_exe)
+_FX VOID Process_IsAsbxImage(const WCHAR* image_path, BOOLEAN *image_asbx, BOOLEAN *is_start_exe)
 {
-    if(image_sbie) *image_sbie = FALSE;
+    if(image_asbx) *image_asbx = FALSE;
     if(is_start_exe) *is_start_exe = FALSE;
 
     WCHAR *image_name = wcsrchr(image_path, L'\\');
@@ -1364,7 +1364,7 @@ _FX VOID Process_IsSbieImage(const WCHAR* image_path, BOOLEAN *image_sbie, BOOLE
         if ((len == Driver_HomePathNt_Len) &&
                 (wcsncmp(image_path, Driver_HomePathNt, len) == 0)) {
 
-            if(image_sbie) *image_sbie = TRUE;
+            if(image_asbx) *image_asbx = TRUE;
 
             if (_wcsicmp(image_name + 1, START_EXE) == 0) {
 

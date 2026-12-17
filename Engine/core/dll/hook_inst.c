@@ -25,7 +25,7 @@
 #include "dll.h"
 #include "msgs/msgs.h"
 #define MSG_HOOK_ANALYZE    MSG_1151
-#define Log_Msg1			SbieApi_Log
+#define Log_Msg1			AsbxApi_Log
 #define HOOK_WITH_PRIVATE_PARTS
 #include "hook.h"
 #endif
@@ -159,7 +159,7 @@ ALIGNED BOOLEAN Hook_Analyze(
 #ifdef KERNEL_MODE
 			RtlStringCbPrintfW(text, sizeof(text),
 #else
-			Sbie_snwprintf(text, 64, 
+			Asbx_snwprintf(text, 64, 
 #endif
 				L"%08p:  %02X,%02X,%02X,%02X,"
                 L"%02X,%02X,%02X,%02X,%02X,%02X,%02X,%02X", addr,
@@ -175,7 +175,7 @@ ALIGNED BOOLEAN Hook_Analyze(
 #ifdef KERNEL_MODE
 		RtlStringCbPrintfW(text, 64,
 #else
-		Sbie_snwprintf(text, 64,
+		Asbx_snwprintf(text, 64,
 #endif
 			L"(fault at %p)", address);
         Log_Msg1(MSG_HOOK_ANALYZE, text);

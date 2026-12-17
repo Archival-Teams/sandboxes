@@ -51,11 +51,11 @@ void Dll_Wow64DisableTurboThunks(void);
 
 const ULONG tzuk = 'xobs';
 
-SBIELOW_DATA* SbieApi_data = NULL;
+ASBXLOW_DATA* AsbxApi_data = NULL;
 #ifdef _M_ARM64EC
-ULONG* SbieApi_SyscallPtr = NULL;
+ULONG* AsbxApi_SyscallPtr = NULL;
 #endif
-extern HANDLE SbieApi_DeviceHandle;
+extern HANDLE AsbxApi_DeviceHandle;
 
 HINSTANCE Dll_Instance = NULL;
 HMODULE Dll_Ntdll = NULL;
@@ -120,7 +120,7 @@ ULONG Dll_ImageType = DLL_IMAGE_UNSPECIFIED;
 ULONG Dll_OsBuild = 0;
 ULONG Dll_Windows = 0;
 
-const UCHAR *SbieDll_Version = MY_VERSION_STRING;
+const UCHAR *AsbxDll_Version = MY_VERSION_STRING;
 
 
 //extern ULONG64 __security_cookie = 0;
@@ -211,10 +211,10 @@ _FX BOOL WINAPI DllMain(
             Gui_ResetClipCursor();
         }
 
-        if (!SbieApi_data) {
-            if (SbieApi_DeviceHandle != INVALID_HANDLE_VALUE) {
-                NtClose(SbieApi_DeviceHandle);
-                SbieApi_DeviceHandle = INVALID_HANDLE_VALUE;
+        if (!AsbxApi_data) {
+            if (AsbxApi_DeviceHandle != INVALID_HANDLE_VALUE) {
+                NtClose(AsbxApi_DeviceHandle);
+                AsbxApi_DeviceHandle = INVALID_HANDLE_VALUE;
             }
             // Only tear down a completed, non-injected API attachment on actual unload.
             if (!lpReserved && Dll_Instance && Dll_FreeUnusedHooks()) {
@@ -252,12 +252,12 @@ _FX BOOLEAN Dll_InitGeneric(HINSTANCE hInstance)
 
     if (!Dll_InitMem()) {
         // The formatted logger itself needs the temporary pool.
-        SbieApi_LogMsgEx(-1, 2305, L"", 0);
+        AsbxApi_LogMsgEx(-1, 2305, L"", 0);
         Dll_FreeMem();
         return FALSE;
     }
 
-    SbieDll_HookInit();
+    AsbxDll_HookInit();
     Dll_Instance = hInstance;
     return TRUE;
 }
@@ -296,13 +296,13 @@ _FX void Dll_InitInjected(void)
 
     Dll_ProcessId = (ULONG)(ULONG_PTR)GetCurrentProcessId();
 
-    status = SbieApi_QueryProcessEx2( // sets proc->sbiedll_loaded = TRUE; in the driver
+    status = AsbxApi_QueryProcessEx2( // sets proc->asbxdll_loaded = TRUE; in the driver
         (HANDLE)(ULONG_PTR)Dll_ProcessId, 255,
         Dll_BoxNameSpace, Dll_ImageNameSpace, Dll_SidStringSpace,
         &Dll_SessionId, NULL);
 
     if (status != 0) {
-        SbieApi_Log(2304, Dll_ImageName);
+        AsbxApi_Log(2304, Dll_ImageName);
         ExitProcess(-1);
     }
 
@@ -328,7 +328,7 @@ _FX void Dll_InitInjected(void)
     Dll_HomeNtPath = Dll_AllocTemp(1024 * sizeof(WCHAR));
     Dll_HomeDosPath = Dll_AllocTemp(1024 * sizeof(WCHAR));
 
-    SbieApi_GetHomePath((WCHAR*)Dll_HomeNtPath, 1020, (WCHAR*)Dll_HomeDosPath, 1020);
+    AsbxApi_GetHomePath((WCHAR*)Dll_HomeNtPath, 1020, (WCHAR*)Dll_HomeDosPath, 1020);
 
     Dll_HomeNtPathLen = wcslen(Dll_HomeNtPath);
     //Dll_HomeDosPathLen = wcslen(Dll_HomeDosPath);
@@ -337,15 +337,15 @@ _FX void Dll_InitInjected(void)
     // get features flags
     //
 
-    SbieApi_QueryDrvInfo(0, &Dll_DriverFlags, sizeof(Dll_DriverFlags));
+    AsbxApi_QueryDrvInfo(0, &Dll_DriverFlags, sizeof(Dll_DriverFlags));
 
     //
     // get process type and flags
     //
 
-    Dll_ProcessFlags = SbieApi_QueryProcessInfo(0, 0);
+    Dll_ProcessFlags = AsbxApi_QueryProcessInfo(0, 0);
 
-    Dll_CompartmentMode = SbieApi_QueryConfBool(NULL, L"SetCompartmentMode", (Dll_ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) != 0);
+    Dll_CompartmentMode = AsbxApi_QueryConfBool(NULL, L"SetCompartmentMode", (Dll_ProcessFlags & ASBX_FLAG_APP_COMPARTMENT) != 0);
 
     //
     // check for restricted token types
@@ -365,11 +365,11 @@ _FX void Dll_InitInjected(void)
     BoxKeyPathLen = 0;
     BoxIpcPathLen = 0;
 
-    status = SbieApi_QueryBoxPath(
+    status = AsbxApi_QueryBoxPath(
         NULL, NULL, NULL, NULL,
         &BoxFilePathLen, &BoxKeyPathLen, &BoxIpcPathLen);
     if (status != 0) {
-        SbieApi_Log(2304, Dll_ImageName);
+        AsbxApi_Log(2304, Dll_ImageName);
         ExitProcess(-1);
     }
 
@@ -377,14 +377,14 @@ _FX void Dll_InitInjected(void)
     Dll_BoxKeyPath = Dll_Alloc(BoxKeyPathLen);
     Dll_BoxIpcPath = Dll_Alloc(BoxIpcPathLen);
 
-    status = SbieApi_QueryBoxPath(
+    status = AsbxApi_QueryBoxPath(
         NULL,
         (WCHAR *)Dll_BoxFilePath,
         (WCHAR *)Dll_BoxKeyPath,
         (WCHAR *)Dll_BoxIpcPath,
         &BoxFilePathLen, &BoxKeyPathLen, &BoxIpcPathLen);
     if (status != 0) {
-        SbieApi_Log(2304, Dll_ImageName);
+        AsbxApi_Log(2304, Dll_ImageName);
         ExitProcess(-1);
     }
 
@@ -392,7 +392,7 @@ _FX void Dll_InitInjected(void)
     Dll_BoxKeyPathLen = wcslen(Dll_BoxKeyPath);
     Dll_BoxIpcPathLen = wcslen(Dll_BoxIpcPath);
 
-    Dll_AlternateIpcNaming = SbieApi_QueryConfBool(NULL, L"UseAlternateIpcNaming", FALSE);
+    Dll_AlternateIpcNaming = AsbxApi_QueryConfBool(NULL, L"UseAlternateIpcNaming", FALSE);
     if (Dll_AlternateIpcNaming) {
   
         //
@@ -416,7 +416,7 @@ _FX void Dll_InitInjected(void)
 
 
 #ifdef WITH_DEBUG
-    if (SbieApi_QueryConfBool(NULL, L"DisableSbieDll", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"DisableAsbxDll", FALSE)) {
         Dll_InitComplete = TRUE;
         return;
     }
@@ -463,11 +463,11 @@ _FX void Dll_InitInjected(void)
         //
 
         ULONG pid_count = 0;
-        if (NT_SUCCESS(SbieApi_EnumProcessEx(NULL,FALSE,-1,NULL,&pid_count)) && pid_count == 1)
+        if (NT_SUCCESS(AsbxApi_EnumProcessEx(NULL,FALSE,-1,NULL,&pid_count)) && pid_count == 1)
             Dll_FirstProcessInBox = TRUE;
 
         WCHAR str[32];
-        if (NT_SUCCESS(SbieApi_QueryConfAsIs(NULL, L"ProcessLimit", 0, str, sizeof(str) - sizeof(WCHAR)))) {
+        if (NT_SUCCESS(AsbxApi_QueryConfAsIs(NULL, L"ProcessLimit", 0, str, sizeof(str) - sizeof(WCHAR)))) {
             ULONG num = _wtoi(str);
             if (num > 0) {
                 if (num < pid_count)
@@ -542,7 +542,7 @@ _FX void Dll_InitInjected(void)
 #endif WITH_DEBUG
 
     if (! ok) {
-        SbieApi_Log(2304, Dll_ImageName);
+        AsbxApi_Log(2304, Dll_ImageName);
         ExitProcess(-1);
     }
 
@@ -551,7 +551,7 @@ _FX void Dll_InitInjected(void)
     //
 
     WCHAR str[32];
-    if (NT_SUCCESS(SbieApi_QueryConfAsIs(NULL, L"CpuAffinityMask", 0, str, sizeof(str) - sizeof(WCHAR))) && str[0] == L'0' && (str[1] == L'x' || str[1] == L'X')){
+    if (NT_SUCCESS(AsbxApi_QueryConfAsIs(NULL, L"CpuAffinityMask", 0, str, sizeof(str) - sizeof(WCHAR))) && str[0] == L'0' && (str[1] == L'x' || str[1] == L'X')){
 
         WCHAR* endptr;
         KAFFINITY AffinityMask = wcstoul(str + 2, &endptr, 16); // note we only support core 0-31 as wcstoull is not exported by ntdll
@@ -624,7 +624,7 @@ _FX void Dll_InitExeEntry(void)
     // start AsbxRpcSs
     //
 
-    SbieDll_StartCOM(TRUE);
+    AsbxDll_StartCOM(TRUE);
 
     //
     // setup own top level exception handler
@@ -761,7 +761,7 @@ _FX ULONG Dll_GetImageType(const WCHAR *ImageName)
     WCHAR* buf = wbuf;
 
     for (index = 0; ; ++index) {
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
             NULL, L"SpecialImage", index, buf, 90 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -798,12 +798,12 @@ _FX ULONG Dll_GetImageType(const WCHAR *ImageName)
 
     static const WCHAR *_ImageNames[] = {
 
-        SANDBOXIE L"RpcSs.exe",     (WCHAR *)DLL_IMAGE_SANDBOXIE_RPCSS,
-        SANDBOXIE L"DcomLaunch.exe",(WCHAR *)DLL_IMAGE_SANDBOXIE_DCOMLAUNCH,
-        SANDBOXIE L"Crypto.exe",    (WCHAR *)DLL_IMAGE_SANDBOXIE_CRYPTO,
-        SANDBOXIE L"WUAU.exe",      (WCHAR *)DLL_IMAGE_SANDBOXIE_WUAU,
-        SANDBOXIE L"BITS.exe",      (WCHAR *)DLL_IMAGE_SANDBOXIE_BITS,
-        SBIESVC_EXE,                (WCHAR *)DLL_IMAGE_SANDBOXIE_SBIESVC,
+        ASBX_NAME L"RpcSs.exe",     (WCHAR *)DLL_IMAGE_ASBX_RPCSS,
+        ASBX_NAME L"DcomLaunch.exe",(WCHAR *)DLL_IMAGE_ASBX_DCOMLAUNCH,
+        ASBX_NAME L"Crypto.exe",    (WCHAR *)DLL_IMAGE_ASBX_CRYPTO,
+        ASBX_NAME L"WUAU.exe",      (WCHAR *)DLL_IMAGE_ASBX_WUAU,
+        ASBX_NAME L"BITS.exe",      (WCHAR *)DLL_IMAGE_ASBX_BITS,
+        ASBXSVC_EXE,                (WCHAR *)DLL_IMAGE_ASBX_SVC,
 
         L"msiexec.exe",             (WCHAR *)DLL_IMAGE_MSI_INSTALLER,
         L"TrustedInstaller.exe",    (WCHAR *)DLL_IMAGE_TRUSTED_INSTALLER,
@@ -843,7 +843,7 @@ _FX ULONG Dll_GetImageType(const WCHAR *ImageName)
         }
     }
 
-    if (ImageType == DLL_IMAGE_UNSPECIFIED && SbieApi_QueryConfBool(NULL, L"UseElectronDetection", TRUE)) {
+    if (ImageType == DLL_IMAGE_UNSPECIFIED && AsbxApi_QueryConfBool(NULL, L"UseElectronDetection", TRUE)) {
         if (Dll_TryDetectElectron()) {
 			ImageType = DLL_IMAGE_GOOGLE_CHROME;
         }
@@ -888,13 +888,13 @@ _FX void Dll_SelectImageType(void)
         ||  _wcsicmp(Dll_ImageName, L"cvh.exe") == 0    // Office 2010 virt
         ||  0)) {
 
-        SbieApi_Log(2205, Dll_ImageName);
+        AsbxApi_Log(2205, Dll_ImageName);
     }
 
     if (Dll_ImageType == DLL_IMAGE_LAST)
         Dll_ImageType = DLL_IMAGE_UNSPECIFIED;
 
-    SbieApi_QueryProcessInfoEx(0, 'spit', Dll_ImageType);
+    AsbxApi_QueryProcessInfoEx(0, 'spit', Dll_ImageType);
 
     //
     // we have some special cases for programs running under a restricted
@@ -924,19 +924,19 @@ _FX void Dll_SelectImageType(void)
 
 _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
 {
-    SBIELOW_DATA *data = (SBIELOW_DATA *)inject->sbielow_data;
+    ASBXLOW_DATA *data = (ASBXLOW_DATA *)inject->asbxlow_data;
     BOOLEAN bHostInject = FALSE;
 
-    SbieApi_data = data;
+    AsbxApi_data = data;
 #ifdef _M_ARM64EC
     // get the pointer to sys_call_list in the SYSCALL_DATA struct
-    SbieApi_SyscallPtr = (ULONG*)((ULONG64)data->syscall_data + sizeof(ULONG) + sizeof(ULONG) + (NATIVE_FUNCTION_SIZE * NATIVE_FUNCTION_COUNT));
+    AsbxApi_SyscallPtr = (ULONG*)((ULONG64)data->syscall_data + sizeof(ULONG) + sizeof(ULONG) + (NATIVE_FUNCTION_SIZE * NATIVE_FUNCTION_COUNT));
 #endif
 
-    SbieApi_DeviceHandle = (HANDLE)data->api_device_handle;
+    AsbxApi_DeviceHandle = (HANDLE)data->api_device_handle;
 
     //
-    // the SbieLow data area includes values that are useful to us
+    // the AsbxLow data area includes values that are useful to us
     // so we copy them into dedicated variables if we are going to use them more often
     //
 
@@ -968,7 +968,7 @@ _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
         // notify RPCSS that a new process was created in the current sandbox
         //
 
-        if (Dll_ImageType != DLL_IMAGE_SANDBOXIE_RPCSS) {
+        if (Dll_ImageType != DLL_IMAGE_ASBX_RPCSS) {
             heventProcessStart = CreateEvent(0, FALSE, FALSE, SESSION_PROCESS);
             if (heventProcessStart) {
                 SetEvent(heventProcessStart);
@@ -985,22 +985,22 @@ _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
         //
 
         int MustRestartProcess = 0;
-        if ((Dll_ProcessFlags & SBIE_FLAG_PROCESS_IN_PCA_JOB) && !(Dll_ProcessFlags & SBIE_FLAG_PROCESS_IN_APP_PKG)) {
-            if (!SbieApi_QueryConfBool(NULL, L"NoRestartOnPCA", FALSE))
+        if ((Dll_ProcessFlags & ASBX_FLAG_PROCESS_IN_PCA_JOB) && !(Dll_ProcessFlags & ASBX_FLAG_PROCESS_IN_APP_PKG)) {
+            if (!AsbxApi_QueryConfBool(NULL, L"NoRestartOnPCA", FALSE))
                 MustRestartProcess = 1;
         }
 
-        else if (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS) {
-            if (SbieApi_QueryConfBool(NULL, L"ForceRestartAll", FALSE)
-             || SbieDll_CheckStringInList(Dll_ImageName, NULL, L"ForceRestart"))
+        else if (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS) {
+            if (AsbxApi_QueryConfBool(NULL, L"ForceRestartAll", FALSE)
+             || AsbxDll_CheckStringInList(Dll_ImageName, NULL, L"ForceRestart"))
                 MustRestartProcess = 2;
         }
 
         if (MustRestartProcess) {
 
             WCHAR text[128];
-            Sbie_snwprintf(text, 128, L"Cleanly restarting forced process, reason %d", MustRestartProcess);
-            SbieApi_MonitorPutMsg(MONITOR_OTHER, text);
+            Asbx_snwprintf(text, 128, L"Cleanly restarting forced process, reason %d", MustRestartProcess);
+            AsbxApi_MonitorPutMsg(MONITOR_OTHER, text);
 
             extern void Proc_RestartProcessOutOfPcaJob(void);
             Proc_RestartProcessOutOfPcaJob();
@@ -1011,9 +1011,9 @@ _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
         // explorer needs sandboxed COM to show a warning and terminate when COM is not sandboxed
         //
 
-        if (Dll_ImageType == DLL_IMAGE_SHELL_EXPLORER && SbieDll_IsOpenCOM()) {
+        if (Dll_ImageType == DLL_IMAGE_SHELL_EXPLORER && AsbxDll_IsOpenCOM()) {
 
-            SbieApi_Log(2195, NULL);
+            AsbxApi_Log(2195, NULL);
             ExitProcess(0);
         }
 
@@ -1023,13 +1023,13 @@ _FX VOID Dll_Ordinal1(INJECT_DATA * inject)
 
         if (Dll_ImageType == DLL_IMAGE_MSI_INSTALLER) {
 
-            if (SbieDll_IsOpenCOM()) {
-                SbieApi_Log(2196, NULL);
+            if (AsbxDll_IsOpenCOM()) {
+                AsbxApi_Log(2196, NULL);
                 ExitProcess(0);
             }
 
-            if (!SbieApi_QueryConfBool(NULL, L"MsiInstallerExemptions", FALSE) && SbieApi_QueryConfBool(NULL, L"NotifyMsiInstaller", TRUE)) {
-                SbieApi_Log(2194, L"MsiInstallerExemptions=y");
+            if (!AsbxApi_QueryConfBool(NULL, L"MsiInstallerExemptions", FALSE) && AsbxApi_QueryConfBool(NULL, L"NotifyMsiInstaller", TRUE)) {
+                AsbxApi_Log(2194, L"MsiInstallerExemptions=y");
             }
         }
     }
@@ -1078,7 +1078,7 @@ _FX void Dll_Wow64DisableTurboThunks(void)
     // thunk 0 calls the corresponding NtXxx export in the 64-bit ntdll.
     // other thunks issue the syscall instruction directly and are probably
     // intended as an optimization.  we want all 32-bit syscalls to go
-    // through our SbieLow syscall interface, so we need to always force
+    // through our AsbxLow syscall interface, so we need to always force
     // use of thunk 0 rather than the optimization thunks.
     //
     // Windows 10: 
@@ -1103,7 +1103,7 @@ _FX void Dll_Wow64DisableTurboThunks(void)
     }
 
     if(!NT_SUCCESS(status))
-        SbieApi_Log(2205, L"Wow64FunctionTurboThunkControl %08X", status);
+        AsbxApi_Log(2205, L"Wow64FunctionTurboThunkControl %08X", status);
 }
 
 #endif

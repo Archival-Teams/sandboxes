@@ -174,16 +174,16 @@ ULONG UserServer::StartWorker(ULONG session_id)
     }
 
     cmdline[0] = L'\"';
-    status = SbieApi_GetHomePath(NULL, 0, &cmdline[1], 512);
+    status = AsbxApi_GetHomePath(NULL, 0, &cmdline[1], 512);
     if (status != 0)
         ok = FALSE;
     else {
 
         WCHAR *cmdptr = cmdline + wcslen(cmdline);
-        wcscpy(cmdptr, L"\\" SBIESVC_EXE L"\" ");
+        wcscpy(cmdptr, L"\\" ASBXSVC_EXE L"\" ");
         cmdptr += wcslen(cmdptr);
         wsprintf(cmdptr, L"%s_UserProxy_%08X,%d",
-            SANDBOXIE, session_id, GetCurrentProcessId());
+            ASBX_NAME, session_id, GetCurrentProcessId());
 
         wcscpy(EventName, L"Global\\");
         wcscat(EventName, cmdptr);
@@ -378,7 +378,7 @@ ULONG UserServer::StartAsync(ULONG session_id, HANDLE hEvent)
 
 void UserServer::ReportError2336(ULONG session_id, ULONG errlvl, ULONG status)
 {
-    SbieApi_LogEx(session_id, 2336, L"[%02X / %08X]", errlvl, status);
+    AsbxApi_LogEx(session_id, 2336, L"[%02X / %08X]", errlvl, status);
 }
 
 
@@ -482,7 +482,7 @@ bool UserServer::CreateQueueWorker(const WCHAR *cmdline)
     if (*ptr != L'\0')
         return false;
 
-    ULONG status = SbieDll_QueueCreate(m_QueueName, &m_QueueEvent);
+    ULONG status = AsbxDll_QueueCreate(m_QueueName, &m_QueueEvent);
     if (status != 0)
         return false;
 
@@ -564,7 +564,7 @@ bool UserServer::QueueCallbackWorker2(void)
     void *data_ptr;
     ULONG rpl_buf[MAX_RPL_BUF_SIZE / sizeof(ULONG)];
 
-    ULONG status = SbieDll_QueueGetReq(m_QueueName, &args.pid, NULL,
+    ULONG status = AsbxDll_QueueGetReq(m_QueueName, &args.pid, NULL,
                                        &request_id, &data_ptr, &data_len);
     if (status != 0) {
         if (status != STATUS_END_OF_FILE)
@@ -615,10 +615,10 @@ bool UserServer::QueueCallbackWorker2(void)
     //
 
     *rpl_buf = status;
-    status = SbieDll_QueuePutRpl(
+    status = AsbxDll_QueuePutRpl(
                             m_QueueName, request_id, rpl_buf, rpl_len);
 
-    SbieDll_FreeMem(data_ptr);
+    AsbxDll_FreeMem(data_ptr);
 
     if (status != 0 && status != STATUS_END_OF_FILE) {
         ReportError2336(-1, 0x82, status);
@@ -670,7 +670,7 @@ ULONG UserServer::OpenDocument(WorkerArgs *args)
 
     ULONG session_id;
     WCHAR boxname[BOXNAME_COUNT];
-    if (!NT_SUCCESS(SbieApi_QueryProcess((HANDLE)(ULONG_PTR)args->pid, boxname, NULL, NULL, &session_id))
+    if (!NT_SUCCESS(AsbxApi_QueryProcess((HANDLE)(ULONG_PTR)args->pid, boxname, NULL, NULL, &session_id))
      || session_id != m_SessionId) {
 
         return STATUS_ACCESS_DENIED;
@@ -680,7 +680,7 @@ ULONG UserServer::OpenDocument(WorkerArgs *args)
     // check the BreakoutDocument list and execute if ok
     //
 
-    if (SbieDll_CheckPatternInList(path_buff, (ULONG)wcslen(path_buff), boxname, L"BreakoutDocument")) {
+    if (AsbxDll_CheckPatternInList(path_buff, (ULONG)wcslen(path_buff), boxname, L"BreakoutDocument")) {
 
         SHELLEXECUTEINFO shex;
         memzero(&shex, sizeof(SHELLEXECUTEINFO));
@@ -720,7 +720,7 @@ ULONG UserServer::GetProcessPathList(ULONG path_code,
     const HANDLE xpid = (HANDLE)(ULONG_PTR)pid;
 
     ULONG len;
-    LONG status = SbieApi_QueryPathList(path_code, &len, NULL, xpid, TRUE);
+    LONG status = AsbxApi_QueryPathList(path_code, &len, NULL, xpid, TRUE);
     if (status != 0)
         return status;
 
@@ -734,7 +734,7 @@ ULONG UserServer::GetProcessPathList(ULONG path_code,
     LIST *list = (LIST *)Pool_Alloc(pool, sizeof(LIST));
 
     if (path && list)
-        status = SbieApi_QueryPathList(path_code, NULL, path, xpid, TRUE);
+        status = AsbxApi_QueryPathList(path_code, NULL, path, xpid, TRUE);
 
     if (status != STATUS_SUCCESS) {
         Pool_Delete(pool);
@@ -774,7 +774,7 @@ ULONG UserServer::GetProcessPathList(ULONG path_code,
 //    ULONG path_len = (length + 1) * sizeof(WCHAR);
 //    WCHAR* path_lwr = (WCHAR*)HeapAlloc(GetProcessHeap(), 0, path_len);
 //    if (!path_lwr) {
-//        SbieApi_Log(2305, NULL);
+//        AsbxApi_Log(2305, NULL);
 //        goto finish;
 //    }
 //    memcpy(path_lwr, string, path_len);

@@ -53,11 +53,11 @@ void BuildSvcSet()
     g_setSvcNames.clear();
 
     // Loop through every section, searching for "HostInjectProcess", and add the service names to the set.
-    while (SbieApi_QueryConf(NULL, NULL, i++, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
+    while (AsbxApi_QueryConf(NULL, NULL, i++, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
     {
-        if (SbieApi_IsBoxEnabled(wszConfigLine) == STATUS_SUCCESS)
+        if (AsbxApi_IsBoxEnabled(wszConfigLine) == STATUS_SUCCESS)
         {
-            if (SbieApi_QueryConf(wszConfigLine, L"HostInjectProcess", 0, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
+            if (AsbxApi_QueryConf(wszConfigLine, L"HostInjectProcess", 0, wszConfigLine, sizeof(wszConfigLine)) == STATUS_SUCCESS)
             {
                 WCHAR   wszProcName[261];
                 WCHAR   wszSvcName[261];
@@ -90,7 +90,7 @@ BOOL IsSvcInjected(DWORD dwPid)
                 WCHAR   wszModName[MAX_PATH];
                 if (GetModuleBaseNameW(hProcess, hMods[n], wszModName, sizeof(wszModName) / sizeof(WCHAR)))
                 {
-                    if (_wcsicmp(wszModName, SBIEDLL L".dll") == 0)
+                    if (_wcsicmp(wszModName, ASBXDLL L".dll") == 0)
                     {
                         res = TRUE;
                         break;
@@ -148,7 +148,7 @@ void RestartHostInjectedSvcs()
     {
         ENUM_SERVICE_STATUS_PROCESS     *pService = &((ENUM_SERVICE_STATUS_PROCESS*)pProcBuf)[i];
 
-        if ((_wcsicmp(pService->lpServiceName, SBIESVC) == 0) )         // ignore the AsbxSvc service
+        if ((_wcsicmp(pService->lpServiceName, ASBXSVC) == 0) )         // ignore the AsbxSvc service
             continue;
 
         set<wstring>::iterator itr = g_setSvcNames.find(pService->lpServiceName);   // is service name in the map?

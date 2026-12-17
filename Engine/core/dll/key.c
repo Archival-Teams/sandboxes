@@ -62,7 +62,7 @@
 //---------------------------------------------------------------------------
 
 
-SBIEDLL_EXPORT NTSTATUS Key_GetName(
+ASBXDLL_EXPORT NTSTATUS Key_GetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, BOOLEAN *OutIsBoxedPath);
 
@@ -370,7 +370,7 @@ BOOLEAN Key_Delete_v2 = FALSE;
 #if 0
 #define PRINT_STATUS(x) if (Key_Trace) { \
     WCHAR status_txt[64];                                   \
-    Sbie_snwprintf(status_txt, 64, L#x L" - %08X\n", status);         \
+    Asbx_snwprintf(status_txt, 64, L#x L" - %08X\n", status);         \
     OutputDebugString(status_txt);                          \
     }
 #else
@@ -381,7 +381,7 @@ BOOLEAN Key_Delete_v2 = FALSE;
 #if 0
 #define PRINT_PATH(title,ptrstr) if (Key_Trace) { \
     WCHAR path_txt[256];                                    \
-    Sbie_snwprintf(path_txt, 256, title L"%-200.200s\n", *ptrstr);     \
+    Asbx_snwprintf(path_txt, 256, title L"%-200.200s\n", *ptrstr);     \
     OutputDebugString(path_txt);                            \
     }
 #else
@@ -410,9 +410,9 @@ _FX BOOLEAN Key_Init(void)
 
     InitializeCriticalSection(&Key_Handles_CritSec);
 
-    SbieDll_MatchPath(L'k', (const WCHAR *)-1);
+    AsbxDll_MatchPath(L'k', (const WCHAR *)-1);
 
-    Key_UseObjectNames = SbieApi_QueryConfBool(NULL, L"UseObjectNameForKeys", FALSE);
+    Key_UseObjectNames = AsbxApi_QueryConfBool(NULL, L"UseObjectNameForKeys", FALSE);
 
     List_Init(&Key_Handles);
     List_Init(&Key_MergeCacheList);
@@ -434,62 +434,62 @@ _FX BOOLEAN Key_Init(void)
     // intercept NTDLL entry points
     //
 
-    SBIEDLL_HOOK(Key_,NtCreateKey);
-    SBIEDLL_HOOK(Key_,NtOpenKey);
-    SBIEDLL_HOOK(Key_,NtDeleteKey);
-    SBIEDLL_HOOK(Key_,NtDeleteValueKey);
-    SBIEDLL_HOOK(Key_,NtSetValueKey);
-    SBIEDLL_HOOK(Key_,NtQueryKey);
-    SBIEDLL_HOOK(Key_,NtEnumerateKey);
-    SBIEDLL_HOOK(Key_,NtQueryValueKey);
-    SBIEDLL_HOOK(Key_,NtEnumerateValueKey);
-    SBIEDLL_HOOK(Key_,NtQueryMultipleValueKey);
-    SBIEDLL_HOOK(Key_,NtNotifyChangeKey);
-    SBIEDLL_HOOK(Key_,NtNotifyChangeMultipleKeys);
+    ASBXDLL_HOOK(Key_,NtCreateKey);
+    ASBXDLL_HOOK(Key_,NtOpenKey);
+    ASBXDLL_HOOK(Key_,NtDeleteKey);
+    ASBXDLL_HOOK(Key_,NtDeleteValueKey);
+    ASBXDLL_HOOK(Key_,NtSetValueKey);
+    ASBXDLL_HOOK(Key_,NtQueryKey);
+    ASBXDLL_HOOK(Key_,NtEnumerateKey);
+    ASBXDLL_HOOK(Key_,NtQueryValueKey);
+    ASBXDLL_HOOK(Key_,NtEnumerateValueKey);
+    ASBXDLL_HOOK(Key_,NtQueryMultipleValueKey);
+    ASBXDLL_HOOK(Key_,NtNotifyChangeKey);
+    ASBXDLL_HOOK(Key_,NtNotifyChangeMultipleKeys);
 
     void* NtRenameKey = GetProcAddress(Dll_Ntdll, "NtRenameKey");
     if (NtRenameKey) { // Windows XP
-        SBIEDLL_HOOK(Key_,NtRenameKey);
+        ASBXDLL_HOOK(Key_,NtRenameKey);
     }
 
     void* NtOpenKeyEx = GetProcAddress(Dll_Ntdll, "NtOpenKeyEx");
     if (NtOpenKeyEx) { // windows server 2008 R2
-        SBIEDLL_HOOK(Key_, NtOpenKeyEx);
+        ASBXDLL_HOOK(Key_, NtOpenKeyEx);
     }
 
     void* NtOpenKeyTransacted = GetProcAddress(Dll_Ntdll, "NtOpenKeyTransacted");
     if (NtOpenKeyTransacted) { // Windows vista
-        SBIEDLL_HOOK(Key_, NtOpenKeyTransacted);
+        ASBXDLL_HOOK(Key_, NtOpenKeyTransacted);
     }
 
     void* NtOpenKeyTransactedEx = GetProcAddress(Dll_Ntdll, "NtOpenKeyTransactedEx");
     if (NtOpenKeyTransactedEx) { // windows server 2008 R2
-        SBIEDLL_HOOK(Key_, NtOpenKeyTransactedEx);
+        ASBXDLL_HOOK(Key_, NtOpenKeyTransactedEx);
     }
 
     void* NtCreateKeyTransacted = GetProcAddress(Dll_Ntdll, "NtCreateKeyTransacted");
     if (NtCreateKeyTransacted) { // Windows vista
-        SBIEDLL_HOOK(Key_, NtCreateKeyTransacted);
+        ASBXDLL_HOOK(Key_, NtCreateKeyTransacted);
     }
     
-    SBIEDLL_HOOK(Key_, NtSaveKey);
+    ASBXDLL_HOOK(Key_, NtSaveKey);
     
     void* NtSaveKeyEx = GetProcAddress(Dll_Ntdll, "NtSaveKeyEx");
     if (NtSaveKeyEx) { // Windows XP
-        SBIEDLL_HOOK(Key_,NtSaveKeyEx);
+        ASBXDLL_HOOK(Key_,NtSaveKeyEx);
     }
 
-    SBIEDLL_HOOK(Key_, NtLoadKey);
-    SBIEDLL_HOOK(Key_, NtLoadKey2);
+    ASBXDLL_HOOK(Key_, NtLoadKey);
+    ASBXDLL_HOOK(Key_, NtLoadKey2);
 
     void* NtLoadKey3 = GetProcAddress(Dll_Ntdll, "NtLoadKey3");
     if (NtLoadKey3) { // Windows 10 2004
-        SBIEDLL_HOOK(Key_,NtLoadKey3);
+        ASBXDLL_HOOK(Key_,NtLoadKey3);
     }
 
     void* NtLoadKeyEx = GetProcAddress(Dll_Ntdll, "NtLoadKeyEx");
     if (NtLoadKeyEx) { // Windows Server 2003 
-        SBIEDLL_HOOK(Key_,NtLoadKeyEx);
+        ASBXDLL_HOOK(Key_,NtLoadKeyEx);
     }
     
     return TRUE;
@@ -735,7 +735,7 @@ check_sandbox_prefix:
     // manage it, and fails
     //
 
-    if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS) {
+    if (Dll_ImageType == DLL_IMAGE_ASBX_RPCSS) {
 
         if (_wcsnicmp(*OutTruePath, _bfe, wcslen(_bfe)) == 0)
             return STATUS_OBJECT_NAME_NOT_FOUND;
@@ -897,7 +897,7 @@ _FX NTSTATUS Key_FixNameWow64(
 
         // ToDo: ???
         // NoSysCallHooks BEGIN
-        //if(Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSysCallHooks", FALSE))
+        //if(Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoSysCallHooks", FALSE))
         //    return STATUS_SUCCESS;
         // NoSysCallHooks END
 
@@ -1035,7 +1035,7 @@ _FX NTSTATUS Key_FixNameWow64_2(WCHAR **OutTruePath, WCHAR **OutCopyPath)
     req->KeyPath_len = TruePath_len;
     memcpy(req->KeyPath, TruePath, TruePath_len);
 
-    rpl = (FILE_OPEN_WOW64_KEY_RPL *)SbieDll_CallServer((MSG_HEADER *)req);
+    rpl = (FILE_OPEN_WOW64_KEY_RPL *)AsbxDll_CallServer((MSG_HEADER *)req);
     if (! rpl)
         status = STATUS_INSUFFICIENT_RESOURCES;
     else {
@@ -1193,7 +1193,7 @@ _FX NTSTATUS Key_NtOpenKeyEx(
     OpenOptions &= ~REG_OPTION_BACKUP_RESTORE;
     /*if (OpenOptions) {
         // probably REG_OPTION_OPEN_LINK
-        SbieApi_Log(2205, L"NtOpenKeyEx (%08X)", OpenOptions);
+        AsbxApi_Log(2205, L"NtOpenKeyEx (%08X)", OpenOptions);
     }*/
 
     status = Key_NtCreateKeyImpl(
@@ -1222,7 +1222,7 @@ _FX NTSTATUS Key_NtOpenKeyTransactedEx(
     OpenOptions &= ~REG_OPTION_BACKUP_RESTORE;
     /*if (OpenOptions) {
         // probably REG_OPTION_OPEN_LINK
-        SbieApi_Log(2205, L"NtOpenKeyEx (%08X)", OpenOptions);
+        AsbxApi_Log(2205, L"NtOpenKeyEx (%08X)", OpenOptions);
     }*/
 
     status = Key_NtCreateKeyImpl(
@@ -1447,7 +1447,7 @@ _FX NTSTATUS Key_NtCreateKeyImpl(
     // check if this is an open or closed path
     //
 
-    mp_flags = SbieDll_MatchPath(L'k', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'k', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -1596,7 +1596,7 @@ _FX NTSTATUS Key_NtCreateKeyImpl(
 
     if (status == STATUS_ACCESS_DENIED && Secure_IsRestrictedToken(TRUE)) {
 
-        NTSTATUS status2 = SbieApi_SetLowLabelKey(CopyPath);
+        NTSTATUS status2 = AsbxApi_SetLowLabelKey(CopyPath);
         if (NT_SUCCESS(status2)) {
 
             if (CreateOptions == tzuk) {
@@ -1752,12 +1752,12 @@ _FX NTSTATUS Key_NtCreateKeyImpl(
         //
         // if the path matches a write-only path, the key must be the
         // highest level key in the write-only hierarchy.  we use
-        // SbieApi_OpenKey which should open the key even if blocked
+        // AsbxApi_OpenKey which should open the key even if blocked
         //
 
         int depth = Key_CheckDepthForIsWritePath(TruePath);
         if (depth == 0) {
-            status = SbieApi_OpenKey(KeyHandle, TruePath);
+            status = AsbxApi_OpenKey(KeyHandle, TruePath);
             if (NT_SUCCESS(status))
                 goto SkipReadOnlyCheck;
         } else
@@ -1841,7 +1841,7 @@ SkipReadOnlyCheck:
 
     RtlInitUnicodeString(&objname, TruePath);
 
-    status = SbieApi_OpenKey(KeyHandle, TruePath);
+    status = AsbxApi_OpenKey(KeyHandle, TruePath);
 
     *BackslashPtr = L'\\';
 
@@ -2125,7 +2125,7 @@ _FX NTSTATUS Key_CreatePath(
             if (backslash) {
 
                 *backslash = L'\0';
-                status = SbieApi_SetLowLabelKey(path);
+                status = AsbxApi_SetLowLabelKey(path);
                 *backslash = L'\\';
 
                 if (NT_SUCCESS(status)) {
@@ -2324,7 +2324,7 @@ _FX ULONG Key_CheckDepthForIsWritePath(const WCHAR *TruePath)
             break;
         *ptr = L'\0';
 
-        mp_flags = SbieDll_MatchPath(L'k', copy);
+        mp_flags = AsbxDll_MatchPath(L'k', copy);
         if (PATH_NOT_WRITE(mp_flags))
             break;
 
@@ -2692,7 +2692,7 @@ _FX NTSTATUS Key_NtDeleteValueKey(
     if (! NT_SUCCESS(status))
         __leave;
 
-    mp_flags = SbieDll_MatchPath(L'k', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'k', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags)) {
         status = STATUS_ACCESS_DENIED;
@@ -3008,7 +3008,7 @@ _FX NTSTATUS Key_NtQueryKeyImpl(
         KeyInformationClass != KeyCachedInformation)
     {
         status = STATUS_INVALID_PARAMETER;
-        SbieApi_Log(2205, L"NtQueryKeyImpl KeyInfo: %d", KeyInformationClass);
+        AsbxApi_Log(2205, L"NtQueryKeyImpl KeyInfo: %d", KeyInformationClass);
         __leave;
     }
 
@@ -3186,7 +3186,7 @@ _FX NTSTATUS Key_NtEnumerateKey(
         KeyInformationClass != KeyNodeInformation &&
         KeyInformationClass != KeyFullInformation)
     {
-        SbieApi_Log(2205, L"NtEnumerateKey KeyInfo: %d", KeyInformationClass);
+        AsbxApi_Log(2205, L"NtEnumerateKey KeyInfo: %d", KeyInformationClass);
         status = STATUS_INVALID_PARAMETER;
         __leave;
     }
@@ -3722,7 +3722,7 @@ _FX NTSTATUS Key_NtQueryValueKeyFakeForInternetExplorer(
     // see Secure_Init
     //
 
-    } else if (Dll_ProcessFlags & SBIE_FLAG_RIGHTS_DROPPED) {
+    } else if (Dll_ProcessFlags & ASBX_FLAG_RIGHTS_DROPPED) {
 
         ;
 
@@ -4310,7 +4310,7 @@ _FX NTSTATUS Key_NtNotifyChangeMultipleKeys(
 
         if (Asynchronous && (! Event) && (! ApcRoutine)) {
 
-            SbieApi_Log(2205, L"NtNotifyChangeMultipleKeys");
+            AsbxApi_Log(2205, L"NtNotifyChangeMultipleKeys");
         }
 
         //
@@ -4488,7 +4488,7 @@ _FX HANDLE Key_GetTrueHandle(HANDLE KeyHandle, BOOLEAN *pIsOpenPath)
         // check if this is an open or closed path
         //
 
-        ULONG mp_flags = SbieDll_MatchPath(L'k', TruePath);
+        ULONG mp_flags = AsbxDll_MatchPath(L'k', TruePath);
 
         if (PATH_IS_OPEN(mp_flags) && pIsOpenPath)
             *pIsOpenPath = TRUE;
@@ -4526,7 +4526,7 @@ _FX NTSTATUS Key_NtRenameKey(
     THREAD_DATA *TlsData = Dll_GetTlsData(NULL);
 
     if (!Key_Delete_v2) {
-        SbieApi_Log(2205, L"NtRenameKey");
+        AsbxApi_Log(2205, L"NtRenameKey");
         return __sys_NtRenameKey(KeyHandle, ReplacementName);
     }
 
@@ -4645,7 +4645,7 @@ _FX NTSTATUS Key_NtRenameKey(
     InitializeObjectAttributes(
         &objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    status = SbieApi_OpenKey(&handle, TruePath2);
+    status = AsbxApi_OpenKey(&handle, TruePath2);
 
     if (NT_SUCCESS(status)) {
 
@@ -4689,7 +4689,7 @@ _FX NTSTATUS Key_NtSaveKey(
     HANDLE KeyHandle, HANDLE FileHandle)
 {
     // todo: copy all reg keys from host to box for the used KeyHandle such that all will be saved
-    SbieApi_Log(2205, L"NtSaveKey");
+    AsbxApi_Log(2205, L"NtSaveKey");
     return __sys_NtSaveKey(KeyHandle, FileHandle);
 }
 
@@ -4703,7 +4703,7 @@ _FX NTSTATUS Key_NtSaveKeyEx(
     HANDLE KeyHandle, HANDLE FileHandle, ULONG Flags)
 {
     // todo: copy all reg keys from host to box for the used KeyHandle such that all will be saved
-    SbieApi_Log(2205, L"NtSaveKeyEx");
+    AsbxApi_Log(2205, L"NtSaveKeyEx");
     return __sys_NtSaveKeyEx(KeyHandle, FileHandle, Flags);
 }
 
@@ -4741,7 +4741,7 @@ _FX WCHAR* Key_NtLoadKey_GetPath(OBJECT_ATTRIBUTES* SourceObjectAttributes)
             __leave;
 
         BOOLEAN IsBoxedPath;
-        status = SbieDll_GetHandlePath(FileHandle, WorkPath, &IsBoxedPath);
+        status = AsbxDll_GetHandlePath(FileHandle, WorkPath, &IsBoxedPath);
 
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         status = GetExceptionCode();
@@ -4788,7 +4788,7 @@ _FX NTSTATUS Key_NtLoadKeyImpl(
 
     __try {
 
-        if (! SbieDll_TranslateNtToDosPath(WorkPath)) {
+        if (! AsbxDll_TranslateNtToDosPath(WorkPath)) {
             status = STATUS_ACCESS_DENIED;
             __leave;
         }
@@ -4830,7 +4830,7 @@ _FX NTSTATUS Key_NtLoadKeyImpl(
 
     if (NT_SUCCESS(status)) {
 
-        MSG_HEADER *rpl = SbieDll_CallServer(&req->h);
+        MSG_HEADER *rpl = AsbxDll_CallServer(&req->h);
         if (rpl) {
             status = rpl->status;
             Dll_Free(rpl);
@@ -4945,7 +4945,7 @@ _FX NTSTATUS Key_NtLoadKey3(
     status = __sys_NtLoadKey3(TargetObjectAttributes, SourceObjectAttributes, Flags,
         LoadArguments, LoadArgumentCount, DesiredAccess, KeyHandle, Unknown);
     if (status == STATUS_PRIVILEGE_NOT_HELD && !Dll_CompartmentMode)
-        SbieApi_Log(2205, L"NtLoadKey3");
+        AsbxApi_Log(2205, L"NtLoadKey3");
         //status = Key_NtLoadKeyImpl(TargetObjectAttributes, WorkPath);
 
     if(WorkPath) Dll_Free(WorkPath);
@@ -4983,7 +4983,7 @@ _FX NTSTATUS Key_NtLoadKeyEx(
     status = __sys_NtLoadKeyEx(TargetObjectAttributes, SourceObjectAttributes, Flags,
         TrustClassKey, Reserved, ObjectContext, CallbackReserved, IoStatusBlock);
     if (status == STATUS_PRIVILEGE_NOT_HELD && !Dll_CompartmentMode)
-        SbieApi_Log(2205, L"NtLoadKey3");
+        AsbxApi_Log(2205, L"NtLoadKey3");
         //status = Key_NtLoadKeyImpl(TargetObjectAttributes, WorkPath);
 
     if(WorkPath) Dll_Free(WorkPath);

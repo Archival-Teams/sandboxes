@@ -191,7 +191,7 @@ _FX BOOLEAN Config_MatchImageGroup(
         // if the setting is <passed_group_name>= then we accept it.
         //
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             NULL, L"ProcessGroup", index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -338,20 +338,20 @@ BOOLEAN Config_String2Bool(const WCHAR* value, BOOLEAN defval)
 
 _FX BOOLEAN Config_GetSettingsForImageName_bool(const WCHAR* setting, BOOLEAN defval)
 {
-    return SbieDll_GetSettingsForName_bool(NULL, Dll_ImageName, setting, defval);
+    return AsbxDll_GetSettingsForName_bool(NULL, Dll_ImageName, setting, defval);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetSettingsForName_bool
+// AsbxDll_GetSettingsForName_bool
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_GetSettingsForName_bool(
+_FX BOOLEAN AsbxDll_GetSettingsForName_bool(
     const WCHAR* boxname, const WCHAR* name, const WCHAR* setting, BOOLEAN defval)
 {
     WCHAR value[16];
-    SbieDll_GetSettingsForName(boxname, name, setting, value, sizeof(value), NULL);
+    AsbxDll_GetSettingsForName(boxname, name, setting, value, sizeof(value), NULL);
     return Config_String2Bool(value, defval);
 }
 
@@ -370,7 +370,7 @@ _FX BOOLEAN Config_InitPatternList(const WCHAR* boxname, const WCHAR* setting, L
     ULONG index = 0;
     while (1) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             boxname, setting, index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -381,7 +381,7 @@ _FX BOOLEAN Config_InitPatternList(const WCHAR* boxname, const WCHAR* setting, L
         if (value)
         {
             if (dos && *value != L'*')
-                SbieDll_TranslateNtToDosPath(value);
+                AsbxDll_TranslateNtToDosPath(value);
 
             pat = Pattern_Create(Dll_Pool, value, TRUE, level);
 
@@ -411,11 +411,11 @@ _FX VOID Config_FreePatternList(LIST *list)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetSettingsForName
+// AsbxDll_GetSettingsForName
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_GetSettingsForName(
+_FX BOOLEAN AsbxDll_GetSettingsForName(
     const WCHAR* boxname, const WCHAR* name, const WCHAR* setting, WCHAR* value, ULONG value_size, const WCHAR* deftext)
 {
     WCHAR conf_buf[2048];
@@ -424,7 +424,7 @@ _FX BOOLEAN SbieDll_GetSettingsForName(
     ULONG index = 0;
     while (1) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             boxname, setting, index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -435,7 +435,7 @@ _FX BOOLEAN SbieDll_GetSettingsForName(
         if (!found_value || level > found_level)
             continue;
         //if (found_value) {
-        //    SbieApi_Log(2302, L"%S - %S [%S]", setting, Dll_ImageName, Dll_BoxName);
+        //    AsbxApi_Log(2302, L"%S - %S [%S]", setting, Dll_ImageName, Dll_BoxName);
         //    break;
         //}
         wcscpy_s(value, value_size / sizeof(WCHAR), found_value);
@@ -453,11 +453,11 @@ _FX BOOLEAN SbieDll_GetSettingsForName(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_MatchImage
+// AsbxDll_MatchImage
 //---------------------------------------------------------------------------
 
 
-BOOLEAN SbieDll_MatchImage_Impl(const WCHAR* pat_str, ULONG pat_len, const WCHAR* test_str, const WCHAR* BoxName, ULONG depth)
+BOOLEAN AsbxDll_MatchImage_Impl(const WCHAR* pat_str, ULONG pat_len, const WCHAR* test_str, const WCHAR* BoxName, ULONG depth)
 {
     if (*pat_str == L'<') {
 
@@ -474,7 +474,7 @@ BOOLEAN SbieDll_MatchImage_Impl(const WCHAR* pat_str, ULONG pat_len, const WCHAR
             // if the setting is <passed_group_name>= then we accept it.
             //
 
-            NTSTATUS status = SbieApi_QueryConfAsIs(
+            NTSTATUS status = AsbxApi_QueryConfAsIs(
                 BoxName, L"ProcessGroup", index, buf, CONF_LINE_LEN * sizeof(WCHAR));
             if (!NT_SUCCESS(status))
                 break;
@@ -505,7 +505,7 @@ BOOLEAN SbieDll_MatchImage_Impl(const WCHAR* pat_str, ULONG pat_len, const WCHAR
 
                 if (value_len) {
 
-                    if (SbieDll_MatchImage_Impl(value, value_len, test_str, BoxName, depth + 1))
+                    if (AsbxDll_MatchImage_Impl(value, value_len, test_str, BoxName, depth + 1))
                         return TRUE;
                 }
 
@@ -528,36 +528,36 @@ BOOLEAN SbieDll_MatchImage_Impl(const WCHAR* pat_str, ULONG pat_len, const WCHAR
 }
 
 
-BOOLEAN SbieDll_MatchImage(const WCHAR* pat_str, const WCHAR* test_str, const WCHAR* BoxName)
+BOOLEAN AsbxDll_MatchImage(const WCHAR* pat_str, const WCHAR* test_str, const WCHAR* BoxName)
 {
     ULONG pat_len = wcslen(pat_str);
-    return SbieDll_MatchImage_Impl(pat_str, pat_len, test_str, BoxName, 1);
+    return AsbxDll_MatchImage_Impl(pat_str, pat_len, test_str, BoxName, 1);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetStringForStringList
+// AsbxDll_GetStringForStringList
 //---------------------------------------------------------------------------
 
 
-BOOLEAN SbieDll_GetStringForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, WCHAR* value, ULONG value_size)
+BOOLEAN AsbxDll_GetStringForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, WCHAR* value, ULONG value_size)
 {
-    return SbieDll_GetStringsForStringList(string, boxname, setting, 0, value, value_size);
+    return AsbxDll_GetStringsForStringList(string, boxname, setting, 0, value, value_size);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetStringsForStringList
+// AsbxDll_GetStringsForStringList
 //---------------------------------------------------------------------------
 
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_GetStringsForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, int pos, WCHAR* value, ULONG value_size)
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_GetStringsForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, int pos, WCHAR* value, ULONG value_size)
 {
     BOOLEAN found = FALSE;
     WCHAR buf[CONF_LINE_LEN];
     ULONG index = 0;
     while (1) {
-        NTSTATUS status = SbieApi_QueryConfAsIs(boxname, setting, index, buf, sizeof(buf) - 4);
+        NTSTATUS status = AsbxApi_QueryConfAsIs(boxname, setting, index, buf, sizeof(buf) - 4);
         ++index;
         if (NT_SUCCESS(status)) {
             WCHAR* ptr = wcschr(buf, L',');
@@ -590,16 +590,16 @@ SBIEDLL_EXPORT  BOOLEAN SbieDll_GetStringsForStringList(const WCHAR* string, con
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CheckStringInList
+// AsbxDll_CheckStringInList
 //---------------------------------------------------------------------------
 
 
-BOOLEAN SbieDll_CheckStringInList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting)
+BOOLEAN AsbxDll_CheckStringInList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting)
 {
     WCHAR buf[66];
     ULONG index = 0;
     while (1) {
-        NTSTATUS status = SbieApi_QueryConfAsIs(boxname, setting, index, buf, 64 * sizeof(WCHAR));
+        NTSTATUS status = AsbxApi_QueryConfAsIs(boxname, setting, index, buf, 64 * sizeof(WCHAR));
         ++index;
         if (NT_SUCCESS(status)) {
             if (_wcsicmp(buf, string) == 0) {
@@ -614,16 +614,16 @@ BOOLEAN SbieDll_CheckStringInList(const WCHAR* string, const WCHAR* boxname, con
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CheckStringInListA
+// AsbxDll_CheckStringInListA
 //---------------------------------------------------------------------------
 
 
-BOOLEAN SbieDll_CheckStringInListA(const char* string, const WCHAR* boxname, const WCHAR* setting)
+BOOLEAN AsbxDll_CheckStringInListA(const char* string, const WCHAR* boxname, const WCHAR* setting)
 {
     WCHAR buf[66];
     ULONG index = 0;
     while (1) {
-        NTSTATUS status = SbieApi_QueryConfAsIs(boxname, setting, index, buf, 64 * sizeof(WCHAR));
+        NTSTATUS status = AsbxApi_QueryConfAsIs(boxname, setting, index, buf, 64 * sizeof(WCHAR));
         ++index;
         if (NT_SUCCESS(status)) {
             WCHAR* ptr = buf;
@@ -640,11 +640,11 @@ BOOLEAN SbieDll_CheckStringInListA(const char* string, const WCHAR* boxname, con
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CheckStringInList
+// AsbxDll_CheckStringInList
 //---------------------------------------------------------------------------
 
 
-BOOLEAN SbieDll_CheckPatternInList(const WCHAR* string, ULONG length, const WCHAR* boxname, const WCHAR* setting)
+BOOLEAN AsbxDll_CheckPatternInList(const WCHAR* string, ULONG length, const WCHAR* boxname, const WCHAR* setting)
 {
     LIST Patterns;
     BOOLEAN ret = FALSE;
@@ -659,7 +659,7 @@ BOOLEAN SbieDll_CheckPatternInList(const WCHAR* string, ULONG length, const WCHA
     ULONG path_len = (length + 1) * sizeof(WCHAR);
     WCHAR* path_lwr = Dll_AllocTemp(path_len);
     if (!path_lwr) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         goto finish;
     }
     memcpy(path_lwr, string, path_len);

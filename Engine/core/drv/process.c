@@ -749,7 +749,7 @@ _FX PROCESS *Process_Create(
 
     if (image_path) {
 
-        Process_IsSbieImage(image_path, &proc->image_sbie, &proc->is_start_exe);
+        Process_IsAsbxImage(image_path, &proc->image_asbx, &proc->is_start_exe);
 
         UNICODE_STRING image_uni;
         RtlInitUnicodeString(&image_uni, image_path);

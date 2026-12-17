@@ -31,7 +31,7 @@
     ;EXPORT  InjectDataPtr
     EXPORT  DetourCodeARM64
 
-    EXPORT  SbieLowData
+    EXPORT  AsbxLowData
 
     EXPORT  _InterlockedCompareExchange64
     EXPORT  _InterlockedExchange64
@@ -143,7 +143,7 @@ SystemServiceARM64 Proc
     stp     x0, x1, [sp, #-0x10]!
 
     mov     x8, sp                          ; x8 -> argument stack
-    ldr     x9, ServiceDataPtr              ; x9 -> SbieLowData
+    ldr     x9, ServiceDataPtr              ; x9 -> AsbxLowData
 
     stp     fp, lr, [sp, #-0x10]!  
     ;stp    x19, x20, [sp, #-0x10]! 
@@ -162,7 +162,7 @@ SystemServiceARM64 Proc
 	;
 	; parms[1] = syscall_index
 	; parms[2] = pointer to system service arguments on stack
-	; parms[0] = API_INVOKE_SYSCALL (from SbieLowData)
+	; parms[0] = API_INVOKE_SYSCALL (from AsbxLowData)
 	;
 
     add     x10, sp, (5*8)                  ; x10 -> parms
@@ -185,11 +185,11 @@ SystemServiceARM64 Proc
     str     x11, [x12]
 
 	;
-	; invoke SbieLow.NtDeviceIoControlFile(
+	; invoke AsbxLow.NtDeviceIoControlFile(
 	;		data->api_device_handle,
 	;		NULL, NULL, NULL,
 	;		&MyIoStatusBlock,
-	;		API_SBIEDRV_CTLCODE,
+	;		API_ASBXDRV_CTLCODE,
 	;		parms,
 	;		API_NUM_ARGS * sizeof(ULONG64),
 	;		NULL, 0);
@@ -200,7 +200,7 @@ SystemServiceARM64 Proc
     mov     x2, #0                          ; NULL
     mov     x3, #0                          ; NULL
     mov     x4, x12                         ; MyIoStatusBlock64
-    ldr     w5, [x9, (3*8+0)]               ; data->api_sbiedrv_ctlcode
+    ldr     w5, [x9, (3*8+0)]               ; data->api_asbxdrv_ctlcode
     mov     x6, x10                         ; parms
     mov     x7, (8*8)                       ; API_NUM_ARGS * sizeof(ULONG64)
     mov     x8, #0
@@ -209,8 +209,8 @@ SystemServiceARM64 Proc
     add     x12, sp, 8
     str     x8, [x12]                       ; 0
 
-    ;add     x8, x9, #0x80                   ; x8 -> SbieLow.NtDeviceIoControlFile_code
-    add     x8, x9, #0xE8                   ; x8 -> SbieLow.NtDeviceIoControlFile
+    ;add     x8, x9, #0x80                   ; x8 -> AsbxLow.NtDeviceIoControlFile_code
+    add     x8, x9, #0xE8                   ; x8 -> AsbxLow.NtDeviceIoControlFile
     ldr     x8, [x8]
 
     blr     x8
@@ -394,8 +394,8 @@ DetourCodeARM64 PROC
 ;    mov     x2, #0x10                       ; NumberOfBytesToFlush
 ;
 ;    ;ldr     x8, [x19, 0x70]                 ; [x19].InjectData.NtFlushInstructionCache
-;    ldr     x9, [x19]                       ; [x19].InjectData.SBIELOW_DATA
-;    add     x8, x9, 0xA0                    ; SBIELOW_DATA.NtFlushInstructionCache_code
+;    ldr     x9, [x19]                       ; [x19].InjectData.ASBXLOW_DATA
+;    add     x8, x9, 0xA0                    ; ASBXLOW_DATA.NtFlushInstructionCache_code
 ;    blr     x8
 ;
 ;	;
@@ -427,7 +427,7 @@ DetourCodeARM64 PROC
 ;
 ;    mov     x0, #0x00                       ; PathToFile
 ;    mov     x1, #0x00                       ; Flags
-;    add     x2, x19, 0x50                   ; [x19].InjectData.SbieDll_Unicode
+;    add     x2, x19, 0x50                   ; [x19].InjectData.AsbxDll_Unicode
 ;    add     x3, x19, 0x60                   ; [x19].InjectData.ModuleHandle
 ;
 ;    ldr     x8, [x19, 0x08]                 ; [x19].InjectData.LdrLoadDll
@@ -446,7 +446,7 @@ DetourCodeARM64 PROC
 ;    ldr     x0, [x19, 0x60]                 ; [x19].InjectData.ModuleHandle
 ;    mov     x1, #0x00                       ; FunctionName
 ;    mov     x2, #0x01                       ; Ordinal
-;    add     x3, x19, 0x68                   ; [x19].InjectData.SbieDllOrdinal1
+;    add     x3, x19, 0x68                   ; [x19].InjectData.AsbxDllOrdinal1
 ;    mov     x4, x19                         ; [x19].InjectData
 ;
 ;    ;ldr     x8, [x19, 0x10]                 ; [x19].InjectData.LdrGetProcAddr
@@ -474,7 +474,7 @@ DetourCodeARM64 PROC
 ;    ldp     x4, x5, [sp, #0x20]
 ;    ldp     x6, x7, [sp, #0x30]
 ;
-;    ldr     x8, [x19, 0x68]                 ; [x19].InjectData.SbieDllOrdinal1
+;    ldr     x8, [x19, 0x68]                 ; [x19].InjectData.AsbxDllOrdinal1
 ;
 ;    add     sp, sp, #0x40
 ;    ldp     x19, x20, [sp], #0x10
@@ -486,7 +486,7 @@ DetourCodeARM64 PROC
 ;
 ;    str     x0, [sp, #0x38]                 ; save ntstatus
 ;
-;    add     x8, x19, 0x50                   ; [x19].InjectData.SbieDll_Unicode
+;    add     x8, x19, 0x50                   ; [x19].InjectData.AsbxDll_Unicode
 ;    str	    x8, [x19, 0x08]                 ; [x19].InjectData.LdrLoadDll
 ;
 ;    add     x5, x19, 0x10                   ; out_response - [x19].InjectData.LdrGetProcAddr
@@ -517,8 +517,8 @@ DetourCodeARM64 PROC
 
     ALIGN 8
 
-SbieLowData
-    ; at least sizeof(SBIELOW_DATA)
+AsbxLowData
+    ; at least sizeof(ASBXLOW_DATA)
     DCQ 0,0,0,0,0,0,0,0
     DCQ 0,0,0,0,0,0,0,0
     DCQ 0,0,0,0,0,0,0,0
@@ -537,7 +537,7 @@ SbieLowData
 	AREA |zzzzz|, DATA, READONLY
 
     DCQ Start                   ; entry point for the detour
-    DCQ SbieLowData             ; data location
+    DCQ AsbxLowData             ; data location
     DCQ DetourCodeARM64         ; detour code location
 
 

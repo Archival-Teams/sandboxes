@@ -20,18 +20,18 @@
 ; Low Level DLL, entrypoint and boundary signatures
 ; The code section of this DLL is not executed as a typical "loaded" module
 ; in virtual address space.  Instead this dll is loaded from a resource in 
-; SbieSrv.exe named Lowlevel.  The code section is copied from this resource
+; AsbxSvc.exe named Lowlevel.  The code section is copied from this resource
 ; and load directly in to memory and injected in to various targets.  Thus the
 ; code section of this dll is executed like shell code because of the manual 
-; load technique used by SbieSrv.exe and needs to execute in various memory locations
-; since it is the injected code.  SbieSrv.exe will parse the PE Header of
+; load technique used by AsbxSvc.exe and needs to execute in various memory locations
+; since it is the injected code.  AsbxSvc.exe will parse the PE Header of
 ; lowlevel.dll to locate the code section and copy it.  To simplify the work 
 ; needed to locate key locations with in the object code generated
 ; by entry.asm, lowlevel.dll needs to have the base address set to 0 in its PE Header.  
 ; There is a dependency on the linker setting that sets the base address of the dll to zero.  
 ; A non-zero address in the base address section of the PE header will result in a error from
-; SbieSrv.exe.  There is also a dependency on the section names ".text" and "zzzz".
-; SbieSrv.exe uses these section names to find the code section and critical symbol
+; AsbxSvc.exe.  There is also a dependency on the section names ".text" and "zzzz".
+; AsbxSvc.exe uses these section names to find the code section and critical symbol
 ; locations.  Currently these two sections need to be the first two sections defined
 ; in lowlevel.dll: ".text" must be the first section followed by "zzzz"
 ;----------------------------------------------------------------------------
@@ -74,10 +74,10 @@ _001:	pop     rcx
 		; removed hard coded position dependency
         ; key symbols are now passed as arguments to EntrypointC
         ; 64 bit version takes 4 arguments
-		; _EntrypointC(SbieLowData,_DetourCode,_SystemService)
+		; _EntrypointC(AsbxLowData,_DetourCode,_SystemService)
 		
 		mov rbx,rcx
-		add	rcx, offset SbieLowData - _001
+		add	rcx, offset AsbxLowData - _001
 		mov rdx,rbx  
 		add rdx, offset _DetourCode - _001
 		mov r8,rbx
@@ -102,7 +102,7 @@ _001:	pop		eax
 		; removed hard coded position dependency
 		; key symbols are now passed as arguments to EntrypointC
 		; 32 bit version takes 3 arguments
-		;_EntrypointC(SbieLowData,_DetourCode,_SystemService)
+		;_EntrypointC(AsbxLowData,_DetourCode,_SystemService)
 
 		add eax, offset _SystemService - _001 ;old + 96 offset  
 		push eax
@@ -110,7 +110,7 @@ _001:	pop		eax
 		add eax, offset _DetourCode - _001; old + 256 offset
 		push eax
 		mov eax, edx
-		add	eax, offset SbieLowData - _001
+		add	eax, offset AsbxLowData - _001
 		push eax
 
 		call	_EntrypointC@12
@@ -129,7 +129,7 @@ _SystemService:
 
 ifdef _WIN64	; 64-bit
 myService Proc  
-		db	48h, 0B8h	; rax -> SbieLowData
+		db	48h, 0B8h	; rax -> AsbxLowData
 		dq	?
 		;
 		; make room for several qwords on the stack:
@@ -144,7 +144,7 @@ myService Proc
 		push rdi; target rsp 
 		push rbx; target rip
 
-		mov r11,[rax + 0e0h] ; SbieLow.RealNtDeviceIoControlFile
+		mov r11,[rax + 0e0h] ; AsbxLow.RealNtDeviceIoControlFile
 		add r11b,0fh
 
 		mov rbx, r11 ; pass new rip in rbx
@@ -169,13 +169,13 @@ myService Proc
 		;
 		; parms[1] = syscall_index
 		; parms[2] = pointer to system service arguments on stack
-		; parms[0] = API_INVOKE_SYSCALL (from SbieLowData)
+		; parms[0] = API_INVOKE_SYSCALL (from AsbxLowData)
 		;
 
 		lea	rcx, [rsp+13*8]			; rcx -> parms
 		
 		mov	qword ptr [rcx+1*8], r10	; syscall index
-		mov	r10, rax			; r10 -> SbieLowData
+		mov	r10, rax			; r10 -> AsbxLowData
 
 		lea	r11, [r11+8]
 		mov	qword ptr [rcx+2*8], r11	; stack address
@@ -196,11 +196,11 @@ myService Proc
 		mov	qword ptr [rdx], rax
 		
 		;
-		; invoke SbieLow.NtDeviceIoControlFile(
+		; invoke AsbxLow.NtDeviceIoControlFile(
 		;		data->api_device_handle,
 		;		NULL, NULL, NULL,
 		;		&MyIoStatusBlock,
-		;		API_SBIEDRV_CTLCODE,
+		;		API_ASBXDRV_CTLCODE,
 		;		parms,
 		;		API_NUM_ARGS * sizeof(ULONG64),
 		;		NULL, 0);
@@ -208,7 +208,7 @@ myService Proc
 		
 		mov	qword ptr [rsp+4*8], rdx	; MyIoStatusBlock64
 
-		mov	eax, [r10+3*8+0]		; API_SBIEDRV_CTLCODE
+		mov	eax, [r10+3*8+0]		; API_ASBXDRV_CTLCODE
 		mov	qword ptr [rsp+5*8], rax
 		
 		mov	qword ptr [rsp+6*8], rcx	; parms
@@ -225,7 +225,7 @@ myService Proc
 		mov	qword ptr [rsp+8*8], rdx
 		mov	qword ptr [rsp+9*8], rdx
 
-		lea	r10, [r10+80h] ; r10 -> SbieLow.NtDeviceIoControlFile_code
+		lea	r10, [r10+80h] ; r10 -> AsbxLow.NtDeviceIoControlFile_code
 
 		call	r10
 		add	rsp, (API_NUM_ARGS + 1 + 2 + 10) * 8
@@ -238,7 +238,7 @@ myService ENDP
 
 else 		; 32-bit
 
-		mov	edx, 0		; edx -> SbieLowData
+		mov	edx, 0		; edx -> AsbxLowData
 		push	eax		; save syscall index and param count
 		push	ebp
 		mov	ebp, esp
@@ -259,7 +259,7 @@ else 		; 32-bit
 		;
 		; parms[1] = syscall_index
 		; parms[2] = pointer to system service arguments on stack
-		; parms[0] = API_INVOKE_SYSCALL (from SbieLowData)
+		; parms[0] = API_INVOKE_SYSCALL (from AsbxLowData)
 		;
 
 		and	eax, 1FFFh	; keep just service index number
@@ -268,15 +268,15 @@ else 		; 32-bit
 		lea	eax, [ebp+4*3]	; eax -> orig arg 1 on stack
 		mov	dword ptr [esp+3*8], eax
 		
-		mov	eax, [edx+3*8+4] ; eax = SbieLow.api_invoke_syscall
+		mov	eax, [edx+3*8+4] ; eax = AsbxLow.api_invoke_syscall
 		mov	dword ptr [esp+1*8], eax
 
 		;
-		; invoke SbieLow.NtDeviceIoControlFile(
+		; invoke AsbxLow.NtDeviceIoControlFile(
 		;		data->api_device_handle,
 		;		NULL, NULL, NULL,
 		;		&MyIoStatusBlock,
-		;		API_SBIEDRV_CTLCODE,
+		;		API_ASBXDRV_CTLCODE,
 		;		parms,
 		;		API_NUM_ARGS * sizeof(ULONG64),
 		;		NULL, 0);
@@ -289,14 +289,14 @@ else 		; 32-bit
 		push	0
 		push	(API_NUM_ARGS * 8)
 		push	eax		; push address of parms
-		push	[edx+3*8+0]	; push API_SBIEDRV_CTLCODE
+		push	[edx+3*8+0]	; push API_ASBXDRV_CTLCODE
 		push	ecx		; push address of IoStatusBlock
 		push	0
 		push	0
 		push	0
-		push	[edx+2*8]	; push SbieLow.api_device_handle
+		push	[edx+2*8]	; push AsbxLow.api_device_handle
 
-		lea	eax, [edx+80h] ; eax -> SbieLow.NtDeviceIoControlFile_code
+		lea	eax, [edx+80h] ; eax -> AsbxLow.NtDeviceIoControlFile_code
 		call	eax
 		
 		;
@@ -324,7 +324,7 @@ endif 		; 32-bit or 64-bit
 ;----------------------------------------------------------------------------
 
 InjectData		struct		; keep in sync with inject.c
-sbielow_data			dq	?				; 0x00
+asbxlow_data			dq	?				; 0x00
 RtlFindActCtx			dq	?				; 0x08
 InjectData		ends
 
@@ -430,9 +430,9 @@ endif 		; 32-bit or 64-bit
 ;RtlFindActCtx_Protect	dd	?				; 0x28
 ;RtlFindActCtx_Bytes 	db	20 dup (?)		; 0x2C
 ;KernelDll_Unicode		dq	2 dup (?)		; 0x40
-;SbieDll_Unicode			dq	2 dup (?)		; 0x50
+;AsbxDll_Unicode			dq	2 dup (?)		; 0x50
 ;ModuleHandle			dq	?				; 0x60
-;SbieDllOrdinal1			dq	?				; 0x68
+;AsbxDllOrdinal1			dq	?				; 0x68
 ;InjectData		ends
 ;
 ;
@@ -480,7 +480,7 @@ endif 		; 32-bit or 64-bit
 ;
 ;		lea	eax, [esi].InjectData.ModuleHandle
 ;		push	eax
-;		lea	eax, [esi].InjectData.SbieDll_Unicode
+;		lea	eax, [esi].InjectData.AsbxDll_Unicode
 ;		push	eax
 ;		push	0
 ;		push	0
@@ -494,7 +494,7 @@ endif 		; 32-bit or 64-bit
 ;		; which forces ntdll to initialize asbxdll
 ;		;
 ;		
-;		lea	eax, [esi].InjectData.SbieDllOrdinal1
+;		lea	eax, [esi].InjectData.AsbxDllOrdinal1
 ;		push	eax
 ;		push	1
 ;		push	0
@@ -520,7 +520,7 @@ endif 		; 32-bit or 64-bit
 ;		mov	dword ptr [esi].InjectData.LdrLoadDll, eax
 ;		mov	eax, esi
 ;		pop	esi
-;		jmp	dword ptr [eax].InjectData.SbieDllOrdinal1
+;		jmp	dword ptr [eax].InjectData.AsbxDllOrdinal1
 ;		
 ;		;
 ;		; display error message, invoke NtRaiseHardError(
@@ -539,7 +539,7 @@ endif 		; 32-bit or 64-bit
 ;		
 ;    	push	eax		; save ntstatus
 ;    		
-;    	lea	edx, [esi].InjectData.SbieDll_Unicode
+;    	lea	edx, [esi].InjectData.AsbxDll_Unicode
 ;    	mov	dword ptr [esi].InjectData.LdrLoadDll, edx
 ;		
 ;    	lea	edx, [esi].InjectData.LdrGetProcAddr
@@ -618,7 +618,7 @@ endif 		; 32-bit or 64-bit
 ;
 ;		xor	rcx, rcx
 ;		xor	rdx, rdx
-;		lea	r8, [rsi].InjectData.SbieDll_Unicode
+;		lea	r8, [rsi].InjectData.AsbxDll_Unicode
 ;		lea	r9, [rsi].InjectData.ModuleHandle
 ;		call	qword ptr [rsi].InjectData.LdrLoadDll
 ;
@@ -634,7 +634,7 @@ endif 		; 32-bit or 64-bit
 ;		xor	rdx, rdx
 ;		xor	r8, r8
 ;		inc	r8
-;		lea	r9, [rsi].InjectData.SbieDllOrdinal1
+;		lea	r9, [rsi].InjectData.AsbxDllOrdinal1
 ;		call	qword ptr [rsi].InjectData.LdrGetProcAddr
 ;
 ;		test	eax, eax
@@ -660,7 +660,7 @@ endif 		; 32-bit or 64-bit
 ;		
 ;		add	rsp, 8*8
 ;		pop	rsi
-;		jmp	qword ptr [rcx].InjectData.SbieDllOrdinal1
+;		jmp	qword ptr [rcx].InjectData.AsbxDllOrdinal1
 ;
 ;		;
 ;		; display error message, invoke NtRaiseHardError(
@@ -689,7 +689,7 @@ endif 		; 32-bit or 64-bit
 ;
 ;    		lea	r9, \		; list_of_pointers_to_parameters
 ;    			[esi].InjectData.LdrLoadDll
-;    		lea	rax, [rsi].InjectData.SbieDll_Unicode
+;    		lea	rax, [rsi].InjectData.AsbxDll_Unicode
 ;		mov	qword ptr [r9], rax
 ;		
 ;		mov	\		; response_buttons - ERROR_OK
@@ -713,9 +713,9 @@ endif 		; 32-bit or 64-bit
 ; Parameters stored by AsbxSvc
 ;----------------------------------------------------------------------------
 
-SbieLowData	LABEL	QWORD
+AsbxLowData	LABEL	QWORD
 
-		dq	48 dup (0)	; at least sizeof(SBIELOW_DATA)
+		dq	48 dup (0)	; at least sizeof(ASBXLOW_DATA)
 
 
 ;----------------------------------------------------------------------------
@@ -727,7 +727,7 @@ SbieLowData	LABEL	QWORD
 		.code	zzzz
 	
 		dq	_Start
-		dq   SbieLowData
+		dq   AsbxLowData
 		dq	_DetourCode
 	
 ;----------------------------------------------------------------------------

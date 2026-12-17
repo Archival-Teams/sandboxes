@@ -146,9 +146,9 @@ static P_UnpackDDElParam            __sys_UnpackDDElParam       = NULL;
 //---------------------------------------------------------------------------
 
 
-static const WCHAR *Gui_DDE_TERM = L"//" SANDBOXIE L"//DDE//TERM";
-static const WCHAR *Gui_DDE_ACK  = L"//" SANDBOXIE L"//DDE//ACK";
-static const WCHAR *Gui_DDE_REQ  = L"//" SANDBOXIE L"//DDE//REQ//";
+static const WCHAR *Gui_DDE_TERM = L"//" ASBX_NAME L"//DDE//TERM";
+static const WCHAR *Gui_DDE_ACK  = L"//" ASBX_NAME L"//DDE//ACK";
+static const WCHAR *Gui_DDE_REQ  = L"//" ASBX_NAME L"//DDE//REQ//";
 
 static ULONG Gui_DDE_TERM_Len;
 static ULONG Gui_DDE_ACK_Len;
@@ -171,8 +171,8 @@ _FX BOOLEAN Gui_DDE_Init(HMODULE module)
     Gui_DDE_ACK_Len  = wcslen(Gui_DDE_ACK);
     Gui_DDE_REQ_Len  = wcslen(Gui_DDE_REQ);
 
-    SBIEDLL_HOOK_GUI(DdeInitializeW);
-    SBIEDLL_HOOK_GUI(DdeInitializeA);
+    ASBXDLL_HOOK_GUI(DdeInitializeW);
+    ASBXDLL_HOOK_GUI(DdeInitializeA);
     return TRUE;
 }
 
@@ -254,7 +254,7 @@ _FX WPARAM Gui_DDE_INITIATE_Received(HWND hWnd, WPARAM wParam)
 {
     static HWND hProxyWnd = NULL;
 
-    if (Gui_OpenAllWinClasses || Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS)
+    if (Gui_OpenAllWinClasses || Dll_ImageType == DLL_IMAGE_ASBX_RPCSS)
         return wParam;
 
     if (! wParam)
@@ -273,7 +273,7 @@ _FX WPARAM Gui_DDE_INITIATE_Received(HWND hWnd, WPARAM wParam)
 
         ULONG retry;
         for (retry = 0; retry < 10; ++retry) {
-            hProxyWnd = Gui_FindWindowW(SANDBOXIE L"_DDE_ProxyClass1", NULL);
+            hProxyWnd = Gui_FindWindowW(ASBX_NAME L"_DDE_ProxyClass1", NULL);
             if (hProxyWnd)
                 break;
             Sleep(500);
@@ -352,7 +352,7 @@ _FX BOOLEAN Gui_DDE_COPYDATA_Received(
     if (cds->dwData != tzuk)
         return FALSE;
 
-    Sbie_snwprintf(prop_name, 64, SBIE L"_DDE_%08p", (void*)hWnd);
+    Asbx_snwprintf(prop_name, 64, ASBX L"_DDE_%08p", (void*)hWnd);
     hClientWnd = Gui_GetPropCommon((HWND)wParam, prop_name, TRUE, 0);
     if (TlsData->gui_dde_client_hwnd != (HWND)-1) {
 #ifdef _WIN64
@@ -501,7 +501,7 @@ _FX BOOLEAN Gui_DDE_Post_In_Box(
     THREAD_DATA *TlsData = Dll_GetTlsData(NULL);
 
     WCHAR prop_name[64];
-    Sbie_snwprintf(prop_name, 64, SBIE L"_DDE_%08p", (void*)hWnd);
+    Asbx_snwprintf(prop_name, 64, ASBX L"_DDE_%08p", (void*)hWnd);
     __sys_SetPropW((HWND)wParam, prop_name, (HWND)wParam);
 
     cds.dwData = tzuk;
@@ -556,7 +556,7 @@ _FX BOOLEAN Gui_DDE_Post_In_Box(
 
     } else {
 
-        SbieApi_Log(2205, L"DDE %08X", uMsg);
+        AsbxApi_Log(2205, L"DDE %08X", uMsg);
         SetLastError(ERROR_INVALID_PARAMETER);
         return FALSE;
     }
@@ -643,6 +643,6 @@ _FX LRESULT Gui_DDE_DATA_Posting(HWND hWnd, WPARAM wParam, LPARAM lParam)
     }
 
     if (! result)
-        SbieApi_Log(2205, L"DDE DATA");
+        AsbxApi_Log(2205, L"DDE DATA");
     return result;
 }

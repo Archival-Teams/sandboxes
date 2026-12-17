@@ -257,7 +257,7 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
     RpcBindingInqAuthClientEx = (P_RpcBindingInqAuthClientEx)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingInqAuthClientExW","RpcBindingInqAuthClientExW");
 
-    SBIEDLL_HOOK(RpcRt_,RpcBindingInqAuthClientEx);
+    ASBXDLL_HOOK(RpcRt_,RpcBindingInqAuthClientEx);
 
     // these 2 are only used for debugging, so no need to hook
     __sys_UuidToStringW = Ldr_GetProcAddrNew(DllName_rpcrt4, L"UuidToStringW", "UuidToStringW");
@@ -269,32 +269,32 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
     if ( Dll_OsBuild >= 15063) {
         P_RpcStringBindingComposeW RpcStringBindingComposeW = (P_RpcStringBindingComposeW)
             Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcStringBindingComposeW","RpcStringBindingComposeW");
-        SBIEDLL_HOOK(RpcRt_,RpcStringBindingComposeW);
+        ASBXDLL_HOOK(RpcRt_,RpcStringBindingComposeW);
     }
 
     P_RpcBindingFromStringBindingW RpcBindingFromStringBindingW = (P_RpcBindingFromStringBindingW)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingFromStringBindingW", "RpcBindingFromStringBindingW");
-    SBIEDLL_HOOK(RpcRt_, RpcBindingFromStringBindingW);
+    ASBXDLL_HOOK(RpcRt_, RpcBindingFromStringBindingW);
 
     P_RpcBindingFromStringBindingA RpcBindingFromStringBindingA = (P_RpcBindingFromStringBindingA)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingFromStringBindingA", "RpcBindingFromStringBindingA");
-    SBIEDLL_HOOK(RpcRt_, RpcBindingFromStringBindingA);
+    ASBXDLL_HOOK(RpcRt_, RpcBindingFromStringBindingA);
 
     P_RpcBindingCreateW RpcBindingCreateW = (P_RpcBindingCreateW)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingCreateW", "RpcBindingCreateW");
-    SBIEDLL_HOOK(RpcRt_, RpcBindingCreateW);
+    ASBXDLL_HOOK(RpcRt_, RpcBindingCreateW);
 
     P_RpcBindingCreateA RpcBindingCreateA = (P_RpcBindingCreateA)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingCreateA", "RpcBindingCreateA");
-    SBIEDLL_HOOK(RpcRt_, RpcBindingCreateA);
+    ASBXDLL_HOOK(RpcRt_, RpcBindingCreateA);
 
     P_RpcBindingCopy RpcBindingCopy = (P_RpcBindingCopy)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingCopy", "RpcBindingCopy");
-    SBIEDLL_HOOK(RpcRt_, RpcBindingCopy);
+    ASBXDLL_HOOK(RpcRt_, RpcBindingCopy);
 
     P_RpcBindingFree RpcBindingFree = (P_RpcBindingFree)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcBindingFree", "RpcBindingFree");
-    SBIEDLL_HOOK(RpcRt_, RpcBindingFree);
+    ASBXDLL_HOOK(RpcRt_, RpcBindingFree);
 
 
     __sys_RpcMgmtSetComTimeout = (P_RpcMgmtSetComTimeout)
@@ -303,17 +303,17 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
     
 
     WCHAR wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
+    if (AsbxApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
     {
         g_rpc_client_hooks = TRUE;
 
 #ifdef _WIN64
 
         void* NdrClientCall2 = Ldr_GetProcAddrNew(DllName_rpcrt4, L"NdrClientCall2", "NdrClientCall2");
-        SBIEDLL_HOOK(RpcRt_, NdrClientCall2);
+        ASBXDLL_HOOK(RpcRt_, NdrClientCall2);
 
         void* NdrClientCall3 = Ldr_GetProcAddrNew(DllName_rpcrt4, L"NdrClientCall3", "NdrClientCall3");
-        SBIEDLL_HOOK(RpcRt_, NdrClientCall3);
+        ASBXDLL_HOOK(RpcRt_, NdrClientCall3);
 
         //NdrClientCall2(PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, ...)
         //NdrClientCall3(MIDL_STUBLESS_PROXY_INFO *pProxyInfo, unsigned int nProcNum, void *pReturnValue, ...)
@@ -329,10 +329,10 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
 #else
         
         void*  NdrClientCall = Ldr_GetProcAddrNew(DllName_rpcrt4, L"NdrClientCall", "NdrClientCall");
-        SBIEDLL_HOOK(RpcRt_, NdrClientCall);
+        ASBXDLL_HOOK(RpcRt_, NdrClientCall);
 
         void* NdrClientCall2 = Ldr_GetProcAddrNew(DllName_rpcrt4, L"NdrClientCall2", "NdrClientCall2");
-        SBIEDLL_HOOK(RpcRt_, NdrClientCall2);
+        ASBXDLL_HOOK(RpcRt_, NdrClientCall2);
 
         //NdrClientCall(PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, ...)
         //NdrClientCall2(PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, ...)
@@ -350,12 +350,12 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
 
     if (g_rpc_client_hooks) {
         void* NdrAsyncClientCall = Ldr_GetProcAddrNew(DllName_rpcrt4, L"NdrAsyncClientCall", "NdrAsyncClientCall");
-        SBIEDLL_HOOK(RpcRt_, NdrAsyncClientCall);
+        ASBXDLL_HOOK(RpcRt_, NdrAsyncClientCall);
     }
 
     // required for UAC
     void* Ndr64AsyncClientCall = Ldr_GetProcAddrNew(DllName_rpcrt4, L"Ndr64AsyncClientCall", "Ndr64AsyncClientCall");
-    SBIEDLL_HOOK(RpcRt_, Ndr64AsyncClientCall);
+    ASBXDLL_HOOK(RpcRt_, Ndr64AsyncClientCall);
 
     //NdrAsyncClientCall(PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, ...)
     //Ndr64AsyncClientCall(MIDL_STUBLESS_PROXY_INFO* pProxyInfo, unsigned int nProcNum, void* pReturnValue, ...) <- uac hook
@@ -368,7 +368,7 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
 
     // required for UAC
     void* NdrAsyncClientCall = Ldr_GetProcAddrNew(DllName_rpcrt4, L"NdrAsyncClientCall", "NdrAsyncClientCall");
-    SBIEDLL_HOOK(RpcRt_, NdrAsyncClientCall);
+    ASBXDLL_HOOK(RpcRt_, NdrAsyncClientCall);
 
     //NdrAsyncClientCall(PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, ...) <- uac hook
     //NdrAsyncClientCall2(PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, ...) -> NdrAsyncClientCall
@@ -382,7 +382,7 @@ _FX BOOLEAN RpcRt_Init(HMODULE module)
     // required for UAC
     P_RpcAsyncCompleteCall RpcAsyncCompleteCall = (P_RpcAsyncCompleteCall)
         Ldr_GetProcAddrNew(DllName_rpcrt4, L"RpcAsyncCompleteCall", "RpcAsyncCompleteCall");
-    SBIEDLL_HOOK(RpcRt_, RpcAsyncCompleteCall);
+    ASBXDLL_HOOK(RpcRt_, RpcAsyncCompleteCall);
 
     return TRUE;
 }
@@ -455,7 +455,7 @@ _FX NTSTATUS RpcRt_FindModulePreset(
     ULONG index = 0;
     while (1) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             NULL, L"RpcPortBinding", index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -478,10 +478,10 @@ _FX NTSTATUS RpcRt_FindModulePreset(
 
         WCHAR* test_value = NULL;
         ULONG test_len = 0;
-        found_value = SbieDll_GetTagValue(found_value, NULL, &test_value, &test_len, L',');
+        found_value = AsbxDll_GetTagValue(found_value, NULL, &test_value, &test_len, L',');
 
         if (!test_value || !found_value || !*found_value) {
-            SbieApi_Log(2207, L"RpcPortBinding");
+            AsbxApi_Log(2207, L"RpcPortBinding");
             continue;
         }
         //test_value[test_len] = L'\0';
@@ -556,19 +556,19 @@ WCHAR* GetDynamicLpcPortName(const WCHAR* wszPortId)
     req.h.msgid = MSGID_EPMAPPER_GET_PORT_NAME;
     wcscpy(req.wszPortId, wszPortId);
 
-    rpl = (EPMAPPER_GET_PORT_NAME_RPL*)SbieDll_CallServer(&req.h);
+    rpl = (EPMAPPER_GET_PORT_NAME_RPL*)AsbxDll_CallServer(&req.h);
 
     WCHAR   wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
+    if (AsbxApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
     {
         WCHAR text[130];
 
         if (rpl && NT_SUCCESS(rpl->h.status))
-            Sbie_snwprintf(text, 130, L"Resolved dynamic port: %s; endpoint: %s", req.wszPortId, rpl->wszPortName);
+            Asbx_snwprintf(text, 130, L"Resolved dynamic port: %s; endpoint: %s", req.wszPortId, rpl->wszPortName);
         else
-            Sbie_snwprintf(text, 130, L"Failed to resolve dynamic port: %s; status: %08X", req.wszPortId, rpl ? rpl->h.status : 0);
+            Asbx_snwprintf(text, 130, L"Failed to resolve dynamic port: %s; status: %08X", req.wszPortId, rpl ? rpl->h.status : 0);
 
-        SbieApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, text);
+        AsbxApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, text);
     }
 
     if (rpl && NT_SUCCESS(rpl->h.status))
@@ -724,7 +724,7 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
     if (CallingModule)
     {
         // get the DLL specific preset if present
-        use_RpcMgmtSetComTimeout = SbieDll_GetSettingsForName_bool(NULL, CallingModule, L"UseRpcMgmtSetComTimeout", use_RpcMgmtSetComTimeout);
+        use_RpcMgmtSetComTimeout = AsbxDll_GetSettingsForName_bool(NULL, CallingModule, L"UseRpcMgmtSetComTimeout", use_RpcMgmtSetComTimeout);
 
         //
         // check for a "RpcPortBinding" entry 
@@ -735,11 +735,11 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
             
             WCHAR* pwszTempPortName = NULL;
             WCHAR tagValue[96];
-            if (SbieDll_FindTagValue(ModulePreset, L"Resolve", tagValue, sizeof(tagValue), L'=', L',')) {
+            if (AsbxDll_FindTagValue(ModulePreset, L"Resolve", tagValue, sizeof(tagValue), L'=', L',')) {
                 pwszTempPortName = GetDynamicLpcPortName(tagValue);
             }
             
-            if (!pwszTempPortName && SbieDll_FindTagValue(ModulePreset, L"IpcPort", tagValue, sizeof(tagValue), L'=', L',')) {
+            if (!pwszTempPortName && AsbxDll_FindTagValue(ModulePreset, L"IpcPort", tagValue, sizeof(tagValue), L'=', L',')) {
                 pwszTempPortName = StoreLpcPortName(tagValue, tagValue);
             }
 
@@ -760,7 +760,7 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
             }
 
             // the "RpcPortBinding" overwrites "UseRpcMgmtSetComTimeout"
-            if (SbieDll_FindTagValue(ModulePreset, L"TimeOut", tagValue, sizeof(tagValue), L'=', L','))
+            if (AsbxDll_FindTagValue(ModulePreset, L"TimeOut", tagValue, sizeof(tagValue), L'=', L','))
                 use_RpcMgmtSetComTimeout = Config_String2Bool(tagValue, use_RpcMgmtSetComTimeout);
         }
     }
@@ -770,17 +770,17 @@ _FX ULONG RpcRt_RpcBindingFromStringBindingW(
 
     // If there are any IpcTrace options set, then output this debug string
     WCHAR   wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
+    if (AsbxApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
     {
         WCHAR msg[512];
 
-        //Sbie_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingFromStringBindingW StringBinding = '%s', BindingHandle = 0x%X, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
-        Sbie_snwprintf(msg, 512, L"StringBinding = '%s', wstrPortName = '%s', BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'",
+        //Asbx_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingFromStringBindingW StringBinding = '%s', BindingHandle = 0x%X, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
+        Asbx_snwprintf(msg, 512, L"StringBinding = '%s', wstrPortName = '%s', BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'",
             StringBinding, wstrPortName, *OutBinding, status, use_RpcMgmtSetComTimeout,
             CallingModule ? CallingModule : L"unknown");
 
         //OutputDebugString(msg);
-        SbieApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, msg);
+        AsbxApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, msg);
     }
 
     if(use_RpcMgmtSetComTimeout) __sys_RpcMgmtSetComTimeout(*OutBinding, RPC_C_BINDING_TIMEOUT);
@@ -851,7 +851,7 @@ _FX RPC_STATUS RpcRt_RpcBindingCreateW(
     if (CallingModule)
     {
         // get the DLL specific preset if present
-        use_RpcMgmtSetComTimeout = SbieDll_GetSettingsForName_bool(NULL, CallingModule, L"UseRpcMgmtSetComTimeout", use_RpcMgmtSetComTimeout);
+        use_RpcMgmtSetComTimeout = AsbxDll_GetSettingsForName_bool(NULL, CallingModule, L"UseRpcMgmtSetComTimeout", use_RpcMgmtSetComTimeout);
 
         //
         // check for a "RpcPortBinding" entry 
@@ -863,17 +863,17 @@ _FX RPC_STATUS RpcRt_RpcBindingCreateW(
             WCHAR tagValue[96];
             if (RPC_PROTSEQ_LRPC == Template->ProtocolSequence && !Template->StringEndpoint)
             {
-                if (SbieDll_FindTagValue(ModulePreset, L"Resolve", tagValue, sizeof(tagValue), L'=', L',')) {
+                if (AsbxDll_FindTagValue(ModulePreset, L"Resolve", tagValue, sizeof(tagValue), L'=', L',')) {
                     Template->StringEndpoint = GetDynamicLpcPortName(tagValue);
                 }
 
-                if (!Template->StringEndpoint && SbieDll_FindTagValue(ModulePreset, L"IpcPort", tagValue, sizeof(tagValue), L'=', L',')){
+                if (!Template->StringEndpoint && AsbxDll_FindTagValue(ModulePreset, L"IpcPort", tagValue, sizeof(tagValue), L'=', L',')){
                     Template->StringEndpoint = StoreLpcPortName(tagValue, tagValue);
                 }
             }
 
             // the "RpcPortBinding" overwrites "UseRpcMgmtSetComTimeout"
-            if (SbieDll_FindTagValue(ModulePreset, L"TimeOut", tagValue, sizeof(tagValue), L'=', L','))
+            if (AsbxDll_FindTagValue(ModulePreset, L"TimeOut", tagValue, sizeof(tagValue), L'=', L','))
                 use_RpcMgmtSetComTimeout = Config_String2Bool(tagValue, use_RpcMgmtSetComTimeout);
         }
     }
@@ -883,18 +883,18 @@ _FX RPC_STATUS RpcRt_RpcBindingCreateW(
 
     // If there are any IpcTrace options set, then output this debug string
     WCHAR   wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
+    if (AsbxApi_QueryConf(NULL, L"IpcTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
     {
         WCHAR msg[512];
 
-        //Sbie_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingCreateW Endpoint = '%s', UUID = %s, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
-        Sbie_snwprintf(msg, 512, L"Endpoint = '%s', UUID = %s, BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'", 
+        //Asbx_snwprintf(msg, 512, L"Asbx p=%06d t=%06d RpcBindingCreateW Endpoint = '%s', UUID = %s, status = 0x%X\n", GetCurrentProcessId(), GetCurrentThreadId(),
+        Asbx_snwprintf(msg, 512, L"Endpoint = '%s', UUID = %s, BindingHandle = 0x%X, status = 0x%08X, timeout = %d, caller = '%s'", 
             Template && Template->StringEndpoint ? Template->StringEndpoint : L"null",
             StringUuid, *Binding, status, use_RpcMgmtSetComTimeout,
             CallingModule ? CallingModule : L"unknown");
 
         //OutputDebugString(msg);
-        SbieApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, msg);
+        AsbxApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, msg);
     }
 
     __sys_RpcStringFreeW(&StringUuid);
@@ -963,7 +963,7 @@ static RPC_STATUS RpcRt_RpcBindingFree(
 // RpcRt_NdrClientCallX
 //---------------------------------------------------------------------------
 
-void Sbie_StringFromGUID(const GUID* guid, WCHAR* str);
+void Asbx_StringFromGUID(const GUID* guid, WCHAR* str);
 
 void RpcRt_NdrClientCallX(const WCHAR* Function, void* ReturnAddress, PMIDL_STUB_DESC pStubDescriptor, PFORMAT_STRING pFormat, void** pStack)
 {
@@ -1004,21 +1004,21 @@ void RpcRt_NdrClientCallX(const WCHAR* Function, void* ReturnAddress, PMIDL_STUB
         if (rpcInterface)
         {
             WCHAR interfaceID[48];
-            Sbie_StringFromGUID(&rpcInterface->InterfaceId.SyntaxGUID, interfaceID);
+            Asbx_StringFromGUID(&rpcInterface->InterfaceId.SyntaxGUID, interfaceID);
 
-            Sbie_snwprintf(text, 512, L"Calling %s UUID = %s}, %d.%d, BindingHandle = 0x%X (%X), caller = '%s'", Function, interfaceID,
+            Asbx_snwprintf(text, 512, L"Calling %s UUID = %s}, %d.%d, BindingHandle = 0x%X (%X), caller = '%s'", Function, interfaceID,
                 rpcInterface->InterfaceId.SyntaxVersion.MajorVersion, rpcInterface->InterfaceId.SyntaxVersion.MinorVersion, pHandle ? *pHandle : NULL, HandleType, CallingModule);
         }
         else
         {
-            Sbie_snwprintf(text, 512, L"Calling %s caller = '%s'", Function, CallingModule);
+            Asbx_snwprintf(text, 512, L"Calling %s caller = '%s'", Function, CallingModule);
         }
     }
     __except (EXCEPTION_EXECUTE_HANDLER) {
-        Sbie_snwprintf(text, 512, L"Calling %s, caused log exception, caller = '%s'", Function, CallingModule);
+        Asbx_snwprintf(text, 512, L"Calling %s, caused log exception, caller = '%s'", Function, CallingModule);
     }
 
-    SbieApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, text);
+    AsbxApi_MonitorPutMsg(MONITOR_RPC | MONITOR_TRACE, text);
 }
 
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
@@ -1120,7 +1120,7 @@ ALIGNED BOOLEAN __cdecl RpcRt_Ndr64AsyncClientCallARM64(
         RpcRt_NdrClientCallX(L"Ndr64AsyncClientCall", ReturnAddress, pProxyInfo->pStubDesc, pProxyInfo->ProcFormatString, &pStack[1]);
     }
 
-    if (!SbieApi_QueryConfBool(NULL, L"NoUACProxy", FALSE))
+    if (!AsbxApi_QueryConfBool(NULL, L"NoUACProxy", FALSE))
     if (Dll_OsBuild >= 6000) {
         return Secure_CheckElevation((struct SECURE_UAC_ARGS*)pStack);
     }
@@ -1150,7 +1150,7 @@ ALIGNED BOOLEAN __cdecl RpcRt_Ndr64AsyncClientCall_x64(
         RpcRt_NdrClientCallX(L"Ndr64AsyncClientCall", ReturnAddress, pProxyInfo->pStubDesc, pProxyInfo->ProcFormatString, &pStack[1]);
     }
 
-    if (!SbieApi_QueryConfBool(NULL, L"NoUACProxy", FALSE))
+    if (!AsbxApi_QueryConfBool(NULL, L"NoUACProxy", FALSE))
     if (Dll_OsBuild >= 6000) {
         return Secure_CheckElevation((struct SECURE_UAC_ARGS*)pStack);
     }
@@ -1167,7 +1167,7 @@ ALIGNED BOOLEAN __cdecl RpcRt_NdrAsyncClientCall_x86(
         RpcRt_NdrClientCallX(L"NdrAsyncClientCall", ReturnAddress, pStubDescriptor, pFormat, &pStack[1]);
     }
 
-    if (!SbieApi_QueryConfBool(NULL, L"NoUACProxy", FALSE))
+    if (!AsbxApi_QueryConfBool(NULL, L"NoUACProxy", FALSE))
     if (Dll_OsBuild >= 6000) {
         return Secure_CheckElevation((struct SECURE_UAC_ARGS*)pStack);
     }

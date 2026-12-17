@@ -183,7 +183,7 @@ static CRITICAL_SECTION Gdi_CritSec;
 static WCHAR *Gdi_LastFontPath = NULL;
 
 static const WCHAR *Gdi_SplWow64InUseEventName =
-    SBIE_BOXED_ L"SplWow64InUse";
+    ASBX_BOXED_ L"SplWow64InUse";
 
 static volatile HANDLE Gdi_SplWow64InUseEvent = NULL;
 
@@ -275,8 +275,8 @@ _FX ULONG_PTR Gdi_GdiDllInitialize_Common(
     if (rc != 0) {
 
         WCHAR errtxt[48];
-        Sbie_snwprintf(errtxt, 48, L"GdiInit.%08p", (void*)rc);
-        SbieApi_Log(2205, errtxt);
+        Asbx_snwprintf(errtxt, 48, L"GdiInit.%08p", (void*)rc);
+        AsbxApi_Log(2205, errtxt);
     }
 
     return rc;
@@ -357,10 +357,10 @@ _FX void Gdi_SplWow64(BOOLEAN Register)
     // see GuiServer::SplWow64Slave
     //
 
-    // NoSbieDesk BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSandboxieDesktop", FALSE))
+    // NoAsbxDesk BEGIN
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoAsbxDesktop", FALSE))
         return;
-	// NoSbieDesk END
+	// NoAsbxDesk END
 
     GUI_SPLWOW64_REQ req;
     void *rpl;
@@ -520,9 +520,9 @@ _FX WCHAR *Gdi_GetFontPath(const WCHAR *path)
     if (hFile != INVALID_HANDLE_VALUE) {
 
         BOOLEAN is_copy;
-        NTSTATUS status = SbieDll_GetHandlePath(hFile, path1, &is_copy);
+        NTSTATUS status = AsbxDll_GetHandlePath(hFile, path1, &is_copy);
         if ((! NT_SUCCESS(status)) ||
-            (! SbieDll_TranslateNtToDosPath(path1))) {
+            (! AsbxDll_TranslateNtToDosPath(path1))) {
 
             wmemcpy(path1, path, path_len);
             path1[path_len] = L'\0';
@@ -539,9 +539,9 @@ _FX WCHAR *Gdi_GetFontPath(const WCHAR *path)
 
     path2 = File_TranslateDosToNtPath(path1);
     if (path2) {
-        ULONG mp_flags = SbieDll_MatchPath(L'f', path2);
+        ULONG mp_flags = AsbxDll_MatchPath(L'f', path2);
         if (PATH_IS_OPEN(mp_flags))
-            SbieApi_Log(2205, L"Font Path %S", path1);
+            AsbxApi_Log(2205, L"Font Path %S", path1);
         Dll_Free(path2);
     }
 
@@ -739,7 +739,7 @@ _FX void Gdi_AddFontsInBox(void)
         if (hFile != INVALID_HANDLE_VALUE) {
 
             BOOLEAN is_copy = FALSE;
-            NTSTATUS status = SbieDll_GetHandlePath(hFile, NULL, &is_copy);
+            NTSTATUS status = AsbxDll_GetHandlePath(hFile, NULL, &is_copy);
             if (NT_SUCCESS(status) && is_copy) {
 
                 Gdi_AddFontsInBox_2(hFile, WinFonts);
@@ -887,7 +887,7 @@ _FX BOOLEAN Gdi_InitZero(HMODULE module)
         Gdi_GdiDllInitialize = Gdi_GdiDllInitialize_XP;
 #endif
 
-    SBIEDLL_HOOK(Gdi_,GdiDllInitialize);
+    ASBXDLL_HOOK(Gdi_,GdiDllInitialize);
 
     return TRUE;
 }
@@ -916,7 +916,7 @@ _FX BOOLEAN Gdi_Full_Init_impl(HMODULE module, BOOLEAN full)
 
 	InitializeCriticalSection(&Gdi_CritSec);
 
-    Gui_UseBlockCapture = SbieApi_QueryConfBool(NULL, L"BlockScreenCapture", FALSE);
+    Gui_UseBlockCapture = AsbxApi_QueryConfBool(NULL, L"BlockScreenCapture", FALSE);
     if (Gui_UseBlockCapture)
         Gdi_InitDCCache();
 
@@ -961,31 +961,31 @@ _FX BOOLEAN Gdi_Full_Init_impl(HMODULE module, BOOLEAN full)
 	    DeleteDC = (P_DeleteDC)
 		    GetProcAddress(module, "DeleteDC");
 
-        SBIEDLL_HOOK(Gdi_,DeleteDC);
-        //SBIEDLL_HOOK(Gdi_,BitBlt);
-        //SBIEDLL_HOOK(Gdi_,StretchBlt);
-        //SBIEDLL_HOOK_GdI(TransparentBlt);
-        SBIEDLL_HOOK(Gdi_, CreateDCA);
-        SBIEDLL_HOOK(Gdi_, CreateDCW);
+        ASBXDLL_HOOK(Gdi_,DeleteDC);
+        //ASBXDLL_HOOK(Gdi_,BitBlt);
+        //ASBXDLL_HOOK(Gdi_,StretchBlt);
+        //ASBXDLL_HOOK_GdI(TransparentBlt);
+        ASBXDLL_HOOK(Gdi_, CreateDCA);
+        ASBXDLL_HOOK(Gdi_, CreateDCW);
     }
 	
 #ifndef _WIN64
 
     else if (Dll_OsBuild >= 8400) {
-		SBIEDLL_HOOK(Gdi_, CreateDCW);
+		ASBXDLL_HOOK(Gdi_, CreateDCW);
     }
 	
 #endif ! _WIN64
 
-	SBIEDLL_HOOK(Gdi_, GdiAddFontResourceW);
+	ASBXDLL_HOOK(Gdi_, GdiAddFontResourceW);
 
-	SBIEDLL_HOOK(Gdi_, RemoveFontResourceExW);
+	ASBXDLL_HOOK(Gdi_, RemoveFontResourceExW);
 
 	if (GetFontResourceInfoW) {
-		SBIEDLL_HOOK(Gdi_, GetFontResourceInfoW);
+		ASBXDLL_HOOK(Gdi_, GetFontResourceInfoW);
 	}
 
-	SBIEDLL_HOOK(Gdi_, CreateScalableFontResourceW);
+	ASBXDLL_HOOK(Gdi_, CreateScalableFontResourceW);
 
 	//
 	// enumerate
@@ -1002,10 +1002,10 @@ _FX BOOLEAN Gdi_Full_Init_impl(HMODULE module, BOOLEAN full)
 			GetProcAddress(module, "GetStockObject");
 	}
 
-	SBIEDLL_HOOK(Gdi_, EnumFontFamiliesExA);
-	SBIEDLL_HOOK(Gdi_, EnumFontFamiliesExW);
+	ASBXDLL_HOOK(Gdi_, EnumFontFamiliesExA);
+	ASBXDLL_HOOK(Gdi_, EnumFontFamiliesExW);
 	if (full) {
-		SBIEDLL_HOOK(Gdi_, GetStockObject);
+		ASBXDLL_HOOK(Gdi_, GetStockObject);
 	}
 
 	__sys_GetEnhMetaFileBits = (P_GetEnhMetaFileBits)

@@ -1486,8 +1486,8 @@ _FX NTSTATUS File_GetMergedInformation(
 
         //if (ptr_info->FileId.QuadPart == -1) {
         //    WCHAR msg[1024];
-        //    Sbie_snwprintf(msg, 1024, L"File_MergeDummy simulate %s", ptr_info->FileName);
-        //    SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
+        //    Asbx_snwprintf(msg, 1024, L"File_MergeDummy simulate %s", ptr_info->FileName);
+        //    AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, msg);
         //}
 
         if (File_Delete_v2) {
@@ -2099,7 +2099,7 @@ _FX NTSTATUS File_NtCloseImpl(HANDLE FileHandle)
                 // than a file handle
                 //
 
-                if (SbieDll_TranslateNtToDosPath(DeletePath)) {
+                if (AsbxDll_TranslateNtToDosPath(DeletePath)) {
                     len = wcslen(DeletePath);
                     wmemmove(DeletePath + 4, DeletePath, len + 1);
                     wmemcpy(DeletePath, File_BQQB, 4);
@@ -2829,7 +2829,7 @@ _FX NTSTATUS File_NtQueryVolumeInformationFile(
 
     // NtQueryObject on a named pipe handle can hang when it is in pending read/write. See P.71 NT/2000 Native API Reference
     // If the caller only asks about FileFsDeviceInformation and it is a named pipe, hook can return right away without the 
-    // need to wait on NtQueryObject called by SbieDll_GetHandlePath
+    // need to wait on NtQueryObject called by AsbxDll_GetHandlePath
     if (FsInformationClass == FileFsDeviceInformation && Length >= sizeof(FILE_FS_DEVICE_INFORMATION))
     {
         FILE_FS_DEVICE_INFORMATION devInfo = { 0 };
@@ -2854,12 +2854,12 @@ _FX NTSTATUS File_NtQueryVolumeInformationFile(
 
     handle = FileHandle;
 
-    status = SbieDll_GetHandlePath(FileHandle, NULL, &IsBoxedPath);
+    status = AsbxDll_GetHandlePath(FileHandle, NULL, &IsBoxedPath);
     if (IsBoxedPath && (
             NT_SUCCESS(status) || (status == STATUS_BAD_INITIAL_PC))) {
         
         path = Dll_AllocTemp(8192);
-        status = SbieDll_GetHandlePath(FileHandle, path, NULL);
+        status = AsbxDll_GetHandlePath(FileHandle, path, NULL);
         if (NT_SUCCESS(status)) {
 
             const FILE_DRIVE *drive =
@@ -3133,7 +3133,7 @@ _FX NTSTATUS File_SetReparsePoint(
         
         if (Data->ReparseTag == IO_REPARSE_TAG_SYMLINK) {
 
-            SbieDll_TranslateNtToDosPath(NewSubstituteNameBuffer);
+            AsbxDll_TranslateNtToDosPath(NewSubstituteNameBuffer);
             memmove(NewSubstituteNameBuffer + 4, NewSubstituteNameBuffer, (wcslen(NewSubstituteNameBuffer) + 1) * sizeof(wchar_t));
             wcsncpy(NewSubstituteNameBuffer, L"\\??\\", 4);
         }
@@ -3221,7 +3221,7 @@ _FX NTSTATUS File_SetReparsePoint(
         req->dst_path_ofs = dst_ofs;
         req->dst_path_len = wcslen(dst_path) * sizeof(WCHAR);
 
-        rpl = SbieDll_CallServer(&req->h);
+        rpl = AsbxDll_CallServer(&req->h);
 
         Dll_Free(req);
 

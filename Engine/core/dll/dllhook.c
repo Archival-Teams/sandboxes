@@ -43,7 +43,7 @@
 
 ULONG_PTR  DLL_FindWow64Target(ULONG_PTR address);
 
-BOOLEAN SbieDll_FuncSkipHook(const char* func);
+BOOLEAN AsbxDll_FuncSkipHook(const char* func);
 
 //---------------------------------------------------------------------------
 // Variables
@@ -103,11 +103,11 @@ static const WCHAR *_fmt2 = L"%s (%d, %d)";
 
 
 //---------------------------------------------------------------------------
-// SbieApi_HookInit
+// AsbxApi_HookInit
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_HookInit()
+_FX void AsbxDll_HookInit()
 {
     InitializeCriticalSection(&Dll_ModuleHooks_CritSec);
     List_Init(&Dll_ModuleHooks);
@@ -135,11 +135,11 @@ _FX BOOLEAN Dll_FreeUnusedHooks(void)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetModuleHookAndLock
+// AsbxDll_GetModuleHookAndLock
 //---------------------------------------------------------------------------
 
 
-_FX MODULE_HOOK* SbieDll_GetModuleHookAndLock(HMODULE module, ULONG tag)
+_FX MODULE_HOOK* AsbxDll_GetModuleHookAndLock(HMODULE module, ULONG tag)
 {
     //
     // Get the module hook resource for this module, if module is NULL
@@ -186,12 +186,12 @@ _FX MODULE_HOOK* SbieDll_GetModuleHookAndLock(HMODULE module, ULONG tag)
 }
 
 //---------------------------------------------------------------------------
-// SbieDll_GetHookTable
+// AsbxDll_GetHookTable
 //---------------------------------------------------------------------------
 
 
 #ifdef _WIN64
-_FX VECTOR_TABLE* SbieDll_GetHookTable(MODULE_HOOK* mod_hook, ULONG_PTR target, __int64 maxDelta, BOOLEAN longRange)
+_FX VECTOR_TABLE* AsbxDll_GetHookTable(MODULE_HOOK* mod_hook, ULONG_PTR target, __int64 maxDelta, BOOLEAN longRange)
 {
     ULONG_PTR diff;
     __int64 delta;
@@ -231,7 +231,7 @@ _FX VECTOR_TABLE* SbieDll_GetHookTable(MODULE_HOOK* mod_hook, ULONG_PTR target, 
 
                 ptrVTable = Pool_Alloc(mod_hook->pool, sizeof(VECTOR_TABLE));
                 if (!ptrVTable) {
-                    //SbieApi_Log(2303, _fmt1, SourceFuncName, 53);
+                    //AsbxApi_Log(2303, _fmt1, SourceFuncName, 53);
                     break;
                 }
 
@@ -313,7 +313,7 @@ _FX VECTOR_TABLE* SbieDll_GetHookTable(MODULE_HOOK* mod_hook, ULONG_PTR target, 
             }
         }
         else { // fail and disable vtable if it could not be initialized
-            //SbieApi_Log(2303, _fmt1, SourceFuncName, 888);
+            //AsbxApi_Log(2303, _fmt1, SourceFuncName, 888);
             ptrVTable = NULL;
             break;
         }
@@ -330,11 +330,11 @@ _FX VECTOR_TABLE* SbieDll_GetHookTable(MODULE_HOOK* mod_hook, ULONG_PTR target, 
 #ifndef _M_ARM64
 
 //---------------------------------------------------------------------------
-// SbieApi_HookTramp
+// AsbxApi_HookTramp
 //---------------------------------------------------------------------------
 
 
-_FX LONG SbieApi_HookTramp(void *Source, void *Trampoline)
+_FX LONG AsbxApi_HookTramp(void *Source, void *Trampoline)
 {
 	NTSTATUS status;
 #ifdef _WIN64
@@ -353,11 +353,11 @@ _FX LONG SbieApi_HookTramp(void *Source, void *Trampoline)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_Hook_x86
+// AsbxDll_Hook_x86
 //---------------------------------------------------------------------------
 
 
-_FX void *SbieDll_Hook_x86(
+_FX void *AsbxDll_Hook_x86(
     const char *SourceFuncName, void *SourceFunc, void *DetourFunc, HMODULE module)
 {
     UCHAR *tramp, *func = NULL;
@@ -376,7 +376,7 @@ _FX void *SbieDll_Hook_x86(
     //
 
     if (! SourceFunc) {
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 1);
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 1);
         return NULL;
     }
 
@@ -403,7 +403,7 @@ _FX void *SbieDll_Hook_x86(
         diff = *(LONG *)((ULONG_PTR)SourceFunc + 1);
         target = (ULONG_PTR)SourceFunc + diff + 5;
         if (target == (ULONG_PTR)DetourFunc) {
-            SbieApi_Log(2303, _fmt1, SourceFuncName, 4);
+            AsbxApi_Log(2303, _fmt1, SourceFuncName, 4);
             return NULL;
         }
 
@@ -424,7 +424,7 @@ _FX void *SbieDll_Hook_x86(
         ++func;
         if (! VirtualProtect(func, 4, PAGE_EXECUTE_READWRITE, &prot)) {
             ULONG err = GetLastError();
-            SbieApi_Log(2303, _fmt2, SourceFuncName, 31, err);
+            AsbxApi_Log(2303, _fmt2, SourceFuncName, 31, err);
             return NULL;
         }
         *(ULONG *)func = (ULONG)diff;
@@ -484,14 +484,14 @@ skip_e9_rewrite: ;
         target = (ULONG_PTR)SourceFunc + 6 + diff;
         orig_addr = (void *)*(ULONG_PTR *)target;
         if (orig_addr == DetourFunc) {
-            SbieApi_Log(2303, _fmt1, SourceFuncName, 4);
+            AsbxApi_Log(2303, _fmt1, SourceFuncName, 4);
             return NULL;
         }
 
         func = (UCHAR *)target;
         if (! VirtualProtect(func, 8, PAGE_EXECUTE_READWRITE, &prot)) {
             ULONG err = GetLastError();
-            SbieApi_Log(2303, _fmt2, SourceFuncName, 32, err);
+            AsbxApi_Log(2303, _fmt2, SourceFuncName, 32, err);
             return NULL;
         }
         *(ULONG_PTR *)target = (ULONG_PTR)DetourFunc;
@@ -507,9 +507,9 @@ skip_e9_rewrite: ;
     // Get the module hook object and obtain lock on critical section
     //
 
-    MODULE_HOOK* mod_hook = SbieDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
+    MODULE_HOOK* mod_hook = AsbxDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
     if (!mod_hook) {
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 5);
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 5);
         goto finish;
     }
     
@@ -530,7 +530,7 @@ skip_e9_rewrite: ;
         //UCHAR *NewDetour = Dll_AllocCode128();
         UCHAR *NewDetour = Pool_Alloc(mod_hook->pool, 128);
         if (! NewDetour) {
-            SbieApi_Log(2305, NULL);
+            AsbxApi_Log(2305, NULL);
             goto finish;
         }
 
@@ -579,12 +579,12 @@ skip_e9_rewrite: ;
     //tramp = Dll_AllocCode128();
     tramp = Pool_Alloc(mod_hook->pool, 128);
     if (! tramp /*|| !VirtualProtect(tramp, 128, PAGE_EXECUTE_READWRITE, &dummy_prot)*/) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         goto finish;
     }
 
-    if (SbieApi_HookTramp(SourceFunc, tramp) != 0) {
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 2);
+    if (AsbxApi_HookTramp(SourceFunc, tramp) != 0) {
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 2);
         goto finish;
     }
 
@@ -614,7 +614,7 @@ skip_e9_rewrite: ;
 
         if (!VirtualProtect(RegionBase, RegionSize, PAGE_EXECUTE_READWRITE, &prot)) {
             ULONG err = GetLastError();
-            SbieApi_Log(2303, _fmt2, SourceFuncName, 33, err);
+            AsbxApi_Log(2303, _fmt2, SourceFuncName, 33, err);
             func = NULL;
             goto finish;
         }
@@ -669,10 +669,10 @@ skip_e9_rewrite: ;
         
         target = (ULONG_PTR)&func[6];
 
-        VECTOR_TABLE* ptrVTable = SbieDll_GetHookTable(mod_hook, target, 0x80000000, TRUE);
+        VECTOR_TABLE* ptrVTable = AsbxDll_GetHookTable(mod_hook, target, 0x80000000, TRUE);
         if (!ptrVTable) {
             // OutputDebugStringA("Memory alloc failed: 12 Byte Patch Disabled\n");
-            SbieApi_Log(2303, _fmt1, SourceFuncName, 999);
+            AsbxApi_Log(2303, _fmt1, SourceFuncName, 999);
             func = NULL;
             goto finish;
         }
@@ -875,11 +875,11 @@ PBYTE arm64_detour_gen_brk(PBYTE pbCode, PBYTE pbLimit)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_Hook_arm
+// AsbxDll_Hook_arm
 //---------------------------------------------------------------------------
 
 
-void* SbieDll_Hook_arm(
+void* AsbxDll_Hook_arm(
     const char* SourceFuncName, void* SourceFunc, void* DetourFunc, HMODULE module)
 {
     UCHAR *tramp, *func = NULL;
@@ -894,7 +894,7 @@ void* SbieDll_Hook_arm(
     //
 
     if (! SourceFunc) {
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 1);
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 1);
         return NULL;
     }
 
@@ -903,12 +903,12 @@ void* SbieDll_Hook_arm(
     //
 
 #ifdef _M_ARM64EC
-    MODULE_HOOK* mod_hook = SbieDll_GetModuleHookAndLock(module, (tzuk & 0xFFFFFF00) | 0xEC); // 0xEC - executable ARM64 Emulation Compatible
+    MODULE_HOOK* mod_hook = AsbxDll_GetModuleHookAndLock(module, (tzuk & 0xFFFFFF00) | 0xEC); // 0xEC - executable ARM64 Emulation Compatible
 #else
-    MODULE_HOOK* mod_hook = SbieDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
+    MODULE_HOOK* mod_hook = AsbxDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
 #endif
     if (!mod_hook) {
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 5);
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 5);
         goto finish;
     }
 
@@ -917,7 +917,7 @@ void* SbieDll_Hook_arm(
     //
     tramp = Pool_Alloc(mod_hook->pool, sizeof(DETOUR_TRAMPOLINE));
     if (! tramp /*|| !VirtualProtect(tramp, sizeof(DETOUR_TRAMPOLINE), PAGE_EXECUTE_READWRITE, &dummy_prot)*/) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         goto finish;
     }
 
@@ -1039,7 +1039,7 @@ void* SbieDll_Hook_arm(
     //if (cbTarget < cbJump || nAlign > ARRAYSIZE(pTrampoline->rAlign)) {
     if (nAlign > ARRAYSIZE(pTrampoline->rAlign)) {
         // Too few instructions.
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 2);
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 2);
         goto finish;
     }
 
@@ -1049,7 +1049,7 @@ void* SbieDll_Hook_arm(
 
     if (cbTarget > sizeof(pTrampoline->rbCode) - cbJump) {
         // Too many instructions.
-        SbieApi_Log(2303, _fmt1, SourceFuncName, 3);
+        AsbxApi_Log(2303, _fmt1, SourceFuncName, 3);
         goto finish;
     }
 
@@ -1077,7 +1077,7 @@ void* SbieDll_Hook_arm(
 
     if (!VirtualProtect(RegionBase, RegionSize, PAGE_EXECUTE_READWRITE, &prot)) {
         ULONG err = GetLastError();
-        SbieApi_Log(2303, _fmt2, SourceFuncName, 33, err);
+        AsbxApi_Log(2303, _fmt2, SourceFuncName, 33, err);
         func = NULL;
         goto finish;
     }
@@ -1112,10 +1112,10 @@ void* SbieDll_Hook_arm(
 
         target = (ULONG_PTR)&func[0];
 
-        VECTOR_TABLE* ptrVTable = SbieDll_GetHookTable(mod_hook, target, 0x08000000, FALSE); // +/-128MB
+        VECTOR_TABLE* ptrVTable = AsbxDll_GetHookTable(mod_hook, target, 0x08000000, FALSE); // +/-128MB
         if (!ptrVTable) {
             // OutputDebugStringA("Memory alloc failed: 12 Byte Patch Disabled\n");
-            SbieApi_Log(2303, _fmt1, SourceFuncName, 999);
+            AsbxApi_Log(2303, _fmt1, SourceFuncName, 999);
             func = NULL;
             goto finish;
         }
@@ -1170,7 +1170,7 @@ finish:
 
 
 //---------------------------------------------------------------------------
-// SbieDll_HookFunc
+// AsbxDll_HookFunc
 //---------------------------------------------------------------------------
 
 #define HOOK_STAT_CHROME        0x00000001
@@ -1224,7 +1224,7 @@ static BOOLEAN Hook_IsCodeAddress(void* address)
 }
 
 
-_FX void *SbieDll_HookFunc(
+_FX void *AsbxDll_HookFunc(
     const char *SourceFuncName, void *SourceFunc, void *DetourFunc, HMODULE module, DWORD* pHookStats)
 {
     //
@@ -1246,7 +1246,7 @@ _FX void *SbieDll_HookFunc(
             //    // skip hooking if we are a already pre hooked worker process
             //    return (void*)-1;
             //}
-            //SbieApi_Log(2328, _fmt1, SourceFuncName, ChromeError);
+            //AsbxApi_Log(2328, _fmt1, SourceFuncName, ChromeError);
             if (pHookStats) *pHookStats |= HOOK_STAT_CHROME_FAIL;
         }
     }
@@ -1270,64 +1270,64 @@ _FX void *SbieDll_HookFunc(
     // therefore any Nt function hooks must be set up from the get go
     //
 
-    extern ULONG* SbieApi_SyscallPtr;
-    if (module == Dll_Ntdll && *(USHORT*)&SourceFuncName[0] == 'tN' && SbieApi_SyscallPtr) {
+    extern ULONG* AsbxApi_SyscallPtr;
+    if (module == Dll_Ntdll && *(USHORT*)&SourceFuncName[0] == 'tN' && AsbxApi_SyscallPtr) {
 
         if (pHookStats) *pHookStats |= HOOK_STAT_SYSCALL;
 
         USHORT index = Hook_GetSysCallIndex(SourceFunc);
         if (index != 0xFFFF) {
 
-            ULONG SbieDll_GetSysCallOffset(const ULONG *SyscallPtr, ULONG syscall_index);
-            ULONG offset = SbieDll_GetSysCallOffset(SbieApi_SyscallPtr, index);
+            ULONG AsbxDll_GetSysCallOffset(const ULONG *SyscallPtr, ULONG syscall_index);
+            ULONG offset = AsbxDll_GetSysCallOffset(AsbxApi_SyscallPtr, index);
             if (offset) {
 
                 void* SourceFuncEC = (void*)((UINT_PTR)Dll_Ntdll + offset);
-                return SbieDll_Hook_arm(SourceFuncName, SourceFuncEC, DetourFunc, module);
+                return AsbxDll_Hook_arm(SourceFuncName, SourceFuncEC, DetourFunc, module);
             }
             //else // hook disabled in driver like NtTerminateProcess
-            //    SbieApi_Log(2303, _fmt2, SourceFuncName, 69, 2);
+            //    AsbxApi_Log(2303, _fmt2, SourceFuncName, 69, 2);
         }
         else
-            SbieApi_Log(2303, _fmt2, SourceFuncName, 69, 1);
+            AsbxApi_Log(2303, _fmt2, SourceFuncName, 69, 1);
     }
     else
     {
         void* SourceFuncEC = Hook_GetFFSTarget(SourceFunc);
         if (SourceFuncEC) {
     
-            return SbieDll_Hook_arm(SourceFuncName, SourceFuncEC, DetourFunc, module);
+            return AsbxDll_Hook_arm(SourceFuncName, SourceFuncEC, DetourFunc, module);
         }
         else
         {
             if(strcmp(SourceFuncName, "ShellExecuteExW") != 0) // for these functions its fine
-                SbieApi_Log(2329, _fmt1, SourceFuncName, 1);
+                AsbxApi_Log(2329, _fmt1, SourceFuncName, 1);
             if (pHookStats) *pHookStats |= HOOK_STAT_NO_FFS;
         }
     }
 
 #endif
 #ifdef _M_ARM64
-    return SbieDll_Hook_arm(SourceFuncName, SourceFunc, DetourFunc, module);
+    return AsbxDll_Hook_arm(SourceFuncName, SourceFunc, DetourFunc, module);
 #else
-    return SbieDll_Hook_x86(SourceFuncName, SourceFunc, DetourFunc, module);
+    return AsbxDll_Hook_x86(SourceFuncName, SourceFunc, DetourFunc, module);
 #endif
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_Hook
+// AsbxDll_Hook
 //---------------------------------------------------------------------------
 
 
-_FX void *SbieDll_Hook(
+_FX void *AsbxDll_Hook(
     const char *SourceFuncName, void *SourceFunc, void *DetourFunc, HMODULE module)
 {
     const WCHAR* ModuleName = NULL;
     DWORD HookStats = 0;
     void* func = NULL;
 
-    if (SbieDll_FuncSkipHook(SourceFuncName)) {
+    if (AsbxDll_FuncSkipHook(SourceFuncName)) {
         HookStats = HOOK_STAT_SKIPPED;
         func = SourceFunc;
         goto finish;
@@ -1346,9 +1346,9 @@ _FX void *SbieDll_Hook(
         ModuleName = Trace_FindModuleByAddress((void*)module);
 
 #ifdef _M_ARM64EC
-        MODULE_HOOK* mod_hook = SbieDll_GetModuleHookAndLock(module, (tzuk & 0xFFFFFF00) | 0xEC); // 0xEC - executable ARM64 Emulation Compatible
+        MODULE_HOOK* mod_hook = AsbxDll_GetModuleHookAndLock(module, (tzuk & 0xFFFFFF00) | 0xEC); // 0xEC - executable ARM64 Emulation Compatible
 #else
-        MODULE_HOOK* mod_hook = SbieDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
+        MODULE_HOOK* mod_hook = AsbxDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
 #endif
 
         TRACE_ENTRY* pTrace = Pool_Alloc(mod_hook->pool, sizeof(TRACE_ENTRY));
@@ -1378,10 +1378,10 @@ _FX void *SbieDll_Hook(
         // store full function name
         int len;
         if (ModuleName) {
-            len = Sbie_snprintf(ip.pB, 96, "%S!%s", ModuleName, SourceFuncName);
+            len = Asbx_snprintf(ip.pB, 96, "%S!%s", ModuleName, SourceFuncName);
             pTrace->name = ip.pB + wcslen(ModuleName) + 1;
         } else {
-            len = Sbie_snprintf(ip.pB, 96, "%s", SourceFuncName);
+            len = Asbx_snprintf(ip.pB, 96, "%s", SourceFuncName);
             pTrace->name = ip.pB + 1;
         }
         ip.pB += len + 1;
@@ -1429,7 +1429,7 @@ _FX void *SbieDll_Hook(
     // install the hook
     //
 
-    func = SbieDll_HookFunc(SourceFuncName, SourceFunc, DetourFunc, module, &HookStats);
+    func = AsbxDll_HookFunc(SourceFuncName, SourceFunc, DetourFunc, module, &HookStats);
 
     //if (func == (void*)-1) {
     //    HookStats = HOOK_STAT_SKIPPED;
@@ -1457,7 +1457,7 @@ finish:
         WCHAR dbg[1024];
 		WCHAR* dbg_ptr = dbg;
 		size_t dbg_size = ARRAYSIZE(dbg);
-        int len = Sbie_snwprintf(dbg_ptr, dbg_size, L"%sHooking%s: %s!%S", 
+        int len = Asbx_snwprintf(dbg_ptr, dbg_size, L"%sHooking%s: %s!%S", 
             !func ? L"FAILED " : (HookStats & HOOK_STAT_SKIPPED) ? L"Skipped " : L"", 
             (HookStats & HOOK_STAT_TRACE) ? L" (trace)" : L"", 
             ModuleName ? ModuleName : L"unknown", 
@@ -1465,23 +1465,23 @@ finish:
 		dbg_ptr += len;
 		dbg_size -= len;
         if (HookStats & HOOK_STAT_CHROME_FAIL) {
-            len = Sbie_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Unresolved)");
+            len = Asbx_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Unresolved)");
             dbg_ptr += len;
             dbg_size -= len;
         }
         else if (HookStats & HOOK_STAT_CHROME) {
-            len = Sbie_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Hooked)");
+            len = Asbx_snwprintf(dbg_ptr, dbg_size, L" (Chrome Hook Hooked)");
             dbg_ptr += len;
             dbg_size -= len;
         }
 #ifdef _M_ARM64EC
         if (HookStats & HOOK_STAT_NO_FFS) {
-            len = Sbie_snwprintf(dbg_ptr, dbg_size, L" FFS Target not found, hooked x86 code instead");
+            len = Asbx_snwprintf(dbg_ptr, dbg_size, L" FFS Target not found, hooked x86 code instead");
             dbg_ptr += len;
             dbg_size -= len;
         }
 #endif
-        SbieApi_MonitorPutMsg(MONITOR_HOOK | MONITOR_TRACE | ((HookStats & HOOK_STAT_SKIPPED) ? MONITOR_OPEN : 0), dbg);
+        AsbxApi_MonitorPutMsg(MONITOR_HOOK | MONITOR_TRACE | ((HookStats & HOOK_STAT_SKIPPED) ? MONITOR_OPEN : 0), dbg);
     }
 
     return func;
@@ -1489,11 +1489,11 @@ finish:
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsTraced
+// AsbxDll_IsTraced
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_IsTraced(const char* name, MODULE_HOOK* mod_hook)
+_FX BOOLEAN AsbxDll_IsTraced(const char* name, MODULE_HOOK* mod_hook)
 {
     TRACE_ENTRY* entry = List_Head(&mod_hook->trace);
     while (entry) {
@@ -1511,12 +1511,12 @@ _FX BOOLEAN SbieDll_IsTraced(const char* name, MODULE_HOOK* mod_hook)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_TraceModule
+// AsbxDll_TraceModule
 //---------------------------------------------------------------------------
 
 DWORD64 FindImagePosition(DWORD rva, void* pNTHeader, DWORD64 imageBase);
 
-_FX void SbieDll_TraceModule(HMODULE module)
+_FX void AsbxDll_TraceModule(HMODULE module)
 {
     if (Dll_ApiTrace) {
 
@@ -1525,14 +1525,14 @@ _FX void SbieDll_TraceModule(HMODULE module)
         //
 
         const WCHAR* ModuleName = Trace_FindModuleByAddress((void*)module);
-        if (!SbieDll_CheckStringInList(ModuleName, NULL, L"ApiTraceDll"))
+        if (!AsbxDll_CheckStringInList(ModuleName, NULL, L"ApiTraceDll"))
             return;
 
         //
         // Check the mod_hook->trace list and add tracing to functions which has not yet been hooked
         // 
 
-        MODULE_HOOK* mod_hook = SbieDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
+        MODULE_HOOK* mod_hook = AsbxDll_GetModuleHookAndLock(module, tzuk | 0xFF); // 0xFF - executable
 
         ULONG_PTR DllBase = (ULONG_PTR)module;
 
@@ -1563,17 +1563,17 @@ _FX void SbieDll_TraceModule(HMODULE module)
                     char* name = (char*)((DWORD64)exports + names[i] - dir0->VirtualAddress);
                     if (*name == '_' || *name == '?') continue;
 
-                    if (SbieDll_IsTraced(name, mod_hook))
+                    if (AsbxDll_IsTraced(name, mod_hook))
                         continue;
 
-                    if (SbieDll_CheckStringInListA(name, NULL, L"ApiSkipTrace"))
+                    if (AsbxDll_CheckStringInListA(name, NULL, L"ApiSkipTrace"))
                         continue;
 
                     if (ordinals[i] < exports->NumberOfFunctions) {
 
                         ULONG_PTR proc = DllBase + functions[ordinals[i]];
 
-                        SbieDll_Hook(name, (void*)proc, NULL, module);
+                        AsbxDll_Hook(name, (void*)proc, NULL, module);
                     }
                 }
             }
@@ -1585,11 +1585,11 @@ _FX void SbieDll_TraceModule(HMODULE module)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_UnHookModule
+// AsbxDll_UnHookModule
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_UnHookModule(HMODULE module)
+_FX void AsbxDll_UnHookModule(HMODULE module)
 {
     EnterCriticalSection(&Dll_ModuleHooks_CritSec);
 
@@ -1630,11 +1630,11 @@ _FX void SbieDll_UnHookModule(HMODULE module)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FuncSkipHook
+// AsbxDll_FuncSkipHook
 //---------------------------------------------------------------------------
 
 
-BOOLEAN SbieDll_FuncSkipHook(const char* func)
+BOOLEAN AsbxDll_FuncSkipHook(const char* func)
 {
     static const WCHAR* setting = L"FuncSkipHook";
 
@@ -1644,7 +1644,7 @@ BOOLEAN SbieDll_FuncSkipHook(const char* func)
     WCHAR buf[66];
     ULONG index = 0;
     while (1) {
-        NTSTATUS status = SbieApi_QueryConfAsIs(NULL, setting, index, buf, 64 * sizeof(WCHAR));
+        NTSTATUS status = AsbxApi_QueryConfAsIs(NULL, setting, index, buf, 64 * sizeof(WCHAR));
         if (NT_SUCCESS(status)) {
             WCHAR* ptr = buf;
             for (const char* tmp = func; *ptr && *tmp && *ptr == *tmp; ptr++, tmp++);
@@ -1682,7 +1682,7 @@ _FX BOOLEAN Dll_SkipHook(const WCHAR *HookName)
 
         HookTextInit = FALSE;
 
-		SbieDll_GetSettingsForName(NULL, Dll_ImageName, L"SkipHook", HookText, sizeof(HookText), L"");
+		AsbxDll_GetSettingsForName(NULL, Dll_ImageName, L"SkipHook", HookText, sizeof(HookText), L"");
     } 
     
     //
@@ -1876,7 +1876,7 @@ _FX void Dll_FixWow64Syscall(void)
     static UCHAR *_code = NULL;
 
     // NoSysCallHooks BEGIN
-    if(Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"NoSysCallHooks", FALSE))
+    if(Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"NoSysCallHooks", FALSE))
         return;
     // NoSysCallHooks END
 
@@ -1885,7 +1885,7 @@ _FX void Dll_FixWow64Syscall(void)
     // thunk 0 calls the corresponding NtXxx export in the 64-bit ntdll.
     // other thunks issue the syscall instruction directly and are probably
     // intended as an optimization.  we want all 32-bit syscalls to go
-    // through our SbieLow syscall interface, so we need to always force
+    // through our AsbxLow syscall interface, so we need to always force
     // use of thunk 0 rather than the optimization thunks.
     //
     // fs:[0xC0] stores the address of wow64cpu!X86SwitchTo64BitMode which
@@ -2069,13 +2069,13 @@ _FX ULONG_PTR  DLL_FindWow64Target(ULONG_PTR address)
 #endif ! _WIN64
 
 
-_FX VOID SbieDll_DumpProlog(void* addr, const wchar_t* func)
+_FX VOID AsbxDll_DumpProlog(void* addr, const wchar_t* func)
 {
     wchar_t buffer[1024];
     wchar_t* ptr = buffer;
-    ptr += Sbie_snwprintf(ptr, 256, L"%S: %p ", func, addr);
+    ptr += Asbx_snwprintf(ptr, 256, L"%S: %p ", func, addr);
     for (int i = 0; i < 48; i++)
-        ptr += Sbie_snwprintf(ptr, 16, L"%02x", ((BYTE*)addr)[i]);
+        ptr += Asbx_snwprintf(ptr, 16, L"%02x", ((BYTE*)addr)[i]);
     wcscat(buffer, L"\r\n");
     OutputDebugStringW(buffer);
 }

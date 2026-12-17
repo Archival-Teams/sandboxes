@@ -21,21 +21,21 @@
 //---------------------------------------------------------------------------
 
 
-#ifndef _MY_SBIEINISERVER_H
-#define _MY_SBIEINISERVER_H
+#ifndef _MY_ASBXINISERVER_H
+#define _MY_ASBXINISERVER_H
 
 
 #include "PipeServer.h"
 
 
-class SbieIniServer
+class AsbxIniServer
 {
 
 public:
 
-    SbieIniServer(PipeServer *pipeServer);
+    AsbxIniServer(PipeServer *pipeServer);
 
-    ~SbieIniServer();
+    ~AsbxIniServer();
 
     static void NotifyConfigReloaded();
 
@@ -101,14 +101,14 @@ protected:
 protected:
 
     CRITICAL_SECTION m_critsec;
-    static SbieIniServer* m_instance;
+    static AsbxIniServer* m_instance;
     WCHAR m_username[256];
     WCHAR m_sectionname[128];
-    class CIniFile* m_pSbieIni;
+    class CIniFile* m_pAsbxIni;
     HANDLE m_hLockFile;
     ULONG m_session_id;
 
 };
 
 
-#endif /* _MY_SBIEINISERVER_H */
+#endif /* _MY_ASBXINISERVER_H */

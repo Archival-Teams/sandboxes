@@ -21,8 +21,8 @@
 //---------------------------------------------------------------------------
 
 
-#ifndef _MY_SBIEDLL_H
-#define _MY_SBIEDLL_H
+#ifndef _MY_ASBXDLL_H
+#define _MY_ASBXDLL_H
 
 
 #include "asbxapi.h"
@@ -33,8 +33,8 @@ extern "C" {
 #endif
 
 
-#ifndef SBIEDLL_EXPORT
-#define SBIEDLL_EXPORT  __declspec(dllexport)
+#ifndef ASBXDLL_EXPORT
+#define ASBXDLL_EXPORT  __declspec(dllexport)
 #endif
 
 
@@ -46,10 +46,10 @@ extern "C" {
 
 #define TokenElevationTypeNone 99
 
-#define ENV_VAR_PFX            L"00000000_" SBIE L"_"
+#define ENV_VAR_PFX            L"00000000_" ASBX L"_"
 #define DATA_SLOTS 5
-#define SESSION_PROCESS L"SboxSession"
-#define SBIE_DLL_HANDLE_PATH_BUFFER_BYTES 8192
+#define SESSION_PROCESS L"AsbxSession"
+#define ASBX_DLL_HANDLE_PATH_BUFFER_BYTES 8192
 
 typedef struct _PROCESS_DATA {
     ULONG tid;
@@ -68,59 +68,59 @@ PROCESS_DATA *my_findProcessData(WCHAR *name,int createNew);
 // Functions (DllMain)
 //---------------------------------------------------------------------------
 
-SBIEDLL_EXPORT  void SbieDll_HookInit();
+ASBXDLL_EXPORT  void AsbxDll_HookInit();
 
-SBIEDLL_EXPORT  void *SbieDll_Hook(
+ASBXDLL_EXPORT  void *AsbxDll_Hook(
     const char *SourceFuncName, void *SourceFunc, void *DetourFunc, HMODULE module);
 
-#define SBIEDLL_HOOK(pfx,proc)                  \
+#define ASBXDLL_HOOK(pfx,proc)                  \
     *(ULONG_PTR *)&__sys_##proc = (ULONG_PTR)   \
-        SbieDll_Hook(#proc, proc, pfx##proc, module);   \
+        AsbxDll_Hook(#proc, proc, pfx##proc, module);   \
     if (! __sys_##proc) return FALSE;
 
-SBIEDLL_EXPORT  void SbieDll_TraceModule(HMODULE module);
+ASBXDLL_EXPORT  void AsbxDll_TraceModule(HMODULE module);
 
-SBIEDLL_EXPORT  void SbieDll_UnHookModule(HMODULE module);
+ASBXDLL_EXPORT  void AsbxDll_UnHookModule(HMODULE module);
 
-SBIEDLL_EXPORT  void SbieDll_DeviceChange(WPARAM wParam, LPARAM lParam);
+ASBXDLL_EXPORT  void AsbxDll_DeviceChange(WPARAM wParam, LPARAM lParam);
 
-SBIEDLL_EXPORT  BOOL SbieDll_QueryFileAttributes(const WCHAR *NtPath, ULONG64 *size, ULONG64 *date, ULONG *attrs);
+ASBXDLL_EXPORT  BOOL AsbxDll_QueryFileAttributes(const WCHAR *NtPath, ULONG64 *size, ULONG64 *date, ULONG *attrs);
 
-SBIEDLL_EXPORT  const WCHAR *SbieDll_GetDrivePath(ULONG DriveIndex);
+ASBXDLL_EXPORT  const WCHAR *AsbxDll_GetDrivePath(ULONG DriveIndex);
 
-SBIEDLL_EXPORT  const WCHAR *SbieDll_GetUserPathEx(WCHAR which);
+ASBXDLL_EXPORT  const WCHAR *AsbxDll_GetUserPathEx(WCHAR which);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_TranslateNtToDosPath(WCHAR *path);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_TranslateNtToDosPath(WCHAR *path);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_StartSbieSvc(BOOLEAN retry);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_StartAsbxSvc(BOOLEAN retry);
 
-SBIEDLL_EXPORT  const WCHAR *SbieDll_GetStartError(void);
+ASBXDLL_EXPORT  const WCHAR *AsbxDll_GetStartError(void);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_SetServiceRegistryValue(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_SetServiceRegistryValue(
     const WCHAR *name, ULONG type, const void *data, ULONG dataSize);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_GetServiceRegistryValue(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_GetServiceRegistryValue(
     const WCHAR *name, void *kvpi, ULONG sizeof_kvpi);
 
-SBIEDLL_EXPORT  ULONG SbieDll_GetLanguage(BOOLEAN *rtl);
+ASBXDLL_EXPORT  ULONG AsbxDll_GetLanguage(BOOLEAN *rtl);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_KillOne(ULONG ProcessId);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_KillOne(ULONG ProcessId);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_KillAll(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_KillAll(
     ULONG SessionId, const WCHAR *BoxName);
 
-SBIEDLL_EXPORT  ULONG SbieDll_GetTokenElevationType(void);
+ASBXDLL_EXPORT  ULONG AsbxDll_GetTokenElevationType(void);
 
-SBIEDLL_EXPORT  WCHAR *SbieDll_FormatMessage(ULONG code, const WCHAR **ins);
+ASBXDLL_EXPORT  WCHAR *AsbxDll_FormatMessage(ULONG code, const WCHAR **ins);
 
-SBIEDLL_EXPORT  WCHAR *SbieDll_FormatMessage0(ULONG code);
+ASBXDLL_EXPORT  WCHAR *AsbxDll_FormatMessage0(ULONG code);
 
-SBIEDLL_EXPORT  WCHAR *SbieDll_FormatMessage1(ULONG code, const WCHAR *ins1);
+ASBXDLL_EXPORT  WCHAR *AsbxDll_FormatMessage1(ULONG code, const WCHAR *ins1);
 
-SBIEDLL_EXPORT  WCHAR *SbieDll_FormatMessage2(
+ASBXDLL_EXPORT  WCHAR *AsbxDll_FormatMessage2(
     ULONG code, const WCHAR *ins1, const WCHAR *ins2);
 
-SBIEDLL_EXPORT  BOOL SbieDll_RunSandboxed(
+ASBXDLL_EXPORT  BOOL AsbxDll_RunSandboxed(
     const WCHAR *box_name, const WCHAR *cmd, const WCHAR *dir,
     ULONG creation_flags, STARTUPINFO *si, PROCESS_INFORMATION *pi);
 
@@ -129,44 +129,44 @@ SBIEDLL_EXPORT  BOOL SbieDll_RunSandboxed(
 //---------------------------------------------------------------------------
 
 
-SBIEDLL_EXPORT  const WCHAR *SbieDll_PortName(void);
+ASBXDLL_EXPORT  const WCHAR *AsbxDll_PortName(void);
 
-SBIEDLL_EXPORT  struct _MSG_HEADER *SbieDll_CallServer(
+ASBXDLL_EXPORT  struct _MSG_HEADER *AsbxDll_CallServer(
     struct _MSG_HEADER *req);
 
-SBIEDLL_EXPORT  void *SbieDll_CallServerQueue(
+ASBXDLL_EXPORT  void *AsbxDll_CallServerQueue(
 	const WCHAR* queue, void *req, ULONG req_len, ULONG rpl_min_len);
 
-SBIEDLL_EXPORT  void* SbieDll_AllocMem(ULONG size);
+ASBXDLL_EXPORT  void* AsbxDll_AllocMem(ULONG size);
 
-SBIEDLL_EXPORT  void SbieDll_FreeMem(void *data);
+ASBXDLL_EXPORT  void AsbxDll_FreeMem(void *data);
 
-SBIEDLL_EXPORT  ULONG SbieDll_QueueCreate(
+ASBXDLL_EXPORT  ULONG AsbxDll_QueueCreate(
     const WCHAR *QueueName, HANDLE *out_EventHandle);
 
-SBIEDLL_EXPORT  ULONG SbieDll_QueueGetReq(
+ASBXDLL_EXPORT  ULONG AsbxDll_QueueGetReq(
     const WCHAR *QueueName, ULONG *out_ClientPid, ULONG *out_ClientTid,
     ULONG *out_RequestId, void **out_DataPtr, ULONG *out_DataLen);
 
-SBIEDLL_EXPORT  ULONG SbieDll_QueuePutRpl(
+ASBXDLL_EXPORT  ULONG AsbxDll_QueuePutRpl(
     const WCHAR *QueueName, ULONG RequestId, void *DataPtr, ULONG DataLen);
 
-SBIEDLL_EXPORT  ULONG SbieDll_QueuePutReq(
+ASBXDLL_EXPORT  ULONG AsbxDll_QueuePutReq(
     const WCHAR *QueueName, void *DataPtr, ULONG DataLen,
     ULONG *out_RequestId, HANDLE *out_EventHandle);
 
-SBIEDLL_EXPORT  ULONG SbieDll_QueueGetRpl(
+ASBXDLL_EXPORT  ULONG AsbxDll_QueueGetRpl(
     const WCHAR *QueueName, ULONG RequestId,
     void **out_DataPtr, ULONG *out_DataLen);
 
-SBIEDLL_EXPORT  void *SbieDll_CallProxySvr(
+ASBXDLL_EXPORT  void *AsbxDll_CallProxySvr(
     WCHAR *QueueName, void *req, ULONG req_len, ULONG rpl_min_len, DWORD timeout_sec);
 
-SBIEDLL_EXPORT  ULONG SbieDll_UpdateConf(
+ASBXDLL_EXPORT  ULONG AsbxDll_UpdateConf(
     WCHAR OpCode, const WCHAR *Password, const WCHAR *Section,
     const WCHAR *Setting, const WCHAR *Value);
 
-SBIEDLL_EXPORT  ULONG SbieDll_QueryConf(
+ASBXDLL_EXPORT  ULONG AsbxDll_QueryConf(
     const WCHAR *Section, const WCHAR *Setting,
     ULONG setting_index, WCHAR *out_buffer, ULONG buffer_len);
 
@@ -175,95 +175,95 @@ SBIEDLL_EXPORT  ULONG SbieDll_QueryConf(
 //---------------------------------------------------------------------------
 
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_StartCOM(BOOLEAN Async);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_StartCOM(BOOLEAN Async);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_IsOpenCOM(void);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_IsOpenCOM(void);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_IsDirectory(const WCHAR *PathW);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_IsDirectory(const WCHAR *PathW);
 
-SBIEDLL_EXPORT  void *SbieDll_InitPStore(void);
+ASBXDLL_EXPORT  void *AsbxDll_InitPStore(void);
 
-SBIEDLL_EXPORT  ULONG SbieDll_GetHandlePath(
+ASBXDLL_EXPORT  ULONG AsbxDll_GetHandlePath(
     HANDLE FileHandle, WCHAR *OutPath, BOOLEAN *IsBoxedPath);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_RunFromHome(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_RunFromHome(
     const WCHAR *pgmName, const WCHAR *pgmArgs,
     STARTUPINFOW *si, PROCESS_INFORMATION *pi);
 
-SBIEDLL_EXPORT  WCHAR *SbieDll_AssocQueryCommand(const WCHAR *subj);
+ASBXDLL_EXPORT  WCHAR *AsbxDll_AssocQueryCommand(const WCHAR *subj);
 
-SBIEDLL_EXPORT  WCHAR *SbieDll_AssocQueryProgram(const WCHAR *subj);
+ASBXDLL_EXPORT  WCHAR *AsbxDll_AssocQueryProgram(const WCHAR *subj);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_IsBoxedService(HANDLE hService);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_IsBoxedService(HANDLE hService);
 
-SBIEDLL_EXPORT  BOOL SbieDll_StartBoxedService(
+ASBXDLL_EXPORT  BOOL AsbxDll_StartBoxedService(
     const WCHAR *ServiceName, BOOLEAN WithAdd);
 
-SBIEDLL_EXPORT  BOOL SbieDll_CheckProcessLocalSystem(HANDLE ProcessHandle);
+ASBXDLL_EXPORT  BOOL AsbxDll_CheckProcessLocalSystem(HANDLE ProcessHandle);
 
-SBIEDLL_EXPORT  VOID SbieDll_SetFakeAdmin(BOOLEAN FakeAdmin);
+ASBXDLL_EXPORT  VOID AsbxDll_SetFakeAdmin(BOOLEAN FakeAdmin);
 
-SBIEDLL_EXPORT  HANDLE SbieDll_OpenProcess(ACCESS_MASK DesiredAccess, HANDLE idProcess);
+ASBXDLL_EXPORT  HANDLE AsbxDll_OpenProcess(ACCESS_MASK DesiredAccess, HANDLE idProcess);
 
-SBIEDLL_EXPORT  HRESULT SbieDll_ComCreateProxy(
+ASBXDLL_EXPORT  HRESULT AsbxDll_ComCreateProxy(
     REFIID riid, void *pUnkOuter, void *pChannel, void **ppUnknown);
 
-SBIEDLL_EXPORT  HRESULT SbieDll_ComCreateStub(
+ASBXDLL_EXPORT  HRESULT AsbxDll_ComCreateStub(
     REFIID riid, void *pUnknown, void **ppStub, void **ppChannel);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_IsOpenClsid(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_IsOpenClsid(
     REFCLSID rclsid, ULONG clsctx, const WCHAR *BoxName);
 
-SBIEDLL_EXPORT  void SbieDll_DisableElevationHook(void);
+ASBXDLL_EXPORT  void AsbxDll_DisableElevationHook(void);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_RegisterDllCallback(void *Callback);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_RegisterDllCallback(void *Callback);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_IsDllSkipHook(const WCHAR* ImageName);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_IsDllSkipHook(const WCHAR* ImageName);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_ExpandAndRunProgram(const WCHAR *Command);
-
-
-SBIEDLL_EXPORT  ULONG SbieDll_InjectLow_InitHelper();
-SBIEDLL_EXPORT  ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init);
-SBIEDLL_EXPORT  ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_handle);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_ExpandAndRunProgram(const WCHAR *Command);
 
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_MatchImage(const WCHAR* pat_str, const WCHAR* test_str, const WCHAR* BoxName);
+ASBXDLL_EXPORT  ULONG AsbxDll_InjectLow_InitHelper();
+ASBXDLL_EXPORT  ULONG AsbxDll_InjectLow_InitSyscalls(BOOLEAN drv_init);
+ASBXDLL_EXPORT  ULONG AsbxDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_handle);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_GetStringForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, WCHAR* value, ULONG value_size);
-SBIEDLL_EXPORT  BOOLEAN SbieDll_GetStringsForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, int pos, WCHAR* value, ULONG value_size);
-SBIEDLL_EXPORT  BOOLEAN SbieDll_CheckStringInList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting);
-SBIEDLL_EXPORT  BOOLEAN SbieDll_CheckStringInListA(const char* string, const WCHAR* boxname, const WCHAR* setting);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_CheckPatternInList(const WCHAR* string, ULONG length, const WCHAR* boxname, const WCHAR* setting);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_MatchImage(const WCHAR* pat_str, const WCHAR* test_str, const WCHAR* BoxName);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_GetSettingsForName(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_GetStringForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, WCHAR* value, ULONG value_size);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_GetStringsForStringList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting, int pos, WCHAR* value, ULONG value_size);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_CheckStringInList(const WCHAR* string, const WCHAR* boxname, const WCHAR* setting);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_CheckStringInListA(const char* string, const WCHAR* boxname, const WCHAR* setting);
+
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_CheckPatternInList(const WCHAR* string, ULONG length, const WCHAR* boxname, const WCHAR* setting);
+
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_GetSettingsForName(
     const WCHAR* boxname, const WCHAR* name, const WCHAR* setting, WCHAR* value, ULONG value_size, const WCHAR* deftext);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_GetSettingsForName_bool(
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_GetSettingsForName_bool(
     const WCHAR* boxname, const WCHAR* name, const WCHAR* setting, BOOLEAN defval);
 
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_IsReservedFileName(const WCHAR* name);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_IsReservedFileName(const WCHAR* name);
 
-SBIEDLL_EXPORT  PSECURITY_DESCRIPTOR SbieDll_GetPublicSD();
+ASBXDLL_EXPORT  PSECURITY_DESCRIPTOR AsbxDll_GetPublicSD();
 
-SBIEDLL_EXPORT  const WCHAR* SbieDll_FindArgumentEnd(const WCHAR* arguments);
+ASBXDLL_EXPORT  const WCHAR* AsbxDll_FindArgumentEnd(const WCHAR* arguments);
 
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookSetServiceStatus(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookStartServiceCtrlDispatcherW(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookOpenServiceW(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookCloseServiceHandle(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookQueryServiceStatusEx(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookQueryServiceStatus(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookStartServiceW(VOID* hook);
-SBIEDLL_EXPORT  ULONG_PTR Scm_HookControlService(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookSetServiceStatus(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookStartServiceCtrlDispatcherW(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookOpenServiceW(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookCloseServiceHandle(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookQueryServiceStatusEx(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookQueryServiceStatus(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookStartServiceW(VOID* hook);
+ASBXDLL_EXPORT  ULONG_PTR Scm_HookControlService(VOID* hook);
 
 
 #ifdef USE_MATCH_PATH_EX
-SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(const WCHAR* path, void* normal_list, void* open_list, void* closed_list, void* write_list, void* read_list);
+ASBXDLL_EXPORT ULONG AsbxDll_MatchPathImpl(const WCHAR* path, void* normal_list, void* open_list, void* closed_list, void* write_list, void* read_list);
 #else
-SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(const WCHAR* path, void* open_list, void* closed_list, void* write_list);
+ASBXDLL_EXPORT ULONG AsbxDll_MatchPathImpl(const WCHAR* path, void* open_list, void* closed_list, void* write_list);
 #endif
 
 #define PATH_OPEN_FLAG      0x10
@@ -291,10 +291,10 @@ SBIEDLL_EXPORT ULONG SbieDll_MatchPathImpl(const WCHAR* path, void* open_list, v
 
 
 
-SBIEDLL_EXPORT  void DbgPrint(const char* format, ...);
-SBIEDLL_EXPORT  void DbgTrace(const char* format, ...);
+ASBXDLL_EXPORT  void DbgPrint(const char* format, ...);
+ASBXDLL_EXPORT  void DbgTrace(const char* format, ...);
 
-SBIEDLL_EXPORT  BOOLEAN SbieDll_DisableCHPE(void);
+ASBXDLL_EXPORT  BOOLEAN AsbxDll_DisableCHPE(void);
 
 //---------------------------------------------------------------------------
 
@@ -302,4 +302,4 @@ SBIEDLL_EXPORT  BOOLEAN SbieDll_DisableCHPE(void);
 }
 #endif
 
-#endif /* _MY_SBIEDLL_H */
+#endif /* _MY_ASBXDLL_H */

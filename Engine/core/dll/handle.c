@@ -273,7 +273,7 @@ _FX BOOLEAN Handle_RegisterHandler(HANDLE FileHandle, P_HandlerFunc CloseHandler
     LeaveCriticalSection(&Handle_StatusData_CritSec);
 
     if (handler != NULL) {
-        //SbieApi_Log(2301, L"CloseHandlers already registered"); // todo
+        //AsbxApi_Log(2301, L"CloseHandlers already registered"); // todo
         return FALSE;
     }
 

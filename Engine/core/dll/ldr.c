@@ -416,11 +416,11 @@ _FX BOOLEAN Ldr_Init()
 
 
     if (Dll_OsBuild >= 6000) { // Windows Vista and later
-        SbieDll_RegisterDllCallback(Ldr_MyDllCallbackA);
+        AsbxDll_RegisterDllCallback(Ldr_MyDllCallbackA);
         __my_Ldr_CallOneDllCallback = Ldr_CallOneDllCallback;
     }
     else { // Windows XP
-        SbieDll_RegisterDllCallback(Ldr_MyDllCallbackW);
+        AsbxDll_RegisterDllCallback(Ldr_MyDllCallbackW);
         __my_Ldr_CallOneDllCallback = Ldr_CallOneDllCallbackXP;
     }
 
@@ -442,8 +442,8 @@ _FX BOOLEAN Ldr_Init()
         /* needed for future update */
         //void *LdrRegisterDllNotification = (P_LdrRegisterDllNotification)GetProcAddress(Dll_Ntdll,"LdrRegisterDllNotification");
         //void *LdrUnregisterDllNotification = (P_LdrUnregisterDllNotification)GetProcAddress(Dll_Ntdll,"LdrUnregisterDllNotification");
-        //SBIEDLL_HOOK(Ldr_,LdrRegisterDllNotification);
-        //SBIEDLL_HOOK(Ldr_,LdrUnregisterDllNotification);
+        //ASBXDLL_HOOK(Ldr_,LdrRegisterDllNotification);
+        //ASBXDLL_HOOK(Ldr_,LdrUnregisterDllNotification);
         if (__sys_LdrRegisterDllNotification) {
             rc = __sys_LdrRegisterDllNotification(0, ((void *)Ldr_LdrDllNotification), NULL, &LdrLoaderCookie);
         }
@@ -452,13 +452,13 @@ _FX BOOLEAN Ldr_Init()
         }
 
         // Todo: Fix-Me: this hangs some processes on arm64
-        //SBIEDLL_HOOK(Ldr_, NtTerminateProcess);
-        SBIEDLL_HOOK(Ldr_Win10_, LdrLoadDll);
+        //ASBXDLL_HOOK(Ldr_, NtTerminateProcess);
+        ASBXDLL_HOOK(Ldr_Win10_, LdrLoadDll);
     }
     else { // Windows 8 and before
-        SBIEDLL_HOOK(Ldr_, LdrLoadDll);
-        SBIEDLL_HOOK(Ldr_, LdrUnloadDll);
-        SBIEDLL_HOOK(Ldr_, LdrQueryImageFileExecutionOptions);
+        ASBXDLL_HOOK(Ldr_, LdrLoadDll);
+        ASBXDLL_HOOK(Ldr_, LdrUnloadDll);
+        ASBXDLL_HOOK(Ldr_, LdrQueryImageFileExecutionOptions);
 
         if (Dll_OsBuild >= 8400) {
 
@@ -470,11 +470,11 @@ _FX BOOLEAN Ldr_Init()
                 (P_NtApphelpCacheControl)GetProcAddress(
                     Dll_Ntdll, "NtApphelpCacheControl");
 
-            SBIEDLL_HOOK(Ldr_, LdrResolveDelayLoadedAPI);
-            SBIEDLL_HOOK(Ldr_, NtApphelpCacheControl);
+            ASBXDLL_HOOK(Ldr_, LdrResolveDelayLoadedAPI);
+            ASBXDLL_HOOK(Ldr_, NtApphelpCacheControl);
         }
     }
-    SBIEDLL_HOOK(Ldr_, NtLoadDriver);
+    ASBXDLL_HOOK(Ldr_, NtLoadDriver);
 
 
     //
@@ -500,7 +500,7 @@ _FX BOOLEAN Ldr_Init()
     // set PEB.ProcessParameters->LoaderThreads = 0
     //
 
-    if (SbieApi_QueryConfBool(NULL, L"NoParallelLoading", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"NoParallelLoading", FALSE)) {
         RTL_USER_PROCESS_PARAMETERS* ProcessParms = Proc_GetRtlUserProcessParameters();
         ProcessParms->LoaderThreads = 0;
     }
@@ -529,10 +529,10 @@ _FX BOOLEAN Ldr_Init()
 }
 
 //---------------------------------------------------------------------------
-// SbieDll_RegisterDllCallback
+// AsbxDll_RegisterDllCallback
 //---------------------------------------------------------------------------
 
-_FX BOOLEAN SbieDll_RegisterDllCallback(void *Callback)
+_FX BOOLEAN AsbxDll_RegisterDllCallback(void *Callback)
 {
     NTSTATUS status = 0;
     ULONG_PTR LdrCookie;
@@ -579,7 +579,7 @@ _FX void Ldr_CallOneDllCallback(const UCHAR *ImageNameA, ULONG_PTR ImageBase, UL
         __try {
             if (callback == (ULONG_PTR)Ldr_MyDllCallbackA) {
                 WCHAR ImageNameW[128];
-                Sbie_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageNameA);
+                Asbx_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageNameA);
                 Ldr_MyDllCallbackNew(ImageNameW, (HMODULE)ImageBase, ImageSize, LoadState);
             }
             else
@@ -673,7 +673,7 @@ _FX void Ldr_CallDllCallbacks(void)
     }
 
     if (!buf) {
-        SbieApi_Log(2205, L"LoadedModules [%08X]", status);
+        AsbxApi_Log(2205, L"LoadedModules [%08X]", status);
         return;
     }
 
@@ -751,7 +751,7 @@ _FX void Ldr_CallDllCallbacks(void)
             if (iNew == 0 && *uni.Buffer)
                 *uni.Buffer = L'*';
             _wcslwr(uni.Buffer);
-            SbieApi_MonitorPut(MONITOR_IMAGE, uni.Buffer);
+            AsbxApi_MonitorPut(MONITOR_IMAGE, uni.Buffer);
             RtlFreeUnicodeString(&uni);
 
             __my_Ldr_CallOneDllCallback(pNew->Path + pNew->NameOffset,
@@ -817,19 +817,19 @@ _FX NTSTATUS Ldr_LdrLoadDllImpl(
     NTSTATUS status = 0;
 
     //WCHAR text[4096];
-    //Sbie_snwprintf(text, ARRAYSIZE(text), L"%s (loading...)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString);
-    //SbieApi_MonitorPutMsg(MONITOR_IMAGE, text);
+    //Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (loading...)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString);
+    //AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
 
     status = __sys_LdrLoadDll(PathString, DllFlags, ModuleName, ModuleHandle);
 
     if (!NT_SUCCESS(status)) {
         WCHAR text[4096];
-        Sbie_snwprintf(text, ARRAYSIZE(text), L"%s (load failed 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
-        SbieApi_MonitorPutMsg(MONITOR_IMAGE, text);
+        Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (load failed 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
+        AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
     }
 
-    //Sbie_snwprintf(text, ARRAYSIZE(text), L"%s (... 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
-    //SbieApi_MonitorPutMsg(MONITOR_IMAGE, text);
+    //Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (... 0x%08X)", (ModuleName && ModuleName->Buffer) ? ModuleName->Buffer : PathString, status);
+    //AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
 
     return status;
 }
@@ -1167,10 +1167,10 @@ _FX void Ldr_DetectImageType(const WCHAR *ImageName, HMODULE ImageBase, ULONG Im
         if (Dll_ImageType != DLL_IMAGE_UNSPECIFIED) {
 
             WCHAR msg[128];
-            Sbie_snwprintf(msg, 128, L"Detected web browser image");
-            SbieApi_MonitorPutMsg(MONITOR_IMAGE | MONITOR_TRACE, msg);
+            Asbx_snwprintf(msg, 128, L"Detected web browser image");
+            AsbxApi_MonitorPutMsg(MONITOR_IMAGE | MONITOR_TRACE, msg);
 
-            SbieApi_QueryProcessInfoEx(0, 'spit', Dll_ImageType);
+            AsbxApi_QueryProcessInfoEx(0, 'spit', Dll_ImageType);
 
             if (Dll_RestrictedToken || Dll_AppContainerToken) {
 
@@ -1189,7 +1189,7 @@ _FX void Ldr_DetectImageType(const WCHAR *ImageName, HMODULE ImageBase, ULONG Im
 _FX void Ldr_MyDllCallbackA(const CHAR *ImageName, HMODULE ImageBase, BOOL LoadState) // Windows Vista, 7, 8.0
 {
     WCHAR ImageNameW[128];
-    Sbie_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageName);
+    Asbx_snwprintf(ImageNameW, ARRAYSIZE(ImageNameW), L"%S", ImageName);
 
     Ldr_MyDllCallbackNew(ImageNameW, ImageBase, 0, LoadState);
 }
@@ -1205,10 +1205,10 @@ _FX void Ldr_MyDllCallbackNew(const WCHAR *ImageName, HMODULE ImageBase, ULONG I
 {
     WCHAR text[4096];
     if(LoadState)
-        Sbie_snwprintf(text, ARRAYSIZE(text), L"%s (loaded)", ImageName);
+        Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (loaded)", ImageName);
     else
-        Sbie_snwprintf(text, ARRAYSIZE(text), L"%s (unloaded)", ImageName);
-    SbieApi_MonitorPutMsg(MONITOR_IMAGE, text);
+        Asbx_snwprintf(text, ARRAYSIZE(text), L"%s (unloaded)", ImageName);
+    AsbxApi_MonitorPutMsg(MONITOR_IMAGE, text);
 
     //
     // invoke our sub-modules as necessary
@@ -1225,12 +1225,12 @@ _FX void Ldr_MyDllCallbackNew(const WCHAR *ImageName, HMODULE ImageBase, ULONG I
                     LeaveCriticalSection(&Ldr_LoadedModules_CritSec);
                     ok = dll->init_func(ImageBase);
                     if (!ok)
-                        SbieApi_Log(2318, dll->nameW);
+                        AsbxApi_Log(2318, dll->nameW);
                 }
             }
             else {
                 if (dll->state) {
-                    //SbieDll_UnHookModule(ImageBase);
+                    //AsbxDll_UnHookModule(ImageBase);
                     EnterCriticalSection(&Ldr_LoadedModules_CritSec);
                     dll->state = 0;
                     LeaveCriticalSection(&Ldr_LoadedModules_CritSec);
@@ -1242,9 +1242,9 @@ _FX void Ldr_MyDllCallbackNew(const WCHAR *ImageName, HMODULE ImageBase, ULONG I
     }
 
     if (LoadState)
-        SbieDll_TraceModule(ImageBase);
+        AsbxDll_TraceModule(ImageBase);
     else
-        SbieDll_UnHookModule(ImageBase);
+        AsbxDll_UnHookModule(ImageBase);
 
     if (LoadState)
         Ldr_DetectImageType(ImageName, ImageBase, ImageSize);
@@ -1441,7 +1441,7 @@ _FX void *Ldr_GetProcAddr_3(ULONG_PTR DllBase, const WCHAR *ProcName)
                 // don't handle forwarded exports
                 //
 
-                SbieApi_Log(2205, L"EXPORT %s", proc);
+                AsbxApi_Log(2205, L"EXPORT %s", proc);
                 proc = NULL;
             }
         }
@@ -1477,7 +1477,7 @@ _FX NTSTATUS Ldr_NtLoadDriver(UNICODE_STRING *RegistryPath)
         }
 
         if (DriverName)
-            SbieApi_Log(2103, L"%S [%S] (NtLoadDriver)", DriverName, Dll_BoxName);
+            AsbxApi_Log(2103, L"%S [%S] (NtLoadDriver)", DriverName, Dll_BoxName);
     }
 
     return status;
@@ -1494,7 +1494,7 @@ _FX void Ldr_LoadSkipList()
     WCHAR buf[128];
     ULONG index = 0;
     while (1) { // for each setting
-        NTSTATUS status = SbieApi_QueryConfAsIs(NULL, L"DllSkipHook", index, buf, sizeof(buf));
+        NTSTATUS status = AsbxApi_QueryConfAsIs(NULL, L"DllSkipHook", index, buf, sizeof(buf));
         ++index;
         if (NT_SUCCESS(status)) {
             DLL *dll = Ldr_Dlls;
@@ -1513,11 +1513,11 @@ _FX void Ldr_LoadSkipList()
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsDllSkipHook
+// AsbxDll_IsDllSkipHook
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_IsDllSkipHook(const WCHAR* ImageName)
+_FX BOOLEAN AsbxDll_IsDllSkipHook(const WCHAR* ImageName)
 {
     DLL *dll = Ldr_Dlls;
     while (dll->nameW) {

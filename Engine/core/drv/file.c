@@ -879,7 +879,7 @@ _FX BOOLEAN File_InitPaths(PROCESS *proc,
     // the Windows compatibility (shim) DLLs to be loaded
     //
 
-    if (proc->image_sbie && !proc->is_start_exe) {
+    if (proc->image_asbx && !proc->is_start_exe) {
 
         static const WCHAR *_ShimEng =
                                 L"%SystemRoot%\\System32\\shimeng.dll";
@@ -936,14 +936,14 @@ _FX BOOLEAN File_InitProcess(PROCESS *proc)
     proc->file_warn_internet = Conf_Get_Boolean(
         proc->box->name, L"NotifyInternetAccessDenied", 0, TRUE);
 
-    if (proc->image_sbie)
+    if (proc->image_asbx)
         proc->file_warn_internet = FALSE;
 
     //
     // make sure the image path does not match a ClosedFilePath setting
     //
 
-    if (ok && proc->image_path && (! proc->image_sbie) 
+    if (ok && proc->image_path && (! proc->image_asbx) 
         && _wcsnicmp(proc->image_path, proc->box->file_path, (proc->box->file_path_len / sizeof(WCHAR)) - 1) != 0) {
 
 #ifdef USE_MATCH_PATH_EX
@@ -1518,7 +1518,7 @@ _FX NTSTATUS File_Generic_MyParseProc(
         // and add the DLL path so it can be loaded by AsbxDll
         //
 
-        if ((! proc->sbiedll_loaded) && status == STATUS_SUCCESS
+        if ((! proc->asbxdll_loaded) && status == STATUS_SUCCESS
                 && (CreateOptions & FILE_DIRECTORY_FILE) == 0) {
         
             WCHAR *backslash = wcsrchr(path, L'\\');

@@ -193,7 +193,7 @@ _FX BOOLEAN Taskbar_Init(HMODULE module)
     // initialize BoxPrefix variables
     //
 
-    //if (SbieApi_GetVersion(Version) == 0) {
+    //if (AsbxApi_GetVersion(Version) == 0) {
     //    while (1) {
     //        WCHAR *ptr = wcschr(Version, L'.');
     //        if (! ptr)
@@ -204,15 +204,15 @@ _FX BOOLEAN Taskbar_Init(HMODULE module)
     //    *Version = L'\0';
 
 #ifdef CUSTOM_APPUSERMODELID
-    SbieApi_QueryConf(
+    AsbxApi_QueryConf(
                 NULL, L"TaskbarUnique", 0, Version, 14 * sizeof(WCHAR));
 #endif CUSTOM_APPUSERMODELID
 
     len = (wcslen(Sandbox) + wcslen(Dll_BoxName) + 32) * sizeof(WCHAR);
     Taskbar_BoxPrefix = Dll_Alloc(len);
-    //Sbie_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s%s.%s.", Sandbox, Version, Dll_BoxName);
-	Sbie_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.", Sandbox, Dll_BoxName);
-    /*Sbie_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.%08X.",
+    //Asbx_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s%s.%s.", Sandbox, Version, Dll_BoxName);
+	Asbx_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.", Sandbox, Dll_BoxName);
+    /*Asbx_snwprintf(Taskbar_BoxPrefix, len / sizeof(WCHAR), L"%s.%s.%08X.",
                                 Sandbox, Dll_BoxName, GetTickCount());*/
     Taskbar_BoxPrefix_Len = wcslen(Taskbar_BoxPrefix);
 
@@ -230,7 +230,7 @@ _FX BOOLEAN Taskbar_Init(HMODULE module)
     }
 
     if (SHGetPropertyStoreForWindow) {
-        SBIEDLL_HOOK(Taskbar_,SHGetPropertyStoreForWindow);
+        ASBXDLL_HOOK(Taskbar_,SHGetPropertyStoreForWindow);
     }
 
     return TRUE;
@@ -258,11 +258,11 @@ _FX BOOLEAN Taskbar_Init_2(HMODULE module)
             module, "GetCurrentProcessExplicitAppUserModelID");
 
     if (SetCurrentProcessExplicitAppUserModelID) {
-        SBIEDLL_HOOK(Taskbar_,SetCurrentProcessExplicitAppUserModelID);
+        ASBXDLL_HOOK(Taskbar_,SetCurrentProcessExplicitAppUserModelID);
     }
 
     if (GetCurrentProcessExplicitAppUserModelID) {
-        SBIEDLL_HOOK(Taskbar_,GetCurrentProcessExplicitAppUserModelID);
+        ASBXDLL_HOOK(Taskbar_,GetCurrentProcessExplicitAppUserModelID);
     }
 
     return TRUE;
@@ -288,7 +288,7 @@ _FX BOOLEAN Taskbar_SHCore_Init(HMODULE module)
 
     void* IsOS = GetProcAddress(module, "IsOS");
     if (IsOS) {
-		SBIEDLL_HOOK(SHCore_, IsOS);
+		ASBXDLL_HOOK(SHCore_, IsOS);
     }
 
     return TRUE;
@@ -320,7 +320,7 @@ _FX BOOLEAN Taskbar_ShouldOverrideAppUserModelId(void)
 
     _checked = TRUE;
 
-    if (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS)
+    if (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS)
         return FALSE;
 
     if (Dll_ImageType == DLL_IMAGE_INTERNET_EXPLORER) {
@@ -329,9 +329,9 @@ _FX BOOLEAN Taskbar_ShouldOverrideAppUserModelId(void)
         if (0 == NtQueryInformationProcess(
                     NtCurrentProcess(), ProcessBasicInformation,
                     &info, sizeof(PROCESS_BASIC_INFORMATION), &len)) {
-            ULONG64 ParentProcessFlags = SbieApi_QueryProcessInfo(
+            ULONG64 ParentProcessFlags = AsbxApi_QueryProcessInfo(
                         (HANDLE)info.InheritedFromUniqueProcessId, 0);
-            if (ParentProcessFlags & SBIE_FLAG_FORCED_PROCESS)
+            if (ParentProcessFlags & ASBX_FLAG_FORCED_PROCESS)
                 return FALSE;
         }
     }
@@ -360,7 +360,7 @@ _FX BOOLEAN Taskbar_ShouldOverrideAppUserModelId(void)
         NtPath = File_TranslateDosToNtPath(DosPath);
         if (NtPath) {
 
-            ULONG mp_flags = SbieDll_MatchPath(L'f', NtPath);
+            ULONG mp_flags = AsbxDll_MatchPath(L'f', NtPath);
             if (PATH_IS_OPEN(mp_flags)) {
 
                 _dohook = FALSE;
@@ -707,16 +707,16 @@ _FX void Taskbar_GetProgramName(WCHAR **name, WCHAR **path)
 
     _path = Dll_Alloc((wcslen(Ldr_ImageTruePath) + 4) * sizeof(WCHAR));
     wcscpy(_path, Ldr_ImageTruePath);
-    SbieDll_TranslateNtToDosPath(_path);
+    AsbxDll_TranslateNtToDosPath(_path);
 
     hFile = CreateFile(_path, GENERIC_READ, FILE_SHARE_VALID_FLAGS,
                        NULL, OPEN_EXISTING, 0, NULL);
     if (hFile != INVALID_HANDLE_VALUE) {
         BOOLEAN IsBoxedPath;
         WCHAR *path1 = Dll_Alloc(8192);
-        NTSTATUS status = SbieDll_GetHandlePath(hFile, path1, &IsBoxedPath);
+        NTSTATUS status = AsbxDll_GetHandlePath(hFile, path1, &IsBoxedPath);
         if (NT_SUCCESS(status) && IsBoxedPath) {
-            SbieDll_TranslateNtToDosPath(path1);
+            AsbxDll_TranslateNtToDosPath(path1);
             Dll_Free(_path);
             _path = path1;
         } else
@@ -751,9 +751,9 @@ _FX WCHAR *Taskbar_GetStartExeCommand(const WCHAR *args)
 
 #ifdef CUSTOM_APPUSERMODELID
 
-    SbieApi_QueryConf(
+    AsbxApi_QueryConf(
         NULL, L"TaskbarProgram", 0, command + 1, MAX_PATH * sizeof(WCHAR));
-    SbieDll_TranslateNtToDosPath(command + 1);
+    AsbxDll_TranslateNtToDosPath(command + 1);
     wcscat(command, L"\" ");
 
 #else ! CUSTOM_APPUSERMODELID
@@ -791,7 +791,7 @@ _FX WCHAR *Taskbar_GetNameWithBoxPrefix(const WCHAR *name)
     WCHAR *out = Dll_AllocTemp(len * sizeof(WCHAR));
     out[0] = '[';
 
-    SbieApi_QueryConf(
+    AsbxApi_QueryConf(
         NULL, L"TaskbarName", 0, out + 1, MAX_PATH * sizeof(WCHAR));
     wcscat(out, L"] ");
     wcscat(out, name);
@@ -799,7 +799,7 @@ _FX WCHAR *Taskbar_GetNameWithBoxPrefix(const WCHAR *name)
 #else ! CUSTOM_APPUSERMODELID
     ULONG len = wcslen(Dll_BoxName) + wcslen(name) + 8;
     WCHAR *out = Dll_AllocTemp(len * sizeof(WCHAR));
-    Sbie_snwprintf(out, len, L"[%s] %s", Dll_BoxName, name);
+    Asbx_snwprintf(out, len, L"[%s] %s", Dll_BoxName, name);
 #endif CUSTOM_APPUSERMODELID
 
     return out;
@@ -878,7 +878,7 @@ _FX HRESULT Taskbar_Unknown_QueryInterface(
     IPropertyStore *This, REFIID riid, void **ppv)
 {
     if (memcmp(riid, &IID_IPropertyStore, sizeof(GUID)) != 0) {
-        SbieApi_Log(2205, L"SHGetPropertyStoreForWindow");
+        AsbxApi_Log(2205, L"SHGetPropertyStoreForWindow");
         return E_NOINTERFACE;
     }
     This->lpVtbl->AddRef(This);
@@ -935,7 +935,7 @@ HRESULT Taskbar_SHGetPropertyStoreForWindow(
     if (FAILED(hr) || (! Taskbar_ShouldOverrideAppUserModelId()))
         return hr;
     if (memcmp(riid, &IID_IPropertyStore, sizeof(GUID)) != 0) {
-        SbieApi_Log(2205, L"SHGetPropertyStoreForWindow");
+        AsbxApi_Log(2205, L"SHGetPropertyStoreForWindow");
         return hr;
     }
 
@@ -1098,7 +1098,7 @@ _FX BOOL SHCore_IsOS(DWORD dwOS)
 
 	extern BOOLEAN Dll_UseChromeSecurePreferencesHack;
     if (dwOS == 28 /*OS_DOMAINMEMBER*/ && Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME && Dll_UseChromeSecurePreferencesHack) {
-		//SbieApi_Log(2325, L"SHCore_IsOS: Chrome detected, returning TRUE for OS_DOMAINMEMBER");
+		//AsbxApi_Log(2325, L"SHCore_IsOS: Chrome detected, returning TRUE for OS_DOMAINMEMBER");
         return TRUE;
     }
 

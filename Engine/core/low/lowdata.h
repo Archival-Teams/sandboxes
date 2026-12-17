@@ -32,7 +32,7 @@
 
 #ifdef _WIN64
 
-typedef struct _SBIELOW_J_TABLE_ENTRY 
+typedef struct _ASBXLOW_J_TABLE_ENTRY 
 {
 #ifdef _M_ARM64
 //  unsigned char code[0x28]; //for jtable with hotpatch location for AsbxDll hooking
@@ -41,12 +41,12 @@ typedef struct _SBIELOW_J_TABLE_ENTRY
 //  unsigned char code[0x18]; //for jtable with hotpatch location for AsbxDll hooking
     unsigned char code[0x10]; //for jtable
 #endif
-} SBIELOW_J_TABLE_ENTRY;
+} ASBXLOW_J_TABLE_ENTRY;
 
-typedef struct _SBIELOW_J_TABLE
+typedef struct _ASBXLOW_J_TABLE
 {
-   SBIELOW_J_TABLE_ENTRY entry[1024];
-} SBIELOW_J_TABLE;
+   ASBXLOW_J_TABLE_ENTRY entry[1024];
+} ASBXLOW_J_TABLE;
 
 #endif
 
@@ -56,7 +56,7 @@ typedef struct _SBIELOW_J_TABLE
 #define NATIVE_FUNCTION_SIZE    32
 
 
-typedef union _SBIELOW_FLAGS {
+typedef union _ASBXLOW_FLAGS {
 	ULONG	init_flags;
 	struct {
 		ULONG
@@ -78,17 +78,17 @@ typedef union _SBIELOW_FLAGS {
 			is_win10		: 1,
 			reservd_4		: 7;
 	};
-} SBIELOW_FLAGS;
+} ASBXLOW_FLAGS;
 
-typedef struct _SBIELOW_DATA {
+typedef struct _ASBXLOW_DATA {
     ULONG64     ntdll_base;
     ULONG64     syscall_data;
 
     ULONG64     api_device_handle;
-    ULONG       api_sbiedrv_ctlcode;
+    ULONG       api_asbxdrv_ctlcode;
     ULONG       api_invoke_syscall;
 
-    SBIELOW_FLAGS flags;
+    ASBXLOW_FLAGS flags;
     UCHAR       Init_Done;
     UCHAR       reserved[3];
 
@@ -112,7 +112,7 @@ typedef struct _SBIELOW_DATA {
     ULONG64     pSystemService;
 
 #ifdef _WIN64
-    SBIELOW_J_TABLE * Sbie64bitJumpTable;
+    ASBXLOW_J_TABLE * Asbx64bitJumpTable;
 
 	ULONG64     ntdll_wow64_base;
     ULONG64     ptr_32bit_detour;
@@ -123,17 +123,17 @@ typedef struct _SBIELOW_DATA {
         UCHAR   RtlImageOptionsEx_tramp[48];
 #endif
 
-} SBIELOW_DATA;
+} ASBXLOW_DATA;
 
 
 //
-// SBIELOW_DATA symbol is in the "zzzz" section of lowlevel that 
+// ASBXLOW_DATA symbol is in the "zzzz" section of lowlevel that 
 // points to location in the code section ".text", as defined in 
-// entry.asm label SbieLowData
+// entry.asm label AsbxLowData
 //
 // hard coded Data offset dependency removed 
-#define SBIELOW_INJECTION_SECTION ".text"
-#define SBIELOW_SYMBOL_SECTION     "zzzz"
+#define ASBXLOW_INJECTION_SECTION ".text"
+#define ASBXLOW_SYMBOL_SECTION     "zzzz"
 
 //
 // additional strings that are used to inject AsbxDll are passed in
@@ -141,7 +141,7 @@ typedef struct _SBIELOW_DATA {
 // specifies the offset to this extra data structure
 //
 
-typedef struct _SBIELOW_EXTRA_DATA {
+typedef struct _ASBXLOW_EXTRA_DATA {
 
     ULONG LdrLoadDll_offset;
     ULONG LdrGetProcAddr_offset;
@@ -156,20 +156,20 @@ typedef struct _SBIELOW_EXTRA_DATA {
     ULONG KernelDll_offset;
     ULONG KernelDll_length;
 
-    ULONG NativeSbieDll_offset;
-    ULONG NativeSbieDll_length;
+    ULONG NativeAsbxDll_offset;
+    ULONG NativeAsbxDll_length;
 #ifdef _M_ARM64
-    ULONG Arm64ecSbieDll_offset;
-    ULONG Arm64ecSbieDll_length;
+    ULONG Arm64ecAsbxDll_offset;
+    ULONG Arm64ecAsbxDll_length;
 #endif
-    ULONG Wow64SbieDll_offset;
-    ULONG Wow64SbieDll_length;
+    ULONG Wow64AsbxDll_offset;
+    ULONG Wow64AsbxDll_length;
 
     ULONG InjectData_offset;
 
     ULONG_PTR Init_Lock;
 
-} SBIELOW_EXTRA_DATA;
+} ASBXLOW_EXTRA_DATA;
 
 
 //
@@ -233,7 +233,7 @@ typedef struct _UNIVERSAL_STRING {
 
 typedef struct _INJECT_DATA {
 
-    ULONG64 sbielow_data;           // 0
+    ULONG64 asbxlow_data;           // 0
 
     ULONG64 RtlFindActCtx;          // 8
     ULONG RtlFindActCtx_Protect;
@@ -247,7 +247,7 @@ typedef struct _INJECT_DATA {
     ULONG64 api_device_handle;
 
     UNIVERSAL_STRING KernelDll;
-    UNIVERSAL_STRING SbieDll;
+    UNIVERSAL_STRING AsbxDll;
 
 } INJECT_DATA;
 

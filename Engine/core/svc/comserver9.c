@@ -194,7 +194,7 @@ _FX void ComServer_Main9(const WCHAR *OriginalCmdLine)
         goto abort;
     ++ComServer_BoxName;
 
-    hr = SbieApi_IsBoxEnabled(ComServer_BoxName);
+    hr = AsbxApi_IsBoxEnabled(ComServer_BoxName);
     if (hr != 0)
         goto abort;
 
@@ -274,7 +274,7 @@ _FX void ComServer_Main9(const WCHAR *OriginalCmdLine)
 abort:
 
     if (FAILED(hr)) {
-        SbieApi_Log(2314, L"%S [HR=%08X/%d]", pgm, hr, hr_lvl);
+        AsbxApi_Log(2314, L"%S [HR=%08X/%d]", pgm, hr, hr_lvl);
         ExitProcess(0);
     }
 
@@ -360,7 +360,7 @@ _FX void ComServer_RestartProgram(const WCHAR *arg)
     StartupInfo.cb = sizeof(STARTUPINFO);
     StartupInfo.dwFlags = STARTF_FORCEOFFFEEDBACK;
 
-    SbieDll_RunSandboxed(ComServer_BoxName, cmd, dir, 0,
+    AsbxDll_RunSandboxed(ComServer_BoxName, cmd, dir, 0,
                          &StartupInfo, &ProcessInformation);
 }
 

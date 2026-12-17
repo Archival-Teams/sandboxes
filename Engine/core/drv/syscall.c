@@ -459,7 +459,7 @@ _FX BOOLEAN Syscall_Init_ServiceData(void)
 
     //
     // save a copy of some syscall functions in ntdll, we will pass
-    // these to AsbxSvc, which in turn will pass them to SbieLow
+    // these to AsbxSvc, which in turn will pass them to AsbxLow
     // (see core/svc/DriverAssistInject.cpp and core/low/lowdata.h)
     //
 
@@ -570,7 +570,7 @@ _FX void Syscall_ErrorForAsciiName(const UCHAR *name_a)
 //---------------------------------------------------------------------------
 
 
-NTSTATUS Sbie_InvokeSyscall_asm(void* func, ULONG count, void* args);
+NTSTATUS Asbx_InvokeSyscall_asm(void* func, ULONG count, void* args);
 
 _FX NTSTATUS Syscall_Invoke(SYSCALL_ENTRY *entry, ULONG_PTR *stack)
 {
@@ -579,7 +579,7 @@ _FX NTSTATUS Syscall_Invoke(SYSCALL_ENTRY *entry, ULONG_PTR *stack)
     //
     // Note: when directly calling win32k functions with "Core Isolation" (HVCI) enabled
     //  the nt!guard_dispatch_icall will cause a bugcheck!
-    //  Hence we use a call proxy Sbie_InvokeSyscall_asm instead of a direct call
+    //  Hence we use a call proxy Asbx_InvokeSyscall_asm instead of a direct call
     //  alternatively we could disable "Control Flow Guard" for this file
     //
 
@@ -587,7 +587,7 @@ _FX NTSTATUS Syscall_Invoke(SYSCALL_ENTRY *entry, ULONG_PTR *stack)
 
         //DbgPrint("[syscall] request param count = %d\n", entry->param_count);
 
-        status = Sbie_InvokeSyscall_asm(entry->ntos_func, entry->param_count, stack);
+        status = Asbx_InvokeSyscall_asm(entry->ntos_func, entry->param_count, stack);
 
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         status = GetExceptionCode();
@@ -879,7 +879,7 @@ _FX NTSTATUS Syscall_Api_Invoke(PROCESS *proc, ULONG64 *parms)
         if (!traced && ((proc->call_trace & TRACE_ALLOW) || ((status != STATUS_SUCCESS) && (proc->call_trace & TRACE_DENY))))
         {
             // Suppress the engine's own calls to DeviceIoControlFile
-            if ((strcmp(entry->name, "DeviceIoControlFile") != 0) || user_args[5] != API_SBIEDRV_CTLCODE)
+            if ((strcmp(entry->name, "DeviceIoControlFile") != 0) || user_args[5] != API_ASBXDRV_CTLCODE)
             {
                 WCHAR trace_str[128];
                 RtlStringCbPrintfW(trace_str, sizeof(trace_str), L"%.*S, status = 0x%X", //59 chars + entry->name

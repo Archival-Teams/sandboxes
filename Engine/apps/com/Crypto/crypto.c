@@ -37,8 +37,8 @@ typedef long NTSTATUS;
 
 #define SINGLE_INSTANCE_MUTEX_NAME L"ServiceCrypto_Mutex1"
 
-const WCHAR *ServiceTitle = SANDBOXIE L" Crypto";
-#define SANDBOXIECRYPTO 1
+const WCHAR *ServiceTitle = ASBX_NAME L" Crypto";
+#define ASBXCRYPTO 1
 #include "../common.h"
 #include "../privs.h"
 

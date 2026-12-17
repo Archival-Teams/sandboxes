@@ -144,7 +144,7 @@ static HANDLE Sxs_QueueEventHandle  = NULL;
 _FX void Sxs_Error(ULONG level, ULONG status)
 {
     extern const WCHAR *ServiceTitle;
-    SbieApi_Log(2203, L"%S - (%S) [%02X/%08X]",
+    AsbxApi_Log(2203, L"%S - (%S) [%02X/%08X]",
                 Sxs_QueueName, ServiceTitle, level, status);
 }
 
@@ -167,7 +167,7 @@ _FX BOOLEAN Sxs_Init(void)
     // initialize stuff needed to call SxsGenerateActivationContext
     //
 
-    if (SbieApi_QueryConfBool(NULL, L"DisableBoxedWinSxS", FALSE))
+    if (AsbxApi_QueryConfBool(NULL, L"DisableBoxedWinSxS", FALSE))
         return FALSE;
 
     memzero(&osvi, sizeof(OSVERSIONINFO));
@@ -244,7 +244,7 @@ _FX BOOLEAN Sxs_Init(void)
     //
 
     for (retry = 0; retry < 5 * 3; ++retry) {
-        status = SbieDll_QueueCreate(Sxs_QueueName, &Sxs_QueueEventHandle);
+        status = AsbxDll_QueueCreate(Sxs_QueueName, &Sxs_QueueEventHandle);
         if (status != STATUS_OBJECT_NAME_COLLISION)
             break;
         Sleep(1000 / 3);
@@ -254,7 +254,7 @@ _FX BOOLEAN Sxs_Init(void)
         return FALSE;
     }
 
-    wcscpy(EvtName, SBIE_BOXED_);
+    wcscpy(EvtName, ASBX_BOXED_);
     wcscat(EvtName, Sxs_QueueName);
     wcscat(EvtName, L"_READY");
     EvtHandle = CreateEvent(NULL, TRUE, FALSE, EvtName);
@@ -287,7 +287,7 @@ _FX ULONG Sxs_Thread(void *arg)
 
         while (1) {
 
-            status = SbieDll_QueueGetReq(
+            status = AsbxDll_QueueGetReq(
                 Sxs_QueueName, NULL, NULL, &req_id, &data_ptr, &data_len);
 
             if (status != 0 && status != STATUS_END_OF_FILE)
@@ -307,7 +307,7 @@ _FX ULONG Sxs_Thread(void *arg)
                 rsp_data = (UCHAR *)&error;
             }
 
-            status = SbieDll_QueuePutRpl(
+            status = AsbxDll_QueuePutRpl(
                 Sxs_QueueName, req_id, rsp_data, rsp_len);
 
             if (status != 0 && status != STATUS_END_OF_FILE)
@@ -316,7 +316,7 @@ _FX ULONG Sxs_Thread(void *arg)
             if (rsp_data != (UCHAR *)&error)
                 HeapFree(GetProcessHeap(), 0, rsp_data);
 
-            SbieDll_FreeMem(data_ptr);
+            AsbxDll_FreeMem(data_ptr);
         }
     }
 

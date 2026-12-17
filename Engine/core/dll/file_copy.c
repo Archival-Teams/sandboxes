@@ -80,7 +80,7 @@ _FX BOOLEAN File_InitFileMigration(void)
 
     File_InitCopyLimit();
 
-    File_NotifyNoCopy = SbieApi_QueryConfBool(NULL, L"NotifyNoCopy", FALSE);
+    File_NotifyNoCopy = AsbxApi_QueryConfBool(NULL, L"NotifyNoCopy", FALSE);
 
     return TRUE;
 }
@@ -164,7 +164,7 @@ static _FX BOOLEAN File_RefreshNewerCopy(
     mutex_name = Dll_AllocTemp((wcslen(Dll_BoxName) + 32) * sizeof(WCHAR));
     if (!mutex_name)
         return FALSE;
-    Sbie_snwprintf(mutex_name, wcslen(Dll_BoxName) + 32,
+    Asbx_snwprintf(mutex_name, wcslen(Dll_BoxName) + 32,
         L"Asbx_CopyNewer_%s_%08X", Dll_BoxName,
         File_CopyNewerHashPath(CopyPath));
 
@@ -206,7 +206,7 @@ static _FX BOOLEAN File_RefreshNewerCopy(
 
     status = STATUS_OBJECT_NAME_COLLISION;
     for (i = 0; i != 4 && status == STATUS_OBJECT_NAME_COLLISION; ++i) {
-        Sbie_snwprintf(temp_path, wcslen(CopyPath) + 32,
+        Asbx_snwprintf(temp_path, wcslen(CopyPath) + 32,
             L"%s.CopyNewer.%08X", CopyPath, GetTickCount() + i);
         status = File_MigrateFile(TruePath, temp_path, FALSE, TRUE);
     }
@@ -264,10 +264,10 @@ _FX VOID File_MigrateFile_Message(const WCHAR* TruePath, ULONGLONG file_size, in
     ULONG TruePathNameLen = wcslen(name);
     WCHAR* text = Dll_AllocTemp(
         (TruePathNameLen + 64) * sizeof(WCHAR));
-    Sbie_snwprintf(text, (TruePathNameLen + 64), L"%s [%s / %I64u]",
+    Asbx_snwprintf(text, (TruePathNameLen + 64), L"%s [%s / %I64u]",
         name, Dll_BoxName, file_size);
 
-    SbieApi_Log(MsgID, text);
+    AsbxApi_Log(MsgID, text);
 
     Dll_Free(text);
 }
@@ -285,7 +285,7 @@ _FX ULONG File_MigrateFile_GetMode(const WCHAR* TruePath, ULONGLONG file_size)
     ULONG path_len = (wcslen(TruePath) + 1) * sizeof(WCHAR);
     WCHAR* path_lwr = Dll_AllocTemp(path_len);
     if (!path_lwr) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         return FILE_DONT_COPY;
     }
     memcpy(path_lwr, TruePath, path_len);
@@ -345,13 +345,13 @@ found_match:
     MAN_FILE_MIGRATION_RPL* rpl = NULL;
     BOOLEAN ok = FALSE;
 
-    if (SbieApi_QueryConfBool(NULL, L"PromptForFileMigration", TRUE))
+    if (AsbxApi_QueryConfBool(NULL, L"PromptForFileMigration", TRUE))
     {
         req.msgid = MAN_FILE_MIGRATION;
         req.file_size = file_size;
         wcscpy(req.file_path, TruePath);
 
-        rpl = SbieDll_CallServerQueue(INTERACTIVE_QUEUE_NAME, &req, sizeof(req), sizeof(*rpl));
+        rpl = AsbxDll_CallServerQueue(INTERACTIVE_QUEUE_NAME, &req, sizeof(req), sizeof(*rpl));
     }
 
     if (rpl)
@@ -391,8 +391,8 @@ _FX void File_InitCopyLimit(void)
 
     BOOLEAN SetMaxCopyLimit = FALSE;
 
-    if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_CRYPTO ||
-        Dll_ImageType == DLL_IMAGE_SANDBOXIE_WUAU ||
+    if (Dll_ImageType == DLL_IMAGE_ASBX_CRYPTO ||
+        Dll_ImageType == DLL_IMAGE_ASBX_WUAU ||
         Dll_ImageType == DLL_IMAGE_WUAUCLT ||
         Dll_ImageType == DLL_IMAGE_TRUSTED_INSTALLER) {
 
@@ -410,8 +410,8 @@ _FX void File_InitCopyLimit(void)
     // get configuration settings for CopyLimitKb and CopyLimitSilent
     //
 
-    File_CopyLimitKb = SbieApi_QueryConfNumber64(NULL, _CopyLimitKb, -1);
-    File_CopyLimitSilent = SbieApi_QueryConfBool(NULL, _CopyLimitSilent, FALSE);
+    File_CopyLimitKb = AsbxApi_QueryConfNumber64(NULL, _CopyLimitKb, -1);
+    File_CopyLimitSilent = AsbxApi_QueryConfBool(NULL, _CopyLimitSilent, FALSE);
 }
 
 
@@ -655,7 +655,7 @@ _FX NTSTATUS File_MigrateFile(
 
     if (status == STATUS_SHARING_VIOLATION) {
 
-        status = SbieApi_OpenFile(&TrueHandle, TruePath);
+        status = AsbxApi_OpenFile(&TrueHandle, TruePath);
 
         if (!NT_SUCCESS(status)) {
 
@@ -882,9 +882,9 @@ _FX NTSTATUS File_MigrateFile(
                 Next_Status = Cur_Ticks + 1000; // update progress every second
 
                 WCHAR size_str[32];
-                Sbie_snwprintf(size_str, 32, L"%I64u", file_size);
+                Asbx_snwprintf(size_str, 32, L"%I64u", file_size);
                 const WCHAR* strings[] = { Dll_BoxName, TruePath, size_str, NULL };
-                SbieApi_LogMsgExt(-1, 2198, strings);
+                AsbxApi_LogMsgExt(-1, 2198, strings);
             }
         }
 
@@ -972,7 +972,7 @@ _FX NTSTATUS File_MigrateJunction(
 
     if (status == STATUS_SHARING_VIOLATION) {
 
-        status = SbieApi_OpenFile(&TrueHandle, TruePath);
+        status = AsbxApi_OpenFile(&TrueHandle, TruePath);
     }*/
 
     if (!NT_SUCCESS(status))

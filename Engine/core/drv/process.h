@@ -76,7 +76,7 @@ struct _PROCESS {
     ULONG   image_name_len;             // in bytes, including NULL
 
     BOOLEAN image_from_box;
-    BOOLEAN image_sbie;
+    BOOLEAN image_asbx;
 
     // process creation time and integrity level
 
@@ -92,7 +92,7 @@ struct _PROCESS {
 
     void *primary_token;
 
-    PSID *SandboxieLogonSid;
+    PSID *AsbxLogonSid;
 
     // thread data
 
@@ -118,8 +118,8 @@ struct _PROCESS {
 
     BOOLEAN forced_process;
 
-    BOOLEAN sbiedll_loaded;
-    BOOLEAN sbielow_loaded;
+    BOOLEAN asbxdll_loaded;
+    BOOLEAN asbxlow_loaded;
 
     BOOLEAN is_start_exe;
     BOOLEAN parent_was_start_exe;
@@ -495,7 +495,7 @@ BOOLEAN Process_ScheduleKill(PROCESS *proc, LONG delay_ms);
 
 // Check if a process is part of the Archival Sandboxes installation
 
-VOID Process_IsSbieImage(const WCHAR *image_path, BOOLEAN *image_sbie, BOOLEAN *is_start_exe);
+VOID Process_IsAsbxImage(const WCHAR *image_path, BOOLEAN *image_asbx, BOOLEAN *is_start_exe);
 
 // Check if process is running within a
 // Program Compatibility Assistant (PCA) job

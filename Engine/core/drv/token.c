@@ -38,7 +38,7 @@
 // Functions
 //---------------------------------------------------------------------------
 
-NTSTATUS Sbie_SeFilterToken_KernelMode(
+NTSTATUS Asbx_SeFilterToken_KernelMode(
     IN PACCESS_TOKEN  ExistingToken,
     IN ULONG  Flags,
     IN PTOKEN_GROUPS  SidsToDisable  OPTIONAL,
@@ -47,7 +47,7 @@ NTSTATUS Sbie_SeFilterToken_KernelMode(
     OUT PACCESS_TOKEN  *NewToken
 );
 
-NTSTATUS Sbie_SepFilterToken_KernelMode(
+NTSTATUS Asbx_SepFilterToken_KernelMode(
     void*       TokenObject,
     ULONG_PTR   SidCount,
     ULONG_PTR   SidPtr,
@@ -158,29 +158,29 @@ static UCHAR AnonymousLogonSid[12] = {
     SECURITY_ANONYMOUS_LOGON_RID,0,0,0      // SubAuthority
 };
 
-//UCHAR SandboxieLogonSid[SECURITY_MAX_SID_SIZE] = { 0 }; // SbieLogin
+//UCHAR AsbxLogonSid[SECURITY_MAX_SID_SIZE] = { 0 }; // AsbxLogin
 
-UCHAR SandboxieAllSid[16] = { // S-1-5-100-0
+UCHAR AsbxAllSid[16] = { // S-1-5-100-0
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
-    SBIE_RID,0,0,0,                         // SubAuthority[0] = SBIE_RID
+    ASBX_RID,0,0,0,                         // SubAuthority[0] = ASBX_RID
     0,0,0,0                                 // SubAuthority[1] = 0
 };
 
-UCHAR SandboxieAdminSid[16] = { // S-1-5-100-544
+UCHAR AsbxAdminSid[16] = { // S-1-5-100-544
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
-    SBIE_RID,0,0,0,                         // SubAuthority[0]
+    ASBX_RID,0,0,0,                         // SubAuthority[0]
     0x20, 0x02, 0x00, 0x00                  // SubAuthority[1] = 544 (0x220 in little endian = 0x20 0x02 0x00 0x00)
 };
 
-UCHAR SandboxieSystemSid[16] = { // S-1-5-100-18
+UCHAR AsbxSystemSid[16] = { // S-1-5-100-18
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
-    SBIE_RID,0,0,0,                         // SubAuthority[0]
+    ASBX_RID,0,0,0,                         // SubAuthority[0]
     0x12, 0x00, 0x00, 0x00                  // SubAuthority[1] = 18 (0x0012 in little endian = 0x12 0x00 0x00 0x00)
 };
 
@@ -191,7 +191,7 @@ static UCHAR SystemLogonSid[12] = {
 	SECURITY_LOCAL_SYSTEM_RID,0,0,0         // SubAuthority
 };
 
-UCHAR Sbie_Token_SourceName[5] = { 's', 'b', 'o', 'x', 0 };
+UCHAR Asbx_Token_SourceName[5] = { 'a', 's', 'b', 'x', 0 };
 
 #define ProcessMitigationPolicy 52
 
@@ -274,26 +274,26 @@ _FX BOOLEAN Token_Init(void)
 
 
 //---------------------------------------------------------------------------
-// Token_Init_SbieLogin
+// Token_Init_AsbxLogin
 //---------------------------------------------------------------------------
 
 
-//_FX BOOLEAN Token_Init_SbieLogin(void)
+//_FX BOOLEAN Token_Init_AsbxLogin(void)
 //{
-//    WCHAR AccountBuffer[64]; // DNLEN + 1 + sizeof(SANDBOXIE_USER) + reserve
+//    WCHAR AccountBuffer[64]; // DNLEN + 1 + sizeof(ASBX_USER) + reserve
 //	UNICODE_STRING AccountName = { 0, sizeof(AccountBuffer), AccountBuffer }; // Note: max valid length is (DNLEN (15) + 1) * sizeof(WCHAR), length is in bytes leave half empty
 //	if (NT_SUCCESS(GetRegString(RTL_REGISTRY_ABSOLUTE, L"\\REGISTRY\\MACHINE\\SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ActiveComputerName", L"ComputerName", &AccountName)) && AccountName.Length < 64)
 //	{
-//		wcscpy(AccountName.Buffer + (AccountName.Length / sizeof(WCHAR)), L"\\" SANDBOXIE_USER);
-//		AccountName.Length += (1 + wcslen(SANDBOXIE_USER)) * sizeof(WCHAR);
+//		wcscpy(AccountName.Buffer + (AccountName.Length / sizeof(WCHAR)), L"\\" ASBX_USER);
+//		AccountName.Length += (1 + wcslen(ASBX_USER)) * sizeof(WCHAR);
 //		//DbgPrint("AsbxDrv, AccountName: %S\n", AccountName.Buffer);
 //
 //		SID_NAME_USE use;
-//		ULONG userSize = sizeof(SandboxieLogonSid), domainSize = 0;
+//		ULONG userSize = sizeof(AsbxLogonSid), domainSize = 0;
 //		WCHAR DomainBuff[20]; // doesn't work without this
 //		UNICODE_STRING DomainName = { 0, sizeof(DomainBuff), DomainBuff };
 //
-//		SecLookupAccountName(&AccountName, &userSize, (PSID)SandboxieLogonSid, &use, &domainSize, &DomainName);
+//		SecLookupAccountName(&AccountName, &userSize, (PSID)AsbxLogonSid, &use, &domainSize, &DomainName);
 //		//DbgPrint("AsbxDrv, SecLookupAccountName: %x; size:%d %d\n", status, userSize, domainSize);
 //	}
 //
@@ -689,7 +689,7 @@ _FX void *Token_Filter(void *TokenObject, ULONG DropRights, ULONG SessionId)
         else
             DisabledGroups = NULL;
 
-        status = Sbie_SeFilterToken_KernelMode(TokenObject, 0, DisabledGroups,
+        status = Asbx_SeFilterToken_KernelMode(TokenObject, 0, DisabledGroups,
             Token_FilterPrivileges, NULL, &ReturnToken);
 
         if (NT_SUCCESS(status) && (DropRights == -1)) {
@@ -733,7 +733,7 @@ _FX void *Token_Filter(void *TokenObject, ULONG DropRights, ULONG SessionId)
         PROCESS *proc;
         // add our token source for identification in minifilter (file_flt.c)
         TOKEN_SOURCE* tokenName = (TOKEN_SOURCE*)ReturnToken;
-        memcpy(tokenName->SourceName, Sbie_Token_SourceName, sizeof(Sbie_Token_SourceName));
+        memcpy(tokenName->SourceName, Asbx_Token_SourceName, sizeof(Asbx_Token_SourceName));
         // store current PID in the token source
         proc = Process_Find(NULL, NULL);
         if (proc && (proc != PROCESS_TERMINATED))
@@ -922,7 +922,7 @@ _FX void *Token_Restrict(
 
 	if (!Token_SepFilterToken || // if we couldn't find SepFilterToken, then we have always to create a new token instead of modifying the existing one
         Conf_Get_Boolean(proc->box->name, L"UseCreateToken", 0, FALSE) || 
-        Conf_Get_Boolean(proc->box->name, L"SandboxieAllGroup", 0, TRUE)) {
+        Conf_Get_Boolean(proc->box->name, L"AsbxAllGroup", 0, TRUE)) {
 
         //
         // Create a custom restricted token from scratch
@@ -1139,7 +1139,7 @@ _FX void *Token_RestrictHelper1(
         // in that parameter to make room for the restricted sid
         //
 
-        status = Sbie_SepFilterToken_KernelMode(
+        status = Asbx_SepFilterToken_KernelMode(
             TokenObject, SidCount, SidPtr, 128,
             &TempNewTokenObject);
 
@@ -1148,7 +1148,7 @@ _FX void *Token_RestrictHelper1(
 		// this duplicated NewTokenObject and discarded it.
 		//
 		// However the blunt method used in the code below to replace the
-		// token SID can create a dependency on proc->SandboxieLogonSid
+		// token SID can create a dependency on proc->AsbxLogonSid
 		// formally AnonymousLogonSid which can cause issues and BSOD's
 		// It also has required a mitigation in Token_ResetPrimary, restoring
 		// the SID pointer so that the token object can be safely destroyed.
@@ -1196,12 +1196,12 @@ _FX void *Token_RestrictHelper1(
 
                     // debug tip. To disable anonymous logon, set AnonymousLogon=n
 
-                    if (!proc->SandboxieLogonSid && Conf_Get_Boolean(proc->box->name, L"AnonymousLogon", 0, TRUE))
+                    if (!proc->AsbxLogonSid && Conf_Get_Boolean(proc->box->name, L"AnonymousLogon", 0, TRUE))
                     {
-					    proc->SandboxieLogonSid = (PSID)AnonymousLogonSid;
+					    proc->AsbxLogonSid = (PSID)AnonymousLogonSid;
                     }
 
-				    if (proc->SandboxieLogonSid)
+				    if (proc->AsbxLogonSid)
 				    {
 					    //  In windows 8.1 Sid can be in two difference places. One is relative to SidAndAttrsInToken. 
 					    //  By debugger, the offset is 0xf0 after SidAndAttrsInToken. The other one is with KB2919355, 
@@ -1213,19 +1213,19 @@ _FX void *Token_RestrictHelper1(
 
 					    if (Token_IsSharedSid_W8(TempNewTokenObject)
 					
-					    // When trying apply the SbieLogin token to a system process there is not enough space in the SID
+					    // When trying apply the AsbxLogin token to a system process there is not enough space in the SID
 					    // so we need to use a workaround not unlike the one for win 8
-				        || (RtlLengthSid(SidInToken) < RtlLengthSid(proc->SandboxieLogonSid))
+				        || (RtlLengthSid(SidInToken) < RtlLengthSid(proc->AsbxLogonSid))
 						    ) {
 
 						    //DbgPrint("AsbxDrv, hacking token pointer\n");
 
 							OrigTokenSid = SidAndAttrsInToken->Sid;
 
-						    SidAndAttrsInToken->Sid = proc->SandboxieLogonSid;
+						    SidAndAttrsInToken->Sid = proc->AsbxLogonSid;
 					    }
 					    else {
-						    memcpy(SidInToken, proc->SandboxieLogonSid, RtlLengthSid(proc->SandboxieLogonSid));
+						    memcpy(SidInToken, proc->AsbxLogonSid, RtlLengthSid(proc->AsbxLogonSid));
 					    }
 				    }
                 }
@@ -1244,7 +1244,7 @@ _FX void *Token_RestrictHelper1(
 
         if (NT_SUCCESS(status)) {
 
-            status = Sbie_SeFilterToken_KernelMode(
+            status = Asbx_SeFilterToken_KernelMode(
                 TempNewTokenObject, 0, NULL, NULL, RestrictSids,
                 &NewTokenObject);
 
@@ -1256,7 +1256,7 @@ _FX void *Token_RestrictHelper1(
 			if (SidAndAttrsInToken) {
 
 				// Windows 8.1 update
-				if (SidAndAttrsInToken->Sid == (PSID)proc->SandboxieLogonSid)
+				if (SidAndAttrsInToken->Sid == (PSID)proc->AsbxLogonSid)
 				{
 					//DbgPrint("AsbxDrv, restore token pointer\n");
 
@@ -1490,10 +1490,10 @@ _FX void *Token_RestrictHelper3(
         // create the new token as a restricted token
         //
 
-        // Debug Tip: to make an unrestricted token, swap the Sbie_SeFilterToken_KernelMode calls below:
-        //status = Sbie_SeFilterToken_KernelMode(TokenObject, 0, 0, 0, 0, &NewTokenObject);
+        // Debug Tip: to make an unrestricted token, swap the Asbx_SeFilterToken_KernelMode calls below:
+        //status = Asbx_SeFilterToken_KernelMode(TokenObject, 0, 0, 0, 0, &NewTokenObject);
 
-        status = Sbie_SeFilterToken_KernelMode(TokenObject, FilterFlags, Disabled, Privileges, Restricted, &NewTokenObject);
+        status = Asbx_SeFilterToken_KernelMode(TokenObject, FilterFlags, Disabled, Privileges, Restricted, &NewTokenObject);
 
         if (!NT_SUCCESS(status)) {
 
@@ -1852,7 +1852,7 @@ _FX void Token_ReleaseProcess(PROCESS *proc)
 }
 
 
-_FX NTSTATUS Sbie_SeFilterToken_KernelMode(
+_FX NTSTATUS Asbx_SeFilterToken_KernelMode(
     IN PACCESS_TOKEN  ExistingToken,
     IN ULONG  Flags,
     IN PTOKEN_GROUPS  SidsToDisable  OPTIONAL,
@@ -1861,7 +1861,7 @@ _FX NTSTATUS Sbie_SeFilterToken_KernelMode(
     OUT PACCESS_TOKEN  *NewToken
 )
 {
-    UNICODE_STRING  usSboxDevName = { 0 };
+    UNICODE_STRING  usAsbxDevName = { 0 };
     IO_STATUS_BLOCK ios = { 0 };
     NTSTATUS status = STATUS_SUCCESS;
     HANDLE  hFile = NULL;
@@ -1875,8 +1875,8 @@ _FX NTSTATUS Sbie_SeFilterToken_KernelMode(
     else
     {
 
-        RtlInitUnicodeString(&usSboxDevName, API_DEVICE_NAME);
-        InitializeObjectAttributes(&oa, &usSboxDevName, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, 0, 0);
+        RtlInitUnicodeString(&usAsbxDevName, API_DEVICE_NAME);
+        InitializeObjectAttributes(&oa, &usAsbxDevName, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, 0, 0);
 
         status = ZwCreateFile(&hFile
             , GENERIC_READ | GENERIC_WRITE
@@ -1889,16 +1889,16 @@ _FX NTSTATUS Sbie_SeFilterToken_KernelMode(
 
         if (NT_SUCCESS(status))
         {
-            Sbie_SeFilterTokenArg arg = { ExistingToken, Flags, SidsToDisable, PrivilegesToDelete, RestrictedSids, NewToken, &statusRet };
+            Asbx_SeFilterTokenArg arg = { ExistingToken, Flags, SidsToDisable, PrivilegesToDelete, RestrictedSids, NewToken, &statusRet };
 
             status = ZwDeviceIoControlFile(hFile
                 , NULL
                 , NULL
                 , NULL
                 , &ios
-                , API_SBIEDRV_FILTERTOKEN_CTLCODE
+                , API_ASBXDRV_FILTERTOKEN_CTLCODE
                 , &arg
-                , sizeof(Sbie_SeFilterTokenArg)
+                , sizeof(Asbx_SeFilterTokenArg)
                 , NULL
                 , 0
             );
@@ -1911,7 +1911,7 @@ _FX NTSTATUS Sbie_SeFilterToken_KernelMode(
 }
 
 
-_FX NTSTATUS Sbie_SepFilterToken_KernelMode(
+_FX NTSTATUS Asbx_SepFilterToken_KernelMode(
     void*       TokenObject,
     ULONG_PTR   SidCount,
     ULONG_PTR   SidPtr,
@@ -1919,7 +1919,7 @@ _FX NTSTATUS Sbie_SepFilterToken_KernelMode(
     void        **NewToken
 )
 {
-    UNICODE_STRING  usSboxDevName = { 0 };
+    UNICODE_STRING  usAsbxDevName = { 0 };
     IO_STATUS_BLOCK ios = { 0 };
     NTSTATUS status = STATUS_SUCCESS;
     HANDLE  hFile = NULL;
@@ -1928,12 +1928,12 @@ _FX NTSTATUS Sbie_SepFilterToken_KernelMode(
 
     if (ExGetPreviousMode() == KernelMode)
     {
-        statusRet = Sbie_SepFilterTokenHandler(TokenObject, SidCount, SidPtr, LengthIncrease, NewToken);
+        statusRet = Asbx_SepFilterTokenHandler(TokenObject, SidCount, SidPtr, LengthIncrease, NewToken);
     }
     else
     {
-        RtlInitUnicodeString(&usSboxDevName, API_DEVICE_NAME);
-        InitializeObjectAttributes(&oa, &usSboxDevName, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, 0, 0);
+        RtlInitUnicodeString(&usAsbxDevName, API_DEVICE_NAME);
+        InitializeObjectAttributes(&oa, &usAsbxDevName, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, 0, 0);
 
         status = ZwCreateFile(&hFile
             , GENERIC_READ | GENERIC_WRITE
@@ -1946,16 +1946,16 @@ _FX NTSTATUS Sbie_SepFilterToken_KernelMode(
 
         if (NT_SUCCESS(status))
         {
-            Sbie_SepFilterTokenArg arg = { TokenObject, SidCount, SidPtr, LengthIncrease, NewToken, &statusRet };
+            Asbx_SepFilterTokenArg arg = { TokenObject, SidCount, SidPtr, LengthIncrease, NewToken, &statusRet };
 
             status = ZwDeviceIoControlFile(hFile
                 , NULL
                 , NULL
                 , NULL
                 , &ios
-                , API_SBIEDRV_PFILTERTOKEN_CTLCODE
+                , API_ASBXDRV_PFILTERTOKEN_CTLCODE
                 , &arg
-                , sizeof(Sbie_SepFilterTokenArg)
+                , sizeof(Asbx_SepFilterTokenArg)
                 , NULL
                 , 0
             );
@@ -1967,9 +1967,9 @@ _FX NTSTATUS Sbie_SepFilterToken_KernelMode(
     return statusRet;
 }
 
-_FX NTSTATUS Sbie_SepFilterTokenHandler_asm(void* TokenObject, ULONG_PTR SidCount, ULONG_PTR SidPtr, ULONG_PTR LengthIncrease, void** NewToken);
+_FX NTSTATUS Asbx_SepFilterTokenHandler_asm(void* TokenObject, ULONG_PTR SidCount, ULONG_PTR SidPtr, ULONG_PTR LengthIncrease, void** NewToken);
 
-_FX NTSTATUS Sbie_SepFilterTokenHandler(void *TokenObject,
+_FX NTSTATUS Asbx_SepFilterTokenHandler(void *TokenObject,
     ULONG_PTR   SidCount,
     ULONG_PTR   SidPtr,
     ULONG_PTR   LengthIncrease,
@@ -1984,7 +1984,7 @@ _FX NTSTATUS Sbie_SepFilterTokenHandler(void *TokenObject,
     // work around this issue by providing a hand crafted wrapper function that performs the call.
     //
 
-    status = Sbie_SepFilterTokenHandler_asm(TokenObject, SidCount, SidPtr, LengthIncrease, NewToken);
+    status = Asbx_SepFilterTokenHandler_asm(TokenObject, SidCount, SidPtr, LengthIncrease, NewToken);
 #else
     if (Driver_OsVersion >= DRIVER_WINDOWS_81) {
 
@@ -2017,7 +2017,7 @@ ULONG GetThreadTokenOwnerPid()
         // first field is token source
         TOKEN_SOURCE* tokenName = (TOKEN_SOURCE*)impToken;
         // Is this an Archival Sandboxes token?
-        if (memcmp(tokenName->SourceName, Sbie_Token_SourceName, sizeof(Sbie_Token_SourceName)) == 0)
+        if (memcmp(tokenName->SourceName, Asbx_Token_SourceName, sizeof(Asbx_Token_SourceName)) == 0)
         {
             ulResult = tokenName->SourceIdentifier.LowPart;
         }
@@ -2145,11 +2145,11 @@ _FX void *Token_DuplicateToken(void *TokenObject, PROCESS *proc)
 
 
 //---------------------------------------------------------------------------
-// SbieCreateToken
+// AsbxCreateToken
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS SbieCreateToken(PHANDLE TokenHandle, ACCESS_MASK DesiredAccess, POBJECT_ATTRIBUTES ObjectAttributes,
+_FX NTSTATUS AsbxCreateToken(PHANDLE TokenHandle, ACCESS_MASK DesiredAccess, POBJECT_ATTRIBUTES ObjectAttributes,
     TOKEN_TYPE Type, PLUID AuthenticationId, PLARGE_INTEGER ExpirationTime, PTOKEN_USER User, PTOKEN_GROUPS Groups, PTOKEN_PRIVILEGES Privileges,
     PTOKEN_SECURITY_ATTRIBUTES_INFORMATION UserAttributes, PTOKEN_SECURITY_ATTRIBUTES_INFORMATION DeviceAttributes,
     PTOKEN_GROUPS DeviceGroups, PTOKEN_MANDATORY_POLICY MandatoryPolicy,
@@ -2160,7 +2160,7 @@ _FX NTSTATUS SbieCreateToken(PHANDLE TokenHandle, ACCESS_MASK DesiredAccess, POB
         return STATUS_INVALID_SYSTEM_SERVICE;
     
     if (ZwCreateTokenEx_num) { // Win 8+
-        return Sbie_CallZwServiceFunction_asm((ULONG_PTR)TokenHandle, (ULONG_PTR)DesiredAccess, (ULONG_PTR)ObjectAttributes,
+        return Asbx_CallZwServiceFunction_asm((ULONG_PTR)TokenHandle, (ULONG_PTR)DesiredAccess, (ULONG_PTR)ObjectAttributes,
             (ULONG_PTR)Type, (ULONG_PTR)AuthenticationId, (ULONG_PTR)ExpirationTime, (ULONG_PTR)User, (ULONG_PTR)Groups, (ULONG_PTR)Privileges,
             (ULONG_PTR)UserAttributes, (ULONG_PTR)DeviceAttributes, (ULONG_PTR)DeviceGroups, (ULONG_PTR)MandatoryPolicy,
             (ULONG_PTR)Owner, (ULONG_PTR)PrimaryGroup, (ULONG_PTR)DefaultDacl, (ULONG_PTR)Source, 
@@ -2168,7 +2168,7 @@ _FX NTSTATUS SbieCreateToken(PHANDLE TokenHandle, ACCESS_MASK DesiredAccess, POB
             ZwCreateTokenEx_num);
     }
     if (ZwCreateToken_num) {
-        NTSTATUS status =  Sbie_CallZwServiceFunction_asm((ULONG_PTR)TokenHandle, (ULONG_PTR)DesiredAccess, (ULONG_PTR)ObjectAttributes,
+        NTSTATUS status =  Asbx_CallZwServiceFunction_asm((ULONG_PTR)TokenHandle, (ULONG_PTR)DesiredAccess, (ULONG_PTR)ObjectAttributes,
             (ULONG_PTR)Type, (ULONG_PTR)AuthenticationId, (ULONG_PTR)ExpirationTime, (ULONG_PTR)User, (ULONG_PTR)Groups, (ULONG_PTR)Privileges,
             (ULONG_PTR)Owner, (ULONG_PTR)PrimaryGroup, (ULONG_PTR)DefaultDacl, (ULONG_PTR)Source, 
             0, 0, 0, 0, 0, 0,
@@ -2176,7 +2176,7 @@ _FX NTSTATUS SbieCreateToken(PHANDLE TokenHandle, ACCESS_MASK DesiredAccess, POB
 #else
     if (ZwCreateTokenEx) { // Win 8+
 #ifdef _WIN64
-        return Sbie_CallFunction_asm(ZwCreateTokenEx, (UINT_PTR)TokenHandle, (UINT_PTR)DesiredAccess, (UINT_PTR)ObjectAttributes,
+        return Asbx_CallFunction_asm(ZwCreateTokenEx, (UINT_PTR)TokenHandle, (UINT_PTR)DesiredAccess, (UINT_PTR)ObjectAttributes,
             (UINT_PTR)Type, (UINT_PTR)AuthenticationId, (UINT_PTR)ExpirationTime, (UINT_PTR)User, (UINT_PTR)Groups, (UINT_PTR)Privileges,
             (UINT_PTR)UserAttributes, (UINT_PTR)DeviceAttributes, (UINT_PTR)DeviceGroups, (UINT_PTR)MandatoryPolicy,
             (UINT_PTR)Owner, (UINT_PTR)PrimaryGroup, (UINT_PTR)DefaultDacl, (UINT_PTR)Source, 0, 0);
@@ -2189,7 +2189,7 @@ _FX NTSTATUS SbieCreateToken(PHANDLE TokenHandle, ACCESS_MASK DesiredAccess, POB
     }
     if (ZwCreateToken) {
 #ifdef _WIN64
-        NTSTATUS status = Sbie_CallFunction_asm(ZwCreateToken, (UINT_PTR)TokenHandle, (UINT_PTR)DesiredAccess, (UINT_PTR)ObjectAttributes,
+        NTSTATUS status = Asbx_CallFunction_asm(ZwCreateToken, (UINT_PTR)TokenHandle, (UINT_PTR)DesiredAccess, (UINT_PTR)ObjectAttributes,
             (UINT_PTR)Type, (UINT_PTR)AuthenticationId, (UINT_PTR)ExpirationTime, (UINT_PTR)User, (UINT_PTR)Groups, (UINT_PTR)Privileges,
             (UINT_PTR)Owner, (UINT_PTR)PrimaryGroup, (UINT_PTR)DefaultDacl, (UINT_PTR)Source, 0, 0, 0, 0, 0, 0);
 #else
@@ -2394,7 +2394,7 @@ _FX void* Token_CreateToken(void* TokenObject, PROCESS* proc, BOOLEAN ReplicateT
             }
         }
 
-        if (Conf_Get_Boolean(proc->box->name, L"SandboxieAllGroup", 0, TRUE)) // & Driver_SandboxieSid)
+        if (Conf_Get_Boolean(proc->box->name, L"AsbxAllGroup", 0, TRUE)) // & Driver_AsbxSid)
         {
             OldLocalGroups = LocalGroups;
 
@@ -2405,7 +2405,7 @@ _FX void* Token_CreateToken(void* TokenObject, PROCESS* proc, BOOLEAN ReplicateT
             RtlZeroMemory(LocalGroups, NewSize);
 
             LocalGroups->Groups[0].Attributes = SE_GROUP_ENABLED | SE_GROUP_ENABLED_BY_DEFAULT;
-            LocalGroups->Groups[0].Sid = SandboxieAllSid; // Driver_SandboxieSid;
+            LocalGroups->Groups[0].Sid = AsbxAllSid; // Driver_AsbxSid;
 
             RtlCopyMemory(&LocalGroups->Groups[1], OldLocalGroups->Groups, OldLocalGroups->GroupCount * sizeof(SID_AND_ATTRIBUTES));
             LocalGroups->GroupCount = NewGroupCount;
@@ -2422,7 +2422,7 @@ _FX void* Token_CreateToken(void* TokenObject, PROCESS* proc, BOOLEAN ReplicateT
             RtlZeroMemory(LocalGroups, NewSize);
 
             LocalGroups->Groups[0].Attributes = SE_GROUP_ENABLED | SE_GROUP_ENABLED_BY_DEFAULT;
-            LocalGroups->Groups[0].Sid = SandboxieAdminSid;
+            LocalGroups->Groups[0].Sid = AsbxAdminSid;
 
             RtlCopyMemory(&LocalGroups->Groups[1], OldLocalGroups->Groups, OldLocalGroups->GroupCount * sizeof(SID_AND_ATTRIBUTES));
             LocalGroups->GroupCount = NewGroupCount;
@@ -2442,12 +2442,12 @@ _FX void* Token_CreateToken(void* TokenObject, PROCESS* proc, BOOLEAN ReplicateT
         // Change the SID
         //
 
-        if (!proc->SandboxieLogonSid && Conf_Get_Boolean(proc->box->name, L"AnonymousLogon", 0, TRUE))
+        if (!proc->AsbxLogonSid && Conf_Get_Boolean(proc->box->name, L"AnonymousLogon", 0, TRUE))
         {
-            proc->SandboxieLogonSid = (PSID)AnonymousLogonSid;
+            proc->AsbxLogonSid = (PSID)AnonymousLogonSid;
         }
 
-        if (proc->SandboxieLogonSid)
+        if (proc->AsbxLogonSid)
         {
             //
             // free old user and create a new one with the new SID
@@ -2456,17 +2456,17 @@ _FX void* Token_CreateToken(void* TokenObject, PROCESS* proc, BOOLEAN ReplicateT
             ULONG Attributes = LocalUser->User.Attributes;
 
             ExFreePool((PVOID)LocalUser);
-            LocalUser = ExAllocatePoolWithTag(PagedPool, sizeof(TOKEN_USER) + RtlLengthSid(proc->SandboxieLogonSid), tzuk);
+            LocalUser = ExAllocatePoolWithTag(PagedPool, sizeof(TOKEN_USER) + RtlLengthSid(proc->AsbxLogonSid), tzuk);
 
             LocalUser->User.Attributes = Attributes;
             LocalUser->User.Sid = ((UCHAR*)LocalUser) + sizeof(TOKEN_USER);
 
-            memcpy(LocalUser->User.Sid, proc->SandboxieLogonSid, RtlLengthSid(proc->SandboxieLogonSid));
+            memcpy(LocalUser->User.Sid, proc->AsbxLogonSid, RtlLengthSid(proc->AsbxLogonSid));
         }
     }
     
 retry:
-    status = SbieCreateToken(
+    status = AsbxCreateToken(
         &TokenHandle,
         TOKEN_ALL_ACCESS,
         &ObjectAttributes,
@@ -2488,7 +2488,7 @@ retry:
         LocalSource
     );
 
-    if (proc->SandboxieLogonSid && status == STATUS_INVALID_PRIMARY_GROUP && LocalPrimaryGroup->PrimaryGroup != LocalUser->User.Sid)
+    if (proc->AsbxLogonSid && status == STATUS_INVALID_PRIMARY_GROUP && LocalPrimaryGroup->PrimaryGroup != LocalUser->User.Sid)
     {
         //
         // For online accounts we must change the primary group
@@ -2500,7 +2500,7 @@ retry:
 
         goto retry;
     }
-    else if (proc->SandboxieLogonSid && status == STATUS_INVALID_OWNER && LocalOwner->Owner != LocalUser->User.Sid)
+    else if (proc->AsbxLogonSid && status == STATUS_INVALID_OWNER && LocalOwner->Owner != LocalUser->User.Sid)
     {
         //
         // Retry with new DACLs on error

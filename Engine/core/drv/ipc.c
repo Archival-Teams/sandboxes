@@ -571,8 +571,8 @@ _FX BOOLEAN Ipc_InitPaths(PROCESS* proc)
         //
         // Archival Sandboxes service
         //
-        L"\\RPC Control\\" SBIESVC L"Port",
-        L"*\\BaseNamedObjects*\\" SANDBOXIE L"_StartMenu_WorkArea_*",
+        L"\\RPC Control\\" ASBXSVC L"Port",
+        L"*\\BaseNamedObjects*\\" ASBX_NAME L"_StartMenu_WorkArea_*",
         //
         // third party
         //

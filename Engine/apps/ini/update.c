@@ -127,12 +127,12 @@ int DoUpdate(void)
 		if(uOp == CONF_UPDATE_VALUE && _wcsicmp(CmdVerb(2), L"*") == 0)
             uOp = CONF_REMOVE_SECTION;
 
-        status = SbieApi_UpdateConf(
+        status = AsbxApi_UpdateConf(
             uOp, CmdVerb(1), CmdVerb(2), CmdVerb(3));
     }
     else
 
-    	status = SbieDll_UpdateConf(
+    	status = AsbxDll_UpdateConf(
                     op, passwd, CmdVerb(1), CmdVerb(2), CmdVerb(3));
 
     if (status == 0xC000006AL/*STATUS_WRONG_PASSWORD*/) { 

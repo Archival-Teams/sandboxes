@@ -109,16 +109,16 @@ static LONG __stdcall Dump_CrashHandlerExceptionFilter(EXCEPTION_POINTERS* pEx)
 	if (pEx->ExceptionRecord->ExceptionCode == DBG_PRINTEXCEPTION_C || pEx->ExceptionRecord->ExceptionCode == DBG_PRINTEXCEPTION_WIDE_C)
 		return EXCEPTION_CONTINUE_SEARCH;
 
-    SbieApi_Log(2224, L"%S (0x%08X) [%S]", Dll_ImageName, pEx->ExceptionRecord->ExceptionCode, Dll_BoxName);
+    AsbxApi_Log(2224, L"%S (0x%08X) [%S]", Dll_ImageName, pEx->ExceptionRecord->ExceptionCode, Dll_BoxName);
 
     BOOLEAN bSuccess = FALSE;
     HANDLE hFile;
 
     wchar_t szMiniDumpFileName[128];
-    Sbie_snwprintf(szMiniDumpFileName, 128, L"%s.%lld.dmp", Dll_ImageName, GetCurCycle());
+    Asbx_snwprintf(szMiniDumpFileName, 128, L"%s.%lld.dmp", Dll_ImageName, GetCurCycle());
 
     wchar_t szMiniDumpFilePath[MAX_PATH] = { 0 };
-    Sbie_snwprintf(szMiniDumpFilePath, MAX_PATH, L"%s\\%s", Dll_BoxFilePath, szMiniDumpFileName);
+    Asbx_snwprintf(szMiniDumpFilePath, MAX_PATH, L"%s\\%s", Dll_BoxFilePath, szMiniDumpFileName);
     //hFile = CreateFile(szMiniDumpFilePath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 
     UNICODE_STRING uni;
@@ -149,10 +149,10 @@ static LONG __stdcall Dump_CrashHandlerExceptionFilter(EXCEPTION_POINTERS* pEx)
 
     wchar_t szMiniDumpMessage[256];
     if (!bSuccess)
-        Sbie_snwprintf(szMiniDumpMessage, 256, L"%s crashed!\r\nCrashdump creation failed.", Dll_ImageName);
+        Asbx_snwprintf(szMiniDumpMessage, 256, L"%s crashed!\r\nCrashdump creation failed.", Dll_ImageName);
     else
-        Sbie_snwprintf(szMiniDumpMessage, 256, L"%s crashed!\r\nCrashdump saved to \"%s\".", Dll_ImageName, szMiniDumpFileName);
-    SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, szMiniDumpMessage);
+        Asbx_snwprintf(szMiniDumpMessage, 256, L"%s crashed!\r\nCrashdump saved to \"%s\".", Dll_ImageName, szMiniDumpFileName);
+    AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, szMiniDumpMessage);
 
     // or return one of the following:
     // - EXCEPTION_CONTINUE_SEARCH      // this will trigger the "normal" OS error-dialog
@@ -221,7 +221,7 @@ _FX int Dump_Init(void)
     /*if (_wcsicmp(Dll_ImageName, L"WerFault.exe") == 0) // fre experimenting only
     {
         P_MiniDumpWriteDump MiniDumpWriteDump = (P_MiniDumpWriteDump)GetProcAddress(Dump_DbgHelpMod, "MiniDumpWriteDump");
-        SBIEDLL_HOOK(Dump_, MiniDumpWriteDump);
+        ASBXDLL_HOOK(Dump_, MiniDumpWriteDump);
         return 1;
     }*/
 
@@ -229,7 +229,7 @@ _FX int Dump_Init(void)
 
     // get the default preset
     WCHAR str[32];
-    if (NT_SUCCESS(SbieApi_QueryConfAsIs(NULL, L"MiniDumpFlags", 0, str, sizeof(str) - sizeof(WCHAR)))) {
+    if (NT_SUCCESS(AsbxApi_QueryConfAsIs(NULL, L"MiniDumpFlags", 0, str, sizeof(str) - sizeof(WCHAR)))) {
         if (_wcsnicmp(str, L"0x", 2) == 0)
             Dump_Flags = wcstol(str + 2, NULL, 16);
         else if (_wcsnicmp(str, L"extended", 3) == 0) // check only first 3 letters
@@ -243,11 +243,11 @@ _FX int Dump_Init(void)
     // See also: "SetUnhandledExceptionFilter" and VC8 (and later)
     // http://blog.kalmbachnet.de/?postid=75
 
-    SBIEDLL_HOOK(Dump_, SetUnhandledExceptionFilter);
+    ASBXDLL_HOOK(Dump_, SetUnhandledExceptionFilter);
 
     // Register Vectored Exception Handler
     //AddVectoredExceptionHandler(0, Dump_CrashHandlerExceptionFilter);
 
-    //SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, L"Minidump enabled", FALSE);
+    //AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, L"Minidump enabled", FALSE);
     return 1;
 }

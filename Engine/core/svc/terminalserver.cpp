@@ -172,7 +172,7 @@ static ULONG TerminalServer__CheckCaller(ULONG req_session_id)
 {
     ULONG caller_session;
     HANDLE idProcess = (HANDLE)(ULONG_PTR)PipeServer::GetCallerProcessId();
-    if (0 != SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, &caller_session))
+    if (0 != AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, &caller_session))
         return ERROR_ACCESS_DENIED;
     if (req_session_id != caller_session)
         return ERROR_ACCESS_DENIED;
@@ -520,7 +520,7 @@ MSG_HEADER *TerminalServer::Disconnect(MSG_HEADER *msg)
 
         err = ERROR_SERVICE_DOES_NOT_EXIST;
 
-    } else if (0 != SbieApi_QueryProcess(
+    } else if (0 != AsbxApi_QueryProcess(
                         idProcess, NULL, NULL, NULL, &session_id)) {
 
         err = ERROR_ACCESS_DENIED;
@@ -558,7 +558,7 @@ MSG_HEADER *TerminalServer::GetUserToken(MSG_HEADER *msg)
 
         err = ERROR_INVALID_PARAMETER;
 
-    } else if (0 != SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, &session_id)) {
+    } else if (0 != AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, &session_id)) {
 
         err = ERROR_ACCESS_DENIED;
 
@@ -566,7 +566,7 @@ MSG_HEADER *TerminalServer::GetUserToken(MSG_HEADER *msg)
 
         WCHAR boxname[BOXNAME_COUNT];
         boxname[0] = L'\0';
-        SbieApi_QueryProcess(idProcess, boxname, NULL, NULL, NULL);
+        AsbxApi_QueryProcess(idProcess, boxname, NULL, NULL, NULL);
 
         HANDLE hCallerProcess = OpenProcess(PROCESS_DUP_HANDLE, FALSE, (ULONG)(ULONG_PTR)idProcess);
         if (!hCallerProcess)
@@ -574,25 +574,25 @@ MSG_HEADER *TerminalServer::GetUserToken(MSG_HEADER *msg)
         else {
             HANDLE pHandle;
 
-            HANDLE hToken; //hToken = (HANDLE)SbieApi_QueryProcessInfoEx((HANDLE)idProcess, 'ptok', 0);
+            HANDLE hToken; //hToken = (HANDLE)AsbxApi_QueryProcessInfoEx((HANDLE)idProcess, 'ptok', 0);
             if (WTSQueryUserToken(session_id, &hToken)) {
                 
                 HANDLE hFilteredToken = NULL;
 
-                ULONG64 ProcessFlags = SbieApi_QueryProcessInfo(idProcess, 0);
-                BOOLEAN CompartmentMode = (ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) != 0;
+                ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo(idProcess, 0);
+                BOOLEAN CompartmentMode = (ProcessFlags & ASBX_FLAG_APP_COMPARTMENT) != 0;
 
                 // OriginalToken BEGIN
-                if (!CompartmentMode && !SbieApi_QueryConfBool(boxname, L"OriginalToken", FALSE)
+                if (!CompartmentMode && !AsbxApi_QueryConfBool(boxname, L"OriginalToken", FALSE)
                 // OriginalToken END
                 // UnfilteredToken BEGIN
-                 && !SbieApi_QueryConfBool(boxname, L"UnfilteredToken", FALSE))
+                 && !AsbxApi_QueryConfBool(boxname, L"UnfilteredToken", FALSE))
 	            // UnfilteredToken END
                 {
                     // if one of the above is true, we handle unfiltered tokens
                     // if not, we need to filter the token, otherwise security checks in the driver will fail!
 
-                    if (!NT_SUCCESS(SbieApi_Call(API_FILTER_TOKEN, 3, (ULONG_PTR)idProcess, (ULONG_PTR)hToken, (ULONG_PTR)&hFilteredToken)))
+                    if (!NT_SUCCESS(AsbxApi_Call(API_FILTER_TOKEN, 3, (ULONG_PTR)idProcess, (ULONG_PTR)hToken, (ULONG_PTR)&hFilteredToken)))
                         goto fail;
                 }
 

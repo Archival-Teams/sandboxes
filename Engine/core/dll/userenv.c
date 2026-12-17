@@ -104,7 +104,7 @@ _FX BOOLEAN UserEnv_InitVer(HMODULE module)
     void* GetVersionExA;
 
     WCHAR str[32];
-    if (SbieDll_GetSettingsForName(NULL, Dll_ImageName, L"OverrideOsBuild", str, sizeof(str), NULL))
+    if (AsbxDll_GetSettingsForName(NULL, Dll_ImageName, L"OverrideOsBuild", str, sizeof(str), NULL))
         UserEnv_dwBuildNumber = _wtoi(str);
 
     if (UserEnv_dwBuildNumber == 0)
@@ -113,9 +113,9 @@ _FX BOOLEAN UserEnv_InitVer(HMODULE module)
     RtlGetVersion = GetProcAddress(GetModuleHandleW(L"ntdll"), "RtlGetVersion");
     GetVersionExW = (P_GetVersionExW)GetProcAddress(module, "GetVersionExW");
     GetVersionExA = (P_GetVersionExA)GetProcAddress(module, "GetVersionExA");
-    SBIEDLL_HOOK(UserEnv_, RtlGetVersion);
-    SBIEDLL_HOOK(UserEnv_, GetVersionExW);
-    SBIEDLL_HOOK(UserEnv_, GetVersionExA);
+    ASBXDLL_HOOK(UserEnv_, RtlGetVersion);
+    ASBXDLL_HOOK(UserEnv_, GetVersionExW);
+    ASBXDLL_HOOK(UserEnv_, GetVersionExA);
 
     // todo, also hook RtlSwitchedVVI <- BOOL __stdcall VerifyVersionInfoW(LPOSVERSIONINFOEXW lpVersionInformation, DWORD dwTypeMask, DWORDLONG dwlConditionMask)
 
@@ -148,7 +148,7 @@ _FX BOOLEAN UserEnv_Init(HMODULE module)
         GetAppliedGPOList = (P_GetAppliedGPOList)
             GetProcAddress(module, "GetAppliedGPOListInternalW");
 
-        SBIEDLL_HOOK(UserEnv_,GetAppliedGPOList);
+        ASBXDLL_HOOK(UserEnv_,GetAppliedGPOList);
 
     } else {
 
@@ -162,8 +162,8 @@ _FX BOOLEAN UserEnv_Init(HMODULE module)
         UnregisterGPNotification = (P_UnregisterGPNotification)
             GetProcAddress(module, "UnregisterGPNotification");
 
-        SBIEDLL_HOOK(UserEnv_,RegisterGPNotification);
-        SBIEDLL_HOOK(UserEnv_,UnregisterGPNotification);
+        ASBXDLL_HOOK(UserEnv_,RegisterGPNotification);
+        ASBXDLL_HOOK(UserEnv_,UnregisterGPNotification);
 
         //
         // $Workaround$ - 3rd party fix - Chrome-Fix
@@ -171,7 +171,7 @@ _FX BOOLEAN UserEnv_Init(HMODULE module)
         //
         //
         //GetProfileType = GetProcAddress(module, "GetProfileType");
-        //SBIEDLL_HOOK(UserEnv_, GetProfileType);
+        //ASBXDLL_HOOK(UserEnv_, GetProfileType);
     }
 
     if (!Dll_CompartmentMode) // see Proc_UpdateProcThreadAttribute
@@ -181,7 +181,7 @@ _FX BOOLEAN UserEnv_Init(HMODULE module)
         status = LdrGetProcedureAddress(
             module, &ansi, 0, (void**)&CreateAppContainerProfile);
         if (NT_SUCCESS(status))
-            SBIEDLL_HOOK(UserEnv_, CreateAppContainerProfile);
+            ASBXDLL_HOOK(UserEnv_, CreateAppContainerProfile);
     }
 
     return TRUE;
@@ -402,7 +402,7 @@ _FX HRESULT UserEnv_CreateAppContainerProfile(
 //{
 //    extern BOOLEAN Dll_UseChromeSecurePreferencesHack;
 //    if (pdwFlags && Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME && Dll_UseChromeSecurePreferencesHack) {
-//		SbieApi_Log(2325, L"UserEnv_GetProfileType called, returning PT_ROAMING");
+//		AsbxApi_Log(2325, L"UserEnv_GetProfileType called, returning PT_ROAMING");
 //        *pdwFlags = PT_ROAMING;
 //    }
 //    return TRUE;

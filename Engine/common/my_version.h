@@ -43,33 +43,33 @@
 #define MY_COPYRIGHT_STRING     "Copyright © 2020-2026 by David Xanatos (xanasoft.com)"
 #define MY_COPYRIGHT_STRING_OLD "Copyright © 2004-2020 by Sandboxie Holdings, LLC"
 
-#define SANDBOXIE               L"Asbx"
-#define SBIE                    L"ASBX"
+#define ASBX_NAME               L"Asbx"
+#define ASBX                    L"ASBX"
 
-#define SBIE_RID                100 // must be between 80 and 111 inclusive
+#define ASBX_RID                100 // must be between 80 and 111 inclusive
 
-#define SANDBOXIE_USER			L"Asbx"
+#define ASBX_USER			L"Asbx"
 
-#define SBIE_BOXED_             SBIE L"_BOXED_"
-#define SBIE_BOXED_LEN          (4 + 7)
+#define ASBX_BOXED_             ASBX L"_BOXED_"
+#define ASBX_BOXED_LEN          (4 + 7)
 
-#define SANDBOXIE_INI           L"ArchivalSandboxes.ini"
+#define ASBX_INI           L"ArchivalSandboxes.ini"
 
-#define SBIEDRV                 L"AsbxDrv"
-#define SBIEDRV_SYS             L"AsbxDrv.sys"
+#define ASBXDRV                 L"AsbxDrv"
+#define ASBXDRV_SYS             L"AsbxDrv.sys"
 
-#define SBIESVC                 L"AsbxSvc"
-#define SBIESVC_EXE             L"AsbxSvc.exe"
+#define ASBXSVC                 L"AsbxSvc"
+#define ASBXSVC_EXE             L"AsbxSvc.exe"
 
 #define START_EXE               L"AsbxStart.exe"
 
-#define SBIEDLL                 L"AsbxDll"
+#define ASBXDLL                 L"AsbxDll"
 
-#define SBIEMSG_DLL             L"AsbxMsg.dll"
-#define SBIE_IN_MSGS            L"ASBX"
+#define ASBXMSG_DLL             L"AsbxMsg.dll"
+#define ASBX_IN_MSGS            L"ASBX"
 
-#define SBIEINI                 L"AsbxIni"
-#define SBIEINI_EXE             L"AsbxIni.exe"
+#define ASBXINI                 L"AsbxIni"
+#define ASBXINI_EXE             L"AsbxIni.exe"
 
 #define FILTER_ALTITUDE         L"86900"
 

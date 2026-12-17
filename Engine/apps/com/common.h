@@ -33,7 +33,7 @@
 //---------------------------------------------------------------------------
 
 
-const WCHAR *_SandboxieRpcSs = SANDBOXIE L"RpcSs.exe";
+const WCHAR *_AsbxRpcSs = ASBX_NAME L"RpcSs.exe";
 const WCHAR *_msiexec = L"msiexec.exe";
 
 static HMODULE KernelBase = NULL;
@@ -46,7 +46,7 @@ static BOOLEAN IsWindows81 = FALSE;
 
 
 #define ErrorLog(txt) {                                             \
-    SbieApi_Log(2301, L"%S: %S", ServiceTitle, txt);                \
+    AsbxApi_Log(2301, L"%S: %S", ServiceTitle, txt);                \
     }                                                               \
 
 #define HOOK_WIN32(func) {                                          \
@@ -58,7 +58,7 @@ static BOOLEAN IsWindows81 = FALSE;
             SourceFunc = (void *)func;                              \
     }                                                               \
     __sys_##func =                                                  \
-        (ULONG_PTR)SbieDll_Hook(FuncName, SourceFunc, my_##func, KernelBase);   \
+        (ULONG_PTR)AsbxDll_Hook(FuncName, SourceFunc, my_##func, KernelBase);   \
     if (! __sys_##func)                                             \
         hook_success = FALSE;                                       \
     }
@@ -71,7 +71,7 @@ static BOOLEAN IsWindows81 = FALSE;
 //    if (! SourceFunc)                                               \
 //        SourceFunc = (void *)func;                                  \
 //    __sys_##func =                                                  \
-//        (ULONG_PTR)SbieDll_Hook(FuncName, SourceFunc, my_##func, SourceFunc);   \
+//        (ULONG_PTR)AsbxDll_Hook(FuncName, SourceFunc, my_##func, SourceFunc);   \
 //    if (! __sys_##func)                                             \
 //        hook_success = FALSE;                                       \
 //    }
@@ -129,27 +129,27 @@ _FX ULONG FindProcessId(
     HANDLE process;
 
     process = (HANDLE)(ULONG_PTR)GetCurrentProcessId();
-    SbieApi_QueryProcess(process, NULL, NULL, this_sid, NULL);
+    AsbxApi_QueryProcess(process, NULL, NULL, this_sid, NULL);
 
     ULONG pid_count = 0;
-    SbieApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
+    AsbxApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
     pid_count += 128;
 
     pids = HeapAlloc(
         GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, sizeof(ULONG) * pid_count);
-    SbieApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
+    AsbxApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
 
     for (i = 0; i < pid_count; ++i) {
 
         HANDLE pids_i = (HANDLE)(ULONG_PTR)pids[i];
-        SbieApi_QueryProcess(pids_i, NULL, image, that_sid, NULL);
+        AsbxApi_QueryProcess(pids_i, NULL, image, that_sid, NULL);
         if (_wcsicmp(image, ProcessName) == 0 &&
             _wcsicmp(this_sid, that_sid) == 0) {
 
             BOOL found = FALSE;
 
             if (FindSystemToken) {
-                SbieApi_OpenProcess(&process, pids_i);
+                AsbxApi_OpenProcess(&process, pids_i);
                 if (!process) {
                     process = OpenProcess(
                         PROCESS_QUERY_INFORMATION, FALSE, pids[i]);
@@ -167,7 +167,7 @@ _FX ULONG FindProcessId(
             }
 
             if (process) {
-                if (SbieDll_CheckProcessLocalSystem(process))
+                if (AsbxDll_CheckProcessLocalSystem(process))
                     found = TRUE;
                 CloseHandle(process);
             }
@@ -221,7 +221,7 @@ PROCESS_DATA *my_findProcessData(WCHAR *name, int createNew) {
                 myData[i].name = (WCHAR *)calloc(sizeof(WCHAR), lenName);
                 myData[i].EventName = (WCHAR *)calloc(sizeof(WCHAR), 128 + lenName);
                 swprintf(myData[i].name, L"%s", name);
-                swprintf(myData[i].EventName, SBIE_BOXED_ L"ServiceInitComplete_%s", myData[i].name);
+                swprintf(myData[i].EventName, ASBX_BOXED_ L"ServiceInitComplete_%s", myData[i].name);
 
                 if (!_wcsicmp(name, L"RPCSS")) {
                     myData[i].hStartLingerEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
@@ -264,11 +264,11 @@ _FX BOOL my_SetServiceStatus(SERVICE_STATUS_HANDLE hServiceStatus, LPSERVICE_STA
     // update service status in AsbxDll
     // needed for AsbxCrypto which hooks SetServiceStatus
     //
-#ifdef SANDBOXIECRYPTO
+#ifdef ASBXCRYPTO
 
     ((P_SetServiceStatus)__sys_SetServiceStatus)(hServiceStatus, lpServiceStatus);
 
-#endif SANDBOXIECRYPTO
+#endif ASBXCRYPTO
 
     //
     // update status in this process
@@ -383,7 +383,7 @@ SC_HANDLE my_OpenServiceW(
         //wsprintf(txt, L"OpenService %s by Process ID %d gives %08X\n", lpServiceName, GetCurrentProcessId(), hService);
         //OutputDebugString(txt);}
 
-        if (SbieDll_IsBoxedService(hService)) {
+        if (AsbxDll_IsBoxedService(hService)) {
 
             SetLastError(err);
             return hService;
@@ -470,7 +470,7 @@ BOOL my_QueryServiceStatusEx(
         if (hService == SC_HANDLE_RPCSS) {
 
             buf->dwServiceType = SERVICE_WIN32_SHARE_PROCESS;
-            buf->dwProcessId = FindProcessId(_SandboxieRpcSs, FALSE);
+            buf->dwProcessId = FindProcessId(_AsbxRpcSs, FALSE);
 
         }
         else if (hService == SC_HANDLE_MSISERVER) {
@@ -502,7 +502,7 @@ BOOL my_QueryServiceStatusEx(
                     WCHAR info_space[256];
                 } u;
 
-                RtlInitUnicodeString(&uni, SBIE L"_ProcessId");
+                RtlInitUnicodeString(&uni, ASBX L"_ProcessId");
                 status = NtQueryValueKey(hkey, &uni, KeyValuePartialInformation, &u.info, sizeof(u), &len);
 
                 if (NT_SUCCESS(status) && u.info.Type == REG_DWORD && u.info.DataLength == 4) {
@@ -592,10 +592,10 @@ BOOL my_StartServiceW(
 
     if (hService == SC_HANDLE_MSISERVER) {
 
-        ok = SbieDll_StartBoxedService(L"MSIServer", FALSE);
+        ok = AsbxDll_StartBoxedService(L"MSIServer", FALSE);
 
     }
-    else if (SbieDll_IsBoxedService(hService)) {
+    else if (AsbxDll_IsBoxedService(hService)) {
 
         typedef BOOL(*P_StartService)(
             SC_HANDLE hService, DWORD NumArgs, void *ArgVector);
@@ -625,7 +625,7 @@ BOOL my_ControlService(
     DWORD dwControl,
     LPSERVICE_STATUS lpServiceStatus)
 {
-    if (SbieDll_IsBoxedService(hService)) {
+    if (AsbxDll_IsBoxedService(hService)) {
 
         typedef BOOL(*P_ControlService)(
             SC_HANDLE hService,
@@ -760,7 +760,7 @@ BOOL Hook_Service_Control_Manager(void)
 BOOL Service_Start_ServiceMain(WCHAR *SvcName, const WCHAR *SvcDllName, const UCHAR *SvcProcName, BOOL UseMyStartServiceCtrlDispatcher)
 {
     static const WCHAR *ServiceName_EnvVar =
-        L"00000000_" SBIE L"_SERVICE_NAME";
+        L"00000000_" ASBX L"_SERVICE_NAME";
     HMODULE dll;
     LPSERVICE_MAIN_FUNCTION ServiceMain;
     ULONG table_len;
@@ -832,7 +832,7 @@ BOOL Service_Start_ServiceMain(WCHAR *SvcName, const WCHAR *SvcDllName, const UC
 
 BOOLEAN CheckSingleInstance(void)
 {
-    const WCHAR *MutexName = SBIE_BOXED_ SINGLE_INSTANCE_MUTEX_NAME;
+    const WCHAR *MutexName = ASBX_BOXED_ SINGLE_INSTANCE_MUTEX_NAME;
 
     HANDLE hMutex = OpenMutex(MUTEX_ALL_ACCESS, FALSE, MutexName);
     if (!hMutex)

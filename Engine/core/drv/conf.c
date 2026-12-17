@@ -220,7 +220,7 @@ _FX void Conf_AdjustUseCount(BOOLEAN increase)
 
 _FX NTSTATUS Conf_Read(ULONG session_id)
 {
-    static const WCHAR *path_sandboxie = L"%s\\" SANDBOXIE_INI;
+    static const WCHAR *path_asbx = L"%s\\" ASBX_INI;
     static const WCHAR *path_templates = L"%s\\Templates.ini";
     static const WCHAR *SystemRoot = L"\\SystemRoot";
     NTSTATUS status;
@@ -281,7 +281,7 @@ _FX NTSTATUS Conf_Read(ULONG session_id)
     if (!NT_SUCCESS(status)) {
 
         path_home = 1;
-        RtlStringCbPrintfW(path, path_len, path_sandboxie, Driver_HomePathDos);
+        RtlStringCbPrintfW(path, path_len, path_asbx, Driver_HomePathDos);
 
         status = Stream_Open(
             &stream, path, FILE_GENERIC_READ, 0, FILE_SHARE_READ, FILE_OPEN, 0);
@@ -290,7 +290,7 @@ _FX NTSTATUS Conf_Read(ULONG session_id)
     if (status == STATUS_OBJECT_NAME_NOT_FOUND) {
 
 		path_home = 0;
-		RtlStringCbPrintfW(path, path_len, path_sandboxie, SystemRoot);
+		RtlStringCbPrintfW(path, path_len, path_asbx, SystemRoot);
 
         status = Stream_Open(
             &stream, path,
@@ -1753,7 +1753,7 @@ _FX NTSTATUS Conf_Api_Reload(PROCESS *proc, ULONG64 *parms)
     // Check the reconfigure drier flag and if its set, load/unload the components accordingly
     //
 
-    if (flags & SBIE_CONF_FLAG_RECONFIGURE) {
+    if (flags & ASBX_CONF_FLAG_RECONFIGURE) {
 
         static volatile ULONG reconf_lock = 0;
         if (InterlockedCompareExchange(&reconf_lock, 1, 0) != 0) {

@@ -17,7 +17,7 @@
  */
 
 //---------------------------------------------------------------------------
-// Driver Assistant, inject SbieLow/LowLevel DLL into new process
+// Driver Assistant, inject AsbxLow/LowLevel DLL into new process
 //---------------------------------------------------------------------------
 
 #include "GuiServer.h"
@@ -35,7 +35,7 @@
 
 bool DriverAssist::InjectLow_Init()
 {
-	ULONG errlvl = SbieDll_InjectLow_InitHelper();
+	ULONG errlvl = AsbxDll_InjectLow_InitHelper();
     if (errlvl != 0) {
         LogEvent(MSG_9234, 0x9241, errlvl);
         return false;
@@ -56,7 +56,7 @@ void DriverAssist::InjectLow(void *_msg)
 
     NTSTATUS status = 0;
 	ULONG errlvl = 0;
-    UCHAR SandboxieLogonSid[SECURITY_MAX_SID_SIZE] = { 0 };
+    UCHAR AsbxLogonSid[SECURITY_MAX_SID_SIZE] = { 0 };
     WCHAR* file_root_path = NULL;
     WCHAR* reg_root_path = NULL;
 
@@ -78,14 +78,14 @@ void DriverAssist::InjectLow(void *_msg)
 	}
 
 	WCHAR boxname[BOXNAME_COUNT];
-    if (!NT_SUCCESS(SbieApi_QueryProcessEx2((HANDLE)msg->process_id, 0, boxname, NULL, NULL, NULL, NULL))) {
+    if (!NT_SUCCESS(AsbxApi_QueryProcessEx2((HANDLE)msg->process_id, 0, boxname, NULL, NULL, NULL, NULL))) {
         errlvl = 0x11;
         goto finish;
     }
 
     ULONG file_len = 0;
     ULONG reg_len = 0;
-    if (!NT_SUCCESS(SbieApi_QueryProcessPath((HANDLE)msg->process_id, NULL, NULL, NULL, &file_len, &reg_len, NULL))) {
+    if (!NT_SUCCESS(AsbxApi_QueryProcessPath((HANDLE)msg->process_id, NULL, NULL, NULL, &file_len, &reg_len, NULL))) {
         errlvl = 0x12;
         goto finish;
     }
@@ -95,13 +95,13 @@ void DriverAssist::InjectLow(void *_msg)
         errlvl = 0x13;
         goto finish;
     }
-    if (!NT_SUCCESS(SbieApi_QueryProcessPath((HANDLE)msg->process_id, file_root_path, reg_root_path, NULL, &file_len, &reg_len, NULL))) {
+    if (!NT_SUCCESS(AsbxApi_QueryProcessPath((HANDLE)msg->process_id, file_root_path, reg_root_path, NULL, &file_len, &reg_len, NULL))) {
         errlvl = 0x14;
         goto finish;
     }
 
-    ULONG64 ProcessFlags = SbieApi_QueryProcessInfo((HANDLE)msg->process_id, 0);
-    BOOLEAN CompartmentMode = (ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) != 0;
+    ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo((HANDLE)msg->process_id, 0);
+    BOOLEAN CompartmentMode = (ProcessFlags & ASBX_FLAG_APP_COMPARTMENT) != 0;
 
     //
 	// notify the box manager about a new process
@@ -116,21 +116,21 @@ void DriverAssist::InjectLow(void *_msg)
 	// inject the lowlevel.dll into the target process
 	//
 
-    SBIELOW_FLAGS sbieLow;
-    sbieLow.init_flags = 0;
+    ASBXLOW_FLAGS asbxLow;
+    asbxLow.init_flags = 0;
 #ifndef _M_ARM64
-    sbieLow.is_wow64 = msg->is_wow64;
+    asbxLow.is_wow64 = msg->is_wow64;
 #endif
-    sbieLow.bHostInject = msg->bHostInject;
+    asbxLow.bHostInject = msg->bHostInject;
     // NoSysCallHooks BEGIN
-    sbieLow.bNoSysHooks = CompartmentMode || SbieApi_QueryConfBool(boxname, L"NoSysCallHooks", FALSE);
+    asbxLow.bNoSysHooks = CompartmentMode || AsbxApi_QueryConfBool(boxname, L"NoSysCallHooks", FALSE);
     // NoSysCallHooks END
-    // NoSbieCons BEGIN
-    sbieLow.bNoConsole = CompartmentMode || SbieApi_QueryConfBool(boxname, L"NoSandboxieConsole", FALSE);
-    // NoSbieCons END
-    //sbieLow.bIsFirst = IsFirst;
+    // NoAsbxCons BEGIN
+    asbxLow.bNoConsole = CompartmentMode || AsbxApi_QueryConfBool(boxname, L"NoAsbxConsole", FALSE);
+    // NoAsbxCons END
+    //asbxLow.bIsFirst = IsFirst;
 
-	errlvl = SbieDll_InjectLow(hProcess, sbieLow.init_flags, TRUE);
+	errlvl = AsbxDll_InjectLow(hProcess, asbxLow.init_flags, TRUE);
 	if(errlvl != 0)
 		goto finish;
 
@@ -138,9 +138,9 @@ void DriverAssist::InjectLow(void *_msg)
     // put process into a job for win32 restrictions
     //
 
-    // NoSbieDesk BEGIN
-    if (!(CompartmentMode || SbieApi_QueryConfBool(boxname, L"NoSandboxieDesktop", FALSE)))
-    // NoSbieDesk END
+    // NoAsbxDesk BEGIN
+    if (!(CompartmentMode || AsbxApi_QueryConfBool(boxname, L"NoAsbxDesktop", FALSE)))
+    // NoAsbxDesk END
     if (!msg->bHostInject)
     {
         if(! GuiServer::GetInstance()->InitProcess(
@@ -156,10 +156,10 @@ void DriverAssist::InjectLow(void *_msg)
     // notify driver that we successfully injected the lowlevel code
     //
 
-    if (GetSandboxieSID(boxname, SandboxieLogonSid, sizeof(SandboxieLogonSid)))
-        status = SbieApi_Call(API_INJECT_COMPLETE, 2, (ULONG_PTR)msg->process_id, SandboxieLogonSid);
+    if (GetAsbxSID(boxname, AsbxLogonSid, sizeof(AsbxLogonSid)))
+        status = AsbxApi_Call(API_INJECT_COMPLETE, 2, (ULONG_PTR)msg->process_id, AsbxLogonSid);
     else // if that fails or is not enabled we fall back to using the anonymous logon token
-        status = SbieApi_Call(API_INJECT_COMPLETE, 1, (ULONG_PTR)msg->process_id);
+        status = AsbxApi_Call(API_INJECT_COMPLETE, 1, (ULONG_PTR)msg->process_id);
 
     if (status == 0)
         errlvl = 0;
@@ -178,22 +178,22 @@ finish:
 
 #ifdef _M_ARM64
     if (errlvl == -1)
-        SbieApi_LogEx(msg->session_id, 2338, L"%S (ARM32)", msg->process_name);
+        AsbxApi_LogEx(msg->session_id, 2338, L"%S (ARM32)", msg->process_name);
     else if (errlvl == -2)
-        SbieApi_LogEx(msg->session_id, 2338, L"%S (CHPE)", msg->process_name);
+        AsbxApi_LogEx(msg->session_id, 2338, L"%S (CHPE)", msg->process_name);
     else 
 #endif
     if (errlvl) {
 
         ULONG err = GetLastError();
-        SbieApi_LogEx(msg->session_id, 2335,
+        AsbxApi_LogEx(msg->session_id, 2335,
                         L"%S [%02X / %d]", msg->process_name, errlvl, err);
     }
 
     if (hProcess) {
 
         if (errlvl) {
-            SbieApi_Call(API_INJECT_COMPLETE, 3, (ULONG_PTR)msg->process_id, NULL, errlvl);
+            AsbxApi_Call(API_INJECT_COMPLETE, 3, (ULONG_PTR)msg->process_id, NULL, errlvl);
             //TerminateProcess(hProcess, 1);
         }
 

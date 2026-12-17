@@ -36,8 +36,8 @@ typedef long NTSTATUS;
 #include "common/defines.h"
 #include "common/list.h"
 
-extern __declspec(dllexport) int __CRTDECL Sbie_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
-extern __declspec(dllexport) int __CRTDECL Sbie_snprintf(char *_Buffer, size_t Count, const char * const _Format, ...);
+extern __declspec(dllexport) int __CRTDECL Asbx_snwprintf(wchar_t *_Buffer, size_t Count, const wchar_t * const _Format, ...);
+extern __declspec(dllexport) int __CRTDECL Asbx_snprintf(char *_Buffer, size_t Count, const char * const _Format, ...);
 
 
 //---------------------------------------------------------------------------
@@ -84,12 +84,12 @@ extern __declspec(dllexport) int __CRTDECL Sbie_snprintf(char *_Buffer, size_t C
 
 enum {
     DLL_IMAGE_UNSPECIFIED = 0,
-    DLL_IMAGE_SANDBOXIE_RPCSS,
-    DLL_IMAGE_SANDBOXIE_DCOMLAUNCH,
-    DLL_IMAGE_SANDBOXIE_CRYPTO,
-    DLL_IMAGE_SANDBOXIE_WUAU,
-    DLL_IMAGE_SANDBOXIE_BITS,
-    DLL_IMAGE_SANDBOXIE_SBIESVC,
+    DLL_IMAGE_ASBX_RPCSS,
+    DLL_IMAGE_ASBX_DCOMLAUNCH,
+    DLL_IMAGE_ASBX_CRYPTO,
+    DLL_IMAGE_ASBX_WUAU,
+    DLL_IMAGE_ASBX_BITS,
+    DLL_IMAGE_ASBX_SVC,
     DLL_IMAGE_MSI_INSTALLER,
     DLL_IMAGE_TRUSTED_INSTALLER,
     DLL_IMAGE_WUAUCLT,
@@ -343,7 +343,7 @@ extern BOOLEAN Ipc_OpenCOM;
 
 extern const WCHAR *Scm_CryptSvc;
 
-extern BOOLEAN Dll_SbieTrace;
+extern BOOLEAN Dll_AsbxTrace;
 extern BOOLEAN Dll_ApiTrace;
 extern BOOLEAN Dll_FileTrace;
 
@@ -423,12 +423,12 @@ BOOLEAN Dll_InitPathList(void);
 
 void Dll_RefreshPathList(void);
 
-ULONG SbieDll_MatchPath(WCHAR path_code, const WCHAR *path);
+ULONG AsbxDll_MatchPath(WCHAR path_code, const WCHAR *path);
 
-ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckObjectExists, BOOLEAN bMonitorLog);
+ULONG AsbxDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckObjectExists, BOOLEAN bMonitorLog);
 
-void SbieDll_GetReadablePaths(WCHAR path_code, LIST **lists);
-void SbieDll_ReleaseFilePathLock();
+void AsbxDll_GetReadablePaths(WCHAR path_code, LIST **lists);
+void AsbxDll_ReleaseFilePathLock();
 
 
 
@@ -814,7 +814,7 @@ void Custom_ComServer(void);
 // The caller releases the returned string with Dll_Free.
 // Optional status reports literal fallback and makes query-buffer errors fatal.
 // Status-aware calls also return NULL on allocation failure without terminating.
-WCHAR *SbieDll_ExpandEnvironmentStrings(
+WCHAR *AsbxDll_ExpandEnvironmentStrings(
     const WCHAR *Command, ULONG BufferChars, NTSTATUS *ExpansionStatus);
 
 //void Custom_Load_UxTheme(void);

@@ -39,7 +39,7 @@ typedef long NTSTATUS;
 
 #define SINGLE_INSTANCE_MUTEX_NAME L"ServiceInitComplete_Mutex1"
 
-const WCHAR *ServiceTitle = SANDBOXIE L" RpcSs";
+const WCHAR *ServiceTitle = ASBX_NAME L" RpcSs";
 #include "../common.h"
 #include "../privs.h"
 
@@ -288,7 +288,7 @@ _FX LONG my_RegQueryValueExW(
 
 _FX BOOL Start_WinSock(void)
 {
-    if (SbieDll_IsDllSkipHook(L"ws2_32.dll"))
+    if (AsbxDll_IsDllSkipHook(L"ws2_32.dll"))
         return TRUE;
 
     WORD wVersionRequested;
@@ -347,7 +347,7 @@ BOOL StartRpcEptMapper(void)
     // prepare event for service
     //
 
-    swprintf(EventName, SBIE_BOXED_ L"ServiceInitComplete_%s", ServiceName2);
+    swprintf(EventName, ASBX_BOXED_ L"ServiceInitComplete_%s", ServiceName2);
     hEvent = CreateEvent(NULL, TRUE, FALSE, EventName);
     if (! hEvent)
         return FALSE;
@@ -394,7 +394,7 @@ _FX int __stdcall WinMain(
     BOOL ok;
     BOOL hook_success = TRUE;
 
-    if (! (SbieApi_QueryProcessInfo(0, 0) & SBIE_FLAG_VALID_PROCESS))
+    if (! (AsbxApi_QueryProcessInfo(0, 0) & ASBX_FLAG_VALID_PROCESS))
         return EXIT_FAILURE;
 
     if (! CheckSingleInstance()) {
@@ -415,7 +415,7 @@ _FX int __stdcall WinMain(
         }
     }
 
-    if (!SbieDll_IsOpenCOM()) {
+    if (!AsbxDll_IsOpenCOM()) {
 
         Check_Windows_7();
 
@@ -460,7 +460,7 @@ _FX int __stdcall WinMain(
         InitComplete(myData);
     }
 
-    if (!SbieApi_QueryConfBool(NULL, L"RunRpcssAsSystem", FALSE)) {
+    if (!AsbxApi_QueryConfBool(NULL, L"RunRpcssAsSystem", FALSE)) {
         ULONG idThread;
         HANDLE hThread = CreateThread(
             NULL, 0, (LPTHREAD_START_ROUTINE)Dde_Thread, 0, CREATE_SUSPENDED, &idThread);

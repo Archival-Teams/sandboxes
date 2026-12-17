@@ -259,8 +259,8 @@ _FX ULONG File_IsNamedPipe(const WCHAR *path, const WCHAR **server)
 
     if (len >= 10 && _wcsnicmp(path, File_Mup, 8) == 0) { // match \device\ only
 
-		BOOLEAN prompt = SbieApi_QueryConfBool(NULL, L"PromptForInternetAccess", FALSE);
-		if (SbieApi_CheckInternetAccess(0, path + 8, !prompt) == STATUS_ACCESS_DENIED
+		BOOLEAN prompt = AsbxApi_QueryConfBool(NULL, L"PromptForInternetAccess", FALSE);
+		if (AsbxApi_CheckInternetAccess(0, path + 8, !prompt) == STATUS_ACCESS_DENIED
 			&& (!prompt || !File_InternetBlockade_ManualBypass())) {
 
 			return TYPE_NET_DEVICE;
@@ -288,14 +288,14 @@ _FX const BOOLEAN File_InternetBlockade_ManualBypass()
 
 	req.msgid = MAN_INET_BLOCKADE;
 
-	rpl = SbieDll_CallServerQueue(INTERACTIVE_QUEUE_NAME, &req, sizeof(req), sizeof(*rpl));
+	rpl = AsbxDll_CallServerQueue(INTERACTIVE_QUEUE_NAME, &req, sizeof(req), sizeof(*rpl));
 	if (rpl)
 	{
 		ok = rpl->retval != 0;
 		Dll_Free(rpl);
 	}
-	else if(SbieApi_QueryConfBool(NULL, L"NotifyInternetAccessDenied", TRUE))
-		SbieApi_Log(1307, L"%S [%S]", Dll_ImageName, Dll_BoxName);
+	else if(AsbxApi_QueryConfBool(NULL, L"NotifyInternetAccessDenied", TRUE))
+		AsbxApi_Log(1307, L"%S [%S]", Dll_ImageName, Dll_BoxName);
 
 	//
 	// Note: the granting process must notify the driver about the exemption 
@@ -689,7 +689,7 @@ _FX NTSTATUS File_NtCreateFilePipe(
         ULONG monflag = MONITOR_PIPE;
         if (status == STATUS_ACCESS_DENIED)
             monflag |= MONITOR_DENY;
-        SbieApi_MonitorPut(monflag, TruePath);
+        AsbxApi_MonitorPut(monflag, TruePath);
     }
     else if (NT_SUCCESS(status))
     {
@@ -936,7 +936,7 @@ _FX NTSTATUS File_OpenProxyPipe(
     }
     req.create_options = CreateOptions;
 
-    rpl = (NAMED_PIPE_OPEN_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (NAMED_PIPE_OPEN_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         status = STATUS_OBJECT_NAME_NOT_FOUND;
     else {
@@ -979,7 +979,7 @@ _FX NTSTATUS File_CloseProxyPipe(HANDLE FileHandle)
     if (! req.handle)
         return STATUS_INVALID_HANDLE;
 
-    rpl = (NAMED_PIPE_CLOSE_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (NAMED_PIPE_CLOSE_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         status = STATUS_INVALID_HANDLE;
     else {
@@ -1052,7 +1052,7 @@ _FX NTSTATUS File_SetProxyPipe(
     req->data_len = Length;
     memcpy(req->data, FileInformation, Length);
 
-    rpl = (NAMED_PIPE_SET_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (NAMED_PIPE_SET_RPL *)AsbxDll_CallServer(&req->h);
     Dll_Free(req);
     if (! rpl)
         status = STATUS_INSUFFICIENT_RESOURCES;
@@ -1109,7 +1109,7 @@ _FX NTSTATUS File_NtReadFile(
 
     req.read_len = Length;
 
-    rpl = (NAMED_PIPE_READ_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (NAMED_PIPE_READ_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         status = STATUS_INSUFFICIENT_RESOURCES;
 
@@ -1176,7 +1176,7 @@ _FX NTSTATUS File_NtWriteFile(
     req->data_len = Length;
     memcpy(req->data, Buffer, Length);
 
-    rpl = (NAMED_PIPE_WRITE_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (NAMED_PIPE_WRITE_RPL *)AsbxDll_CallServer(&req->h);
     Dll_Free(req);
     if (! rpl)
         status = STATUS_INSUFFICIENT_RESOURCES;
@@ -1237,7 +1237,7 @@ _FX NTSTATUS File_NtFsControlFile(
 
         } else if (IoControlCode == FSCTL_PIPE_IMPERSONATE && !Dll_CompartmentMode) {
 
-            SbieApi_Log(2205, L"ImpersonateNamedPipe");
+            AsbxApi_Log(2205, L"ImpersonateNamedPipe");
             if (Proc_ImpersonateSelf(TRUE))
                 status = STATUS_SUCCESS;
             else
@@ -1357,11 +1357,11 @@ _FX NTSTATUS File_WaitNamedPipe(
                     monflag |= MONITOR_DENY;
                 else
                     monflag |= MONITOR_OPEN;
-                SbieApi_MonitorPut2(monflag, (WCHAR *)ob, FALSE);
+                AsbxApi_MonitorPut2(monflag, (WCHAR *)ob, FALSE);
 
             } else {
 
-                SbieApi_MonitorPut2(MONITOR_PIPE, (WCHAR *)ob, FALSE);
+                AsbxApi_MonitorPut2(MONITOR_PIPE, (WCHAR *)ob, FALSE);
 
                 //
                 // create the sandboxed pipe name
@@ -1489,7 +1489,7 @@ _FX NTSTATUS File_NtDeviceIoControlFile(
         SetLastError(LastError);
 
         if (DenyAccess) {
-            SbieApi_Log(1314, Dll_ImageName);
+            AsbxApi_Log(1314, Dll_ImageName);
             SetLastError(LastError);
             return STATUS_ACCESS_DENIED;
         }
@@ -1497,7 +1497,7 @@ _FX NTSTATUS File_NtDeviceIoControlFile(
 
     //
     // HACK HACK: when hooking NtDeviceIoControlFile the syscall instrumentation 
-    // will call SbieApi_MonitorPutMsg which will call NtDeviceIoControlFile
+    // will call AsbxApi_MonitorPutMsg which will call NtDeviceIoControlFile
     // hence we need to check if the hooking is not yet done and just return
     // droppign the one log entry.
     //

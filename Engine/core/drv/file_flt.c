@@ -187,7 +187,7 @@ static const FLT_REGISTRATION File_Registration = {
 
 
 PFLT_FILTER File_FilterCookie = NULL;
-extern UCHAR Sbie_Token_SourceName[5];
+extern UCHAR Asbx_Token_SourceName[5];
 
 
 //---------------------------------------------------------------------------
@@ -270,7 +270,7 @@ _FX void File_Unload_Filter(void)
 // File_PreOperation
 //---------------------------------------------------------------------------
 
-#define SBIE_FILE_GENERIC_WRITE (\
+#define ASBX_FILE_GENERIC_WRITE (\
     FILE_WRITE_DATA          |\
     FILE_WRITE_ATTRIBUTES    |\
     FILE_WRITE_EA            |\
@@ -341,13 +341,13 @@ _FX FLT_PREOP_CALLBACK_STATUS File_PreOperation(
     if (Data->Thread != PsGetCurrentThread())
         goto finish;
 
-    // Block write operations from a system account process (spoolsv.exe) impersonated by sbox user token
+    // Block write operations from a system account process (spoolsv.exe) impersonated by a sandbox user token
     // if AllowSpoolerPrintToFile is not enabled, and this is the spooler process, we block all CreateFile calls that ask for write access
     // except in the cases where the spooler is writing to special folders (see below)
 
     if (Iopb->MajorFunction == IRP_MJ_CREATE &&
         Iopb->Parameters.Create.SecurityContext &&
-        (Iopb->Parameters.Create.SecurityContext->DesiredAccess & SBIE_FILE_GENERIC_WRITE) &&
+        (Iopb->Parameters.Create.SecurityContext->DesiredAccess & ASBX_FILE_GENERIC_WRITE) &&
         MyIsProcessRunningAsSystemAccount(PsGetCurrentProcessId()))
     {
         void *nbuf = 0;
@@ -384,7 +384,7 @@ _FX FLT_PREOP_CALLBACK_STATUS File_PreOperation(
                     nameStatus = FltGetFileNameInformation(Data, FLT_FILE_NAME_NORMALIZED | FLT_FILE_NAME_QUERY_DEFAULT, &pTargetFileNameInfo);
 
                     // spoolsv runs this create on behalf of a *different* boxed process
-                    // (identified by the sbox token owner pid) that may exit at any instant.
+                    // (identified by the sandbox token owner pid) that may exit at any instant.
                     // Hold Process_ListLock SHARED (at PASSIVE, via a critical region) across
                     // every use of the PROCESS so Process_Delete - which needs it EXCLUSIVE -
                     // cannot free it under us, instead of carrying a bare pointer across the
@@ -834,7 +834,7 @@ _FX NTSTATUS File_CheckFileObject(
 
     // $Workaround$ - 3rd party fix
 #ifdef _WIN64
-    if (! proc->sbiedll_loaded) {
+    if (! proc->asbxdll_loaded) {
         WCHAR *Backslash = wcsrchr(NameString->Buffer, L'\\');
         WCHAR *Underscore = wcsrchr(NameString->Buffer, L'_');
         if (Backslash && Underscore &&

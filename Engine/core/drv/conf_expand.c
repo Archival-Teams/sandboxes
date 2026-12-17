@@ -462,7 +462,7 @@ _FX WCHAR *Conf_Expand_Helper(
 
         wcscpy(varvalue, args->sandbox);
 
-    } else if (_wcsicmp(varname, L"SbieHome") == 0) {
+    } else if (_wcsicmp(varname, L"AsbxHome") == 0) {
 
         wcscpy(varvalue, Driver_HomePathNt);
 

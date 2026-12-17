@@ -63,7 +63,7 @@ ProxyHandle::ProxyHandle(HANDLE heap, ULONG size_of_data,
 
     m_size_of_data = size_of_data;
 
-    m_unique_id = 'sbox';
+    m_unique_id = 'asbx';
 }
 
 ProxyHandle::~ProxyHandle()

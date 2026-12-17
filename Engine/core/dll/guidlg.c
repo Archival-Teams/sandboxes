@@ -132,17 +132,17 @@ _FX BOOLEAN Gui_InitDlgTmpl(HMODULE module)
     if (! Gui_RenameClasses)
         return TRUE;
 
-    SBIEDLL_HOOK_GUI(CreateDialogParamA);
-    SBIEDLL_HOOK_GUI(CreateDialogParamW);
-    SBIEDLL_HOOK_GUI(CreateDialogIndirectParamA);
-    SBIEDLL_HOOK_GUI(CreateDialogIndirectParamW);
-    SBIEDLL_HOOK_GUI(CreateDialogIndirectParamAorW);
+    ASBXDLL_HOOK_GUI(CreateDialogParamA);
+    ASBXDLL_HOOK_GUI(CreateDialogParamW);
+    ASBXDLL_HOOK_GUI(CreateDialogIndirectParamA);
+    ASBXDLL_HOOK_GUI(CreateDialogIndirectParamW);
+    ASBXDLL_HOOK_GUI(CreateDialogIndirectParamAorW);
 
-    SBIEDLL_HOOK_GUI(DialogBoxParamA);
-    SBIEDLL_HOOK_GUI(DialogBoxParamW);
-    SBIEDLL_HOOK_GUI(DialogBoxIndirectParamA);
-    SBIEDLL_HOOK_GUI(DialogBoxIndirectParamW);
-    SBIEDLL_HOOK_GUI(DialogBoxIndirectParamAorW);
+    ASBXDLL_HOOK_GUI(DialogBoxParamA);
+    ASBXDLL_HOOK_GUI(DialogBoxParamW);
+    ASBXDLL_HOOK_GUI(DialogBoxIndirectParamA);
+    ASBXDLL_HOOK_GUI(DialogBoxIndirectParamW);
+    ASBXDLL_HOOK_GUI(DialogBoxIndirectParamAorW);
 
     return TRUE;
 }

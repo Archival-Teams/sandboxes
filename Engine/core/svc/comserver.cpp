@@ -268,7 +268,7 @@ MSG_HEADER *ComServer::GetClassObjectHandler(
     memcpy(&guids[1], &req->iid, sizeof(GUID));
 
     ULONG exc;
-    if (! SbieDll_IsOpenClsid(
+    if (! AsbxDll_IsOpenClsid(
                         guids[0], CLSCTX_LOCAL_SERVER, slave->BoxName))
         exc = RPC_E_ACCESS_DENIED;
     else {
@@ -675,7 +675,7 @@ MSG_HEADER *ComServer::NonComHandler(
 
 void *ComServer::LockSlave(HANDLE idProcess, ULONG msgid)
 {
-    static const WCHAR *_tmpl = SANDBOXIE L"_ComProxy_%s_%s_%d_%d_%s";
+    static const WCHAR *_tmpl = ASBX_NAME L"_ComProxy_%s_%s_%d_%d_%s";
     ULONG session_id;
     union {
         struct {
@@ -690,13 +690,13 @@ void *ComServer::LockSlave(HANDLE idProcess, ULONG msgid)
     // create the proper AsbxSvc proxy COM server for it
     //
 
-    LONG rc = SbieApi_QueryProcess(
+    LONG rc = AsbxApi_QueryProcess(
                     idProcess, u.s.boxname, NULL, u.s.sid, &session_id);
     if (rc != 0)
         return NULL;
 
     //
-    // SbieApi_QueryProcess returns the SID of the user who started the sandbox,
+    // AsbxApi_QueryProcess returns the SID of the user who started the sandbox,
     // but we need the actual SID of the process token for proper DPAPI routing.
     // For example, elevation_service.exe runs as SYSTEM but the box was started
     // by a normal user - we need to route its DPAPI calls to a SYSTEM slave.
@@ -711,11 +711,11 @@ void *ComServer::LockSlave(HANDLE idProcess, ULONG msgid)
     ULONG idThread = PipeServer::GetCallerThreadId();
 
     // Try impersonation token first (for cases like elevation_service impersonating user)
-    TokenHandle = (HANDLE)SbieApi_QueryProcessInfoEx(idProcess, 'itok', idThread);
+    TokenHandle = (HANDLE)AsbxApi_QueryProcessInfoEx(idProcess, 'itok', idThread);
 
     // Fall back to primary token
     if (!TokenHandle)
-        TokenHandle = (HANDLE)SbieApi_QueryProcessInfo(idProcess, 'ptok');
+        TokenHandle = (HANDLE)AsbxApi_QueryProcessInfo(idProcess, 'ptok');
 
     // Fall back to actual process token (app compartment boxes)
     if (!TokenHandle) {
@@ -976,16 +976,16 @@ RetryLockSlave:
         STARTUPINFO si;
         PROCESS_INFORMATION pi;
 
-        const WCHAR *_SbieSvc_Exe =
+        const WCHAR *_AsbxSvc_Exe =
 #ifdef _WIN64
-                        IsWow64 ? L"32\\" SBIESVC_EXE : SBIESVC_EXE;
+                        IsWow64 ? L"32\\" ASBXSVC_EXE : ASBXSVC_EXE;
 #else ! _WIN64
-                        SBIESVC_EXE;
+                        ASBXSVC_EXE;
 #endif _WIN64
 
         wsprintf(u.path, _tmpl, slave->SidString, slave->BoxName,
                                 slave->SessionId, slave->IsWow64, L":");
-        ok = SbieDll_RunFromHome(_SbieSvc_Exe, u.path, &si, NULL);
+        ok = AsbxDll_RunFromHome(_AsbxSvc_Exe, u.path, &si, NULL);
         if (! ok) {
             error = 0x20;
             goto slave_create_done;
@@ -1354,7 +1354,7 @@ void ComServer::DeleteAllSlaves()
 
 void ComServer::LogErr(ULONG session, ULONG n1, ULONG n2)
 {
-    SbieApi_LogEx(session, 2327, L"[%02X / %d]", n1, n2);
+    AsbxApi_LogEx(session, 2327, L"[%02X / %d]", n1, n2);
 }
 
 
@@ -1399,7 +1399,7 @@ void ComServer::RunSlave(const WCHAR *cmdline)
     if (wcslen(cmdline) > 128)
         return;
 
-    if (wcsstr(cmdline, SANDBOXIE L"_ComProxy_ComServer:")) {
+    if (wcsstr(cmdline, ASBX_NAME L"_ComProxy_ComServer:")) {
 
         //
         // this is a request to run a simulated COM server,
@@ -1884,7 +1884,7 @@ void ComServer::CreateInstanceSlave(void *_map, LIST *ObjectsList,
 
         obj->iid = *guid;
 
-        *hr = SbieDll_ComCreateStub(
+        *hr = AsbxDll_ComCreateStub(
             *guid, pUnknown, (void **)&obj->pStub, (void **)&obj->pChannel);
 
         if (FAILED(*hr)) {
@@ -1949,7 +1949,7 @@ void ComServer::QueryInterfaceSlave(void *_map, LIST *ObjectsList,
         if (memcmp(&obj->iid, &IID_IWbemServices, sizeof(GUID)) == 0)
             obj->Flags |= FLAG_WMI;
 
-        *hr = SbieDll_ComCreateStub(
+        *hr = AsbxDll_ComCreateStub(
             *guid, pUnknown, (void **)&obj->pStub, (void **)&obj->pChannel);
 
         if (FAILED(*hr)) {
@@ -2073,7 +2073,7 @@ void ComServer::InvokeMethodSlave(void *_map, LIST *ObjectsList,
             //
             // issue error if IWbemServices method is not approved
             //
-            SbieApi_Log(2205, L"WMI IWbemServices %d", pMap->ProcNum);
+            AsbxApi_Log(2205, L"WMI IWbemServices %d", pMap->ProcNum);
             *hr = 0x80041003;   // WBEM_E_ACCESS_DENIED
             return;
         }
@@ -2190,7 +2190,7 @@ void ComServer::UnmarshalInterfaceSlave(void *_map, LIST *ObjectsList,
         if (memcmp(&obj->iid, &IID_IWbemServices, sizeof(GUID)) == 0)
             obj->Flags |= FLAG_WMI;
 
-        *hr = SbieDll_ComCreateStub(obj->iid, pUnknown,
+        *hr = AsbxDll_ComCreateStub(obj->iid, pUnknown,
             (void **)&obj->pStub, (void **)&obj->pChannel);
 
         if (FAILED(*hr)) {
@@ -2442,7 +2442,7 @@ void ComServer::CopyProxySlave(void *_map, LIST *ObjectsList,
 
         obj->iid = *guid;
 
-        *hr = SbieDll_ComCreateStub(
+        *hr = AsbxDll_ComCreateStub(
             *guid, pUnknown, (void **)&obj->pStub, (void **)&obj->pChannel);
 
         if (FAILED(*hr)) {
@@ -2662,14 +2662,14 @@ BOOLEAN ComServer::CheckWmiExecMethod(UCHAR *BufPtr, ULONG BufLen)
             }
 
         if (! ok) {
-            SbieApi_Log(2205, L"WMI %S", CombinedName);
+            AsbxApi_Log(2205, L"WMI %S", CombinedName);
             logged = TRUE;
         }
 
     } while (0);
 
     if ((! ok) && (! logged)) {
-        SbieApi_Log(2205, L"WMI ExecMethod Error");
+        AsbxApi_Log(2205, L"WMI ExecMethod Error");
 #ifdef DEBUG_COMSERVER
         while (! IsDebuggerPresent()) Sleep(500);
         __debugbreak();

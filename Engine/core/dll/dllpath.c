@@ -118,19 +118,19 @@ _FX BOOLEAN Dll_InitPathList(void)
 
     pool = Pool_Create();
     if (! pool) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         return FALSE;
     }
 
     pool2 = Pool_Create();
     if (! pool2) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         return FALSE;
     }
 
     anchor = Pool_Alloc(pool, sizeof(PATH_LIST_ANCHOR));
     if (! anchor) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         return FALSE;
     }
     Dll_PathListAnchor = anchor;
@@ -190,7 +190,7 @@ _FX BOOLEAN Dll_InitPathList2(POOL *pool,
         WCHAR str[2];
         str[0] = (WCHAR)((path_code & 0xFF00) >> 8);
         str[1] = L'\0';
-        SbieApi_Log(2317, str);
+        AsbxApi_Log(2317, str);
 
 #ifdef USE_MATCH_PATH_EX
         if (normal)
@@ -226,12 +226,12 @@ _FX BOOLEAN Dll_InitPathList3(POOL *pool, ULONG path_code, LIST *list)
     PATTERN *pat;
     BOOLEAN ok;
 
-    status = SbieApi_QueryPathList(path_code, &len, NULL, NULL, TRUE);
+    status = AsbxApi_QueryPathList(path_code, &len, NULL, NULL, TRUE);
     if (status != STATUS_SUCCESS)
         return FALSE;
 
     path = Dll_AllocTemp(len);
-    status = SbieApi_QueryPathList(path_code, NULL, path, NULL, TRUE);
+    status = AsbxApi_QueryPathList(path_code, NULL, path, NULL, TRUE);
     if (status != STATUS_SUCCESS) {
         Dll_Free(path);
         return FALSE;
@@ -258,23 +258,23 @@ _FX BOOLEAN Dll_InitPathList3(POOL *pool, ULONG path_code, LIST *list)
 }
 
 //---------------------------------------------------------------------------
-// SbieDll_MatchPath
+// AsbxDll_MatchPath
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_MatchPath(WCHAR path_code, const WCHAR *path)
+_FX ULONG AsbxDll_MatchPath(WCHAR path_code, const WCHAR *path)
 {
-    return SbieDll_MatchPath2(path_code, path, TRUE, TRUE);
+    return AsbxDll_MatchPath2(path_code, path, TRUE, TRUE);
 }
 
 #ifdef USE_MATCH_PATH_EX
 
 //---------------------------------------------------------------------------
-// SbieDll_GetReadablePaths
+// AsbxDll_GetReadablePaths
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_GetReadablePaths(WCHAR path_code, LIST **lists)
+_FX void AsbxDll_GetReadablePaths(WCHAR path_code, LIST **lists)
 {
     if (path_code == L'f') {
 
@@ -302,7 +302,7 @@ _FX void SbieDll_GetReadablePaths(WCHAR path_code, LIST **lists)
     }
 }
 
-_FX void SbieDll_ReleaseFilePathLock()
+_FX void AsbxDll_ReleaseFilePathLock()
 {
     LeaveCriticalSection(&Dll_FilePathListCritSec);
 }
@@ -310,11 +310,11 @@ _FX void SbieDll_ReleaseFilePathLock()
 
 
 //---------------------------------------------------------------------------
-// SbieDll_MatchPath2
+// AsbxDll_MatchPath2
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckObjectExists, BOOLEAN bMonitorLog)
+_FX ULONG AsbxDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckObjectExists, BOOLEAN bMonitorLog)
 {
 #ifdef USE_MATCH_PATH_EX
     LIST *normal_list, *open_list, *closed_list, *write_list, *read_list;
@@ -443,9 +443,9 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
         return 0;
 
 #ifdef USE_MATCH_PATH_EX
-    mp_flags = SbieDll_MatchPathImpl(path, normal_list, open_list, closed_list, write_list, read_list);
+    mp_flags = AsbxDll_MatchPathImpl(path, normal_list, open_list, closed_list, write_list, read_list);
 #else
-    mp_flags = SbieDll_MatchPathImpl(path, open_list, closed_list, write_list);
+    mp_flags = AsbxDll_MatchPathImpl(path, open_list, closed_list, write_list);
 #endif
 
     if (path_code == L'f')
@@ -460,7 +460,7 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
 
         WCHAR *LastBackSlash = wcsrchr(path, L'\\');
         if (LastBackSlash && wcsncmp(LastBackSlash + 1,
-                                SBIE_BOXED_, SBIE_BOXED_LEN) == 0) {
+                                ASBX_BOXED_, ASBX_BOXED_LEN) == 0) {
 
             mp_flags = 0;
         }
@@ -484,7 +484,7 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
 
         if (bMonitorLog)
         {
-            SbieApi_MonitorPut2(monflag, path, bCheckObjectExists);
+            AsbxApi_MonitorPut2(monflag, path, bCheckObjectExists);
         }
     }
 
@@ -493,14 +493,14 @@ _FX ULONG SbieDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
 
 
 //---------------------------------------------------------------------------
-// SbieDll_MatchPath2
+// AsbxDll_MatchPath2
 //---------------------------------------------------------------------------
 
 
 #ifdef USE_MATCH_PATH_EX
-_FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* normal_list, LIST* open_list, LIST* closed_list, LIST* write_list, LIST* read_list)
+_FX ULONG AsbxDll_MatchPathImpl(const WCHAR* path, LIST* normal_list, LIST* open_list, LIST* closed_list, LIST* write_list, LIST* read_list)
 #else
-_FX ULONG SbieDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed_list, LIST* write_list)
+_FX ULONG AsbxDll_MatchPathImpl(const WCHAR* path, LIST* open_list, LIST* closed_list, LIST* write_list)
 #endif
 {
     WCHAR *path_lwr;
@@ -701,7 +701,7 @@ _FX void Dll_RefreshPathList(void)
 
     EnterCriticalSection(&Dll_FilePathListCritSec);
 
-    if (SbieApi_Call(API_REFRESH_FILE_PATH_LIST, 0) == STATUS_SUCCESS) {
+    if (AsbxApi_Call(API_REFRESH_FILE_PATH_LIST, 0) == STATUS_SUCCESS) {
 
 #ifdef USE_MATCH_PATH_EX
         LIST normal_paths, open_paths, closed_paths, write_paths, read_paths;

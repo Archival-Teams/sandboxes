@@ -54,16 +54,16 @@
 //---------------------------------------------------------------------------
 
 
-#define API_DEVICE_NAME         L"\\Device\\" SANDBOXIE L"DriverApi"
+#define API_DEVICE_NAME         L"\\Device\\" ASBX_NAME L"DriverApi"
 
 
-#define API_SBIEDRV_CTLCODE \
+#define API_ASBXDRV_CTLCODE \
     CTL_CODE(FILE_DEVICE_UNKNOWN, 0x801, METHOD_NEITHER, FILE_ANY_ACCESS)
 
-#define API_SBIEDRV_FILTERTOKEN_CTLCODE \
+#define API_ASBXDRV_FILTERTOKEN_CTLCODE \
     CTL_CODE(FILE_DEVICE_UNKNOWN, 0x802, METHOD_BUFFERED, FILE_ANY_ACCESS)  // call SeFilterToken in kernel mode
 
-#define API_SBIEDRV_PFILTERTOKEN_CTLCODE \
+#define API_ASBXDRV_PFILTERTOKEN_CTLCODE \
     CTL_CODE(FILE_DEVICE_UNKNOWN, 0x803, METHOD_BUFFERED, FILE_ANY_ACCESS)  // call SepFilterToken in kernel mode
 
 // keep API_NUM_ARGS in sync with system service code in core/low/entry.asm

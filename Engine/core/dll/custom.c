@@ -81,7 +81,7 @@ _FX BOOLEAN CustomizeSandbox(void)
         Custom_CreateRegLinks();
         DisableDCOM();
         DisableRecycleBin();
-        if (SbieApi_QueryConfBool(NULL, L"BlockWinRM", TRUE))
+        if (AsbxApi_QueryConfBool(NULL, L"BlockWinRM", TRUE))
             DisableWinRS();
         DisableWerFaultUI();
         EnableMsiDebugging();
@@ -168,8 +168,8 @@ _FX UCHAR GetSetCustomLevel(UCHAR SetLevel)
 
         if (! NT_SUCCESS(status)) {
             value_info.Data[0] = 0;
-            Sbie_snwprintf(path, 256, L"%d [%08X]", -2, status);
-            SbieApi_Log(2206, path);
+            Asbx_snwprintf(path, 256, L"%d [%08X]", -2, status);
+            AsbxApi_Log(2206, path);
         }
 
         //
@@ -201,8 +201,8 @@ _FX UCHAR GetSetCustomLevel(UCHAR SetLevel)
 
         if (! NT_SUCCESS(status)) {
 
-            Sbie_snwprintf(path, 256, L"%d [%08X]", -3, status);
-            SbieApi_Log(2206, path);
+            Asbx_snwprintf(path, 256, L"%d [%08X]", -3, status);
+            AsbxApi_Log(2206, path);
         }
     }
 
@@ -250,7 +250,7 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
     }
 
     if (status == STATUS_ACCESS_DENIED) {
-        ULONG mp_flags = SbieDll_MatchPath(L'k', path);
+        ULONG mp_flags = AsbxDll_MatchPath(L'k', path);
         if (PATH_IS_OPEN(mp_flags) || PATH_IS_CLOSED(mp_flags)) {
             // ReadKeyPath=* or ClosedKeyPath=*
             return TRUE;
@@ -258,8 +258,8 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
     }
 
     if (! NT_SUCCESS(status)) {
-        Sbie_snwprintf(err, 64, L"[11 / %08X]", status);
-        SbieApi_Log(2326, err);
+        Asbx_snwprintf(err, 64, L"[11 / %08X]", status);
+        AsbxApi_Log(2326, err);
         return FALSE;
     }
 
@@ -282,8 +282,8 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
 
     } else if (status != STATUS_OBJECT_NAME_COLLISION) {
 
-		Sbie_snwprintf(err, 64, L"[22 / %08X]", status);
-        SbieApi_Log(2326, err);
+		Asbx_snwprintf(err, 64, L"[22 / %08X]", status);
+        AsbxApi_Log(2326, err);
         NtClose(hkey1);
         return FALSE;
     }
@@ -300,8 +300,8 @@ _FX BOOLEAN Custom_CreateRegLinks(void)
     NtClose(hkey1);
 
     if (! NT_SUCCESS(status)) {
-		Sbie_snwprintf(err, 64, L"[33 / %08X]", status);
-        SbieApi_Log(2326, err);
+		Asbx_snwprintf(err, 64, L"[33 / %08X]", status);
+        AsbxApi_Log(2326, err);
     }
 
     return TRUE;
@@ -339,8 +339,8 @@ _FX BOOLEAN DisableDCOM(void)
         if (status != STATUS_BAD_INITIAL_PC &&
             status != STATUS_OBJECT_NAME_NOT_FOUND) {
 
-			Sbie_snwprintf(err, 64, L"[21 / %08X]", status);
-            SbieApi_Log(2309, err);
+			Asbx_snwprintf(err, 64, L"[21 / %08X]", status);
+            AsbxApi_Log(2309, err);
         }
 
     } else {
@@ -349,8 +349,8 @@ _FX BOOLEAN DisableDCOM(void)
         RtlInitUnicodeString(&objname, L"EnableDCOM");
         status = NtSetValueKey(handle, &objname, 0, REG_SZ, &no, sizeof(no));
         if (! NT_SUCCESS(status)) {
-			Sbie_snwprintf(err, 64, L"[22 / %08X]", status);
-            SbieApi_Log(2309, err);
+			Asbx_snwprintf(err, 64, L"[22 / %08X]", status);
+            AsbxApi_Log(2309, err);
         }
 
         NtClose(handle);
@@ -598,7 +598,7 @@ _FX BOOLEAN DisableRecycleBin(void)
     }
 
     if (error) {
-        SbieApi_Log(2311, L"[%02X / %08X]", error, status);
+        AsbxApi_Log(2311, L"[%02X / %08X]", error, status);
         return FALSE;
     }
 
@@ -703,7 +703,7 @@ _FX BOOLEAN Custom_EnableBrowseNewProcess(void)
     }
 
     if (error) {
-        SbieApi_Log(2312, L"[%02X / %08X]", error, status);
+        AsbxApi_Log(2312, L"[%02X / %08X]", error, status);
         return FALSE;
     }
 
@@ -976,7 +976,7 @@ _FX void AutoExec(void)
 
     while (1) {
 
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
                             NULL, L"AutoExec", index, buf1, buf_len - 16);
         if (status != 0)
             break;
@@ -1003,11 +1003,11 @@ _FX void AutoExec(void)
 
             if (NT_SUCCESS(status)) {
 
-                SbieDll_ExpandAndRunProgram(buf1);
+                AsbxDll_ExpandAndRunProgram(buf1);
 
             } else {
-                Sbie_snwprintf(error_str, 16, L"%d [%08X]", index, status);
-                SbieApi_Log(2206, error_str);
+                Asbx_snwprintf(error_str, 16, L"%d [%08X]", index, status);
+                AsbxApi_Log(2206, error_str);
             }
         }
 
@@ -1023,11 +1023,11 @@ _FX void AutoExec(void)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_ExpandEnvironmentStrings
+// AsbxDll_ExpandEnvironmentStrings
 //---------------------------------------------------------------------------
 
 
-_FX WCHAR *SbieDll_ExpandEnvironmentStrings(
+_FX WCHAR *AsbxDll_ExpandEnvironmentStrings(
     const WCHAR *Command, ULONG BufferChars, NTSTATUS *ExpansionStatus)
 {
     ULONG len;
@@ -1115,7 +1115,7 @@ _FX WCHAR *SbieDll_ExpandEnvironmentStrings(
             NTSTATUS status;
 			wmemcpy(Var, ptr, length);
 			Var[length] = L'\0';
-            status = SbieApi_QueryConf(
+            status = AsbxApi_QueryConf(
                 NULL, Var, CONF_JUST_EXPAND, ptr2, remaining_chars * sizeof(WCHAR));
             if (NT_SUCCESS(status)) {
                 value_len = (ULONG)wcsnlen(ptr2, remaining_chars);
@@ -1123,7 +1123,7 @@ _FX WCHAR *SbieDll_ExpandEnvironmentStrings(
                     goto finish;
 
 				if (_wcsnicmp(ptr2, L"\\Device\\", 8) == 0)
-					SbieDll_TranslateNtToDosPath(ptr2);
+					AsbxDll_TranslateNtToDosPath(ptr2);
 
                 value_len = (ULONG)wcsnlen(ptr2, remaining_chars);
                 if (value_len >= remaining_chars)
@@ -1175,18 +1175,18 @@ finish:
 
 
 //---------------------------------------------------------------------------
-// SbieDll_ExpandAndRunProgram
+// AsbxDll_ExpandAndRunProgram
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_ExpandAndRunProgram(const WCHAR *Command)
+_FX BOOLEAN AsbxDll_ExpandAndRunProgram(const WCHAR *Command)
 {
     WCHAR *cmdline2;
     STARTUPINFO si;
     PROCESS_INFORMATION pi;
     BOOL ok;
 
-    cmdline2 = SbieDll_ExpandEnvironmentStrings(Command, 8192, NULL);
+    cmdline2 = AsbxDll_ExpandEnvironmentStrings(Command, 8192, NULL);
     if (!cmdline2)
         return FALSE;
 
@@ -1244,7 +1244,7 @@ _FX void Custom_ComServer(void)
     // as a COM server.  (COM returns error "out of memory" when we try
     // to use CoRegisterClassObject.)  to work around this, the comserver
     // module was moved into AsbxSvc, and here we just issue a special
-    // SbieDll_RunSandboxed request which runs an instance of AsbxSvc
+    // AsbxDll_RunSandboxed request which runs an instance of AsbxSvc
     // outside the sandbox.  AsbxSvc (in file core/svc/comserver9.c) then
     // talks to real COM to get the target url or file, then it starts the
     // requested server program in the sandbox.
@@ -1263,10 +1263,10 @@ _FX void Custom_ComServer(void)
     // we also check that several other flags are not set
     //
 
-    const ULONG _FlagsOn    = SBIE_FLAG_FORCED_PROCESS
-                            | SBIE_FLAG_PROTECTED_PROCESS;
-    const ULONG _FlagsOff   = SBIE_FLAG_IMAGE_FROM_SANDBOX
-                            | SBIE_FLAG_PROCESS_IN_PCA_JOB;
+    const ULONG _FlagsOn    = ASBX_FLAG_FORCED_PROCESS
+                            | ASBX_FLAG_PROTECTED_PROCESS;
+    const ULONG _FlagsOff   = ASBX_FLAG_IMAGE_FROM_SANDBOX
+                            | ASBX_FLAG_PROCESS_IN_PCA_JOB;
 
     if ((Dll_ProcessFlags & (_FlagsOn | _FlagsOff)) != _FlagsOn)
         return;
@@ -1310,10 +1310,10 @@ _FX void Custom_ComServer(void)
     if (Proc_ImpersonateSelf(TRUE)) {
 
         // *COMSRV* as cmd line tells AsbxSvc ProcessServer to run
-        // AsbxSvc SANDBOXIE_ComProxy_ComServer:BoxName
+        // AsbxSvc ASBX_ComProxy_ComServer:BoxName
         // see also core/svc/ProcessServer.cpp
         // and      core/svc/comserver9.c
-        BOOL ok = SbieDll_RunSandboxed(L"", L"*COMSRV*", L"", 0,
+        BOOL ok = AsbxDll_RunSandboxed(L"", L"*COMSRV*", L"", 0,
                                        &StartupInfo, &ProcessInformation);
 
         if (ok)
@@ -1346,7 +1346,7 @@ _FX BOOLEAN NsiRpc_Init(HMODULE module)
     NsiRpcRegisterChangeNotification = (P_NsiRpcRegisterChangeNotification)
         Ldr_GetProcAddrNew(DllName_winnsi, L"NsiRpcRegisterChangeNotification", "NsiRpcRegisterChangeNotification");
 
-    SBIEDLL_HOOK(NsiRpc_, NsiRpcRegisterChangeNotification);
+    ASBXDLL_HOOK(NsiRpc_, NsiRpcRegisterChangeNotification);
 
     return TRUE;
 }
@@ -1409,7 +1409,7 @@ _FX BOOLEAN Nsi_Init(HMODULE module)
 
         P_NsiAllocateAndGetTable NsiAllocateAndGetTable = (P_NsiAllocateAndGetTable)
             Ldr_GetProcAddrNew(L"nsi.dll", L"NsiAllocateAndGetTable", "NsiAllocateAndGetTable");
-        SBIEDLL_HOOK(Nsi_, NsiAllocateAndGetTable);
+        ASBXDLL_HOOK(Nsi_, NsiAllocateAndGetTable);
     }
     return TRUE;
 }
@@ -1687,10 +1687,10 @@ ULONG Nsi_NsiAllocateAndGetTable(int a1, struct NPI_MODULEID* NPI_MS_ID, unsigne
 		        else
 		        {
                     WCHAR NicIndex[30] = { 0 };
-                    Sbie_snwprintf(NicIndex, 30, L"%d", num);
+                    Asbx_snwprintf(NicIndex, 30, L"%d", num);
 
                     WCHAR Value[30] = { 0 };
-				    SbieDll_GetSettingsForName(NULL, NicIndex, L"NetworkAdapterMAC", Value, sizeof(Value), L"");
+				    AsbxDll_GetSettingsForName(NULL, NicIndex, L"NetworkAdapterMAC", Value, sizeof(Value), L"");
 
                     size_t AddressLen = 8;
                     if (!hex_string_to_uint8_array(Value, pEntry->Address, &AddressLen, FALSE)) {
@@ -1908,7 +1908,7 @@ _FX BOOLEAN Custom_OsppcDll(HMODULE module)
 wchar_t* GuidToString(const GUID guid)
 {
 	static wchar_t buf[64] = {0};
-	Sbie_snwprintf(buf, sizeof(buf),
+	Asbx_snwprintf(buf, sizeof(buf),
 		L"%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X",
 		guid.Data1, guid.Data2, guid.Data3,
 		guid.Data4[0], guid.Data4[1], guid.Data4[2], guid.Data4[3],
@@ -1961,7 +1961,7 @@ _FX BOOLEAN  Custom_ProductID(void)
 				chain3 = Dll_rand() % 10000 + 9999,
 				chain4 = Dll_rand() % 10000 + 9999
 				;
-			Sbie_snwprintf(tmp, 34, L"%05d-%05d-%05d-%05d", chain1, chain2, chain3, chain4);
+			Asbx_snwprintf(tmp, 34, L"%05d-%05d-%05d-%05d", chain1, chain2, chain3, chain4);
 			
 			
 			status = NtSetValueKey(
@@ -2045,7 +2045,7 @@ _FX BOOLEAN Custom_InternetDownloadManager(HMODULE module)
 // avast! compatibility hook:  avast hook dll snxhk.dll (also snxhk64.dll)
 // calls LdrGetProcedureAddress to get the address of NtDeviceIoControlFile
 // and then copies the code.  if the code includes relative jumps (which
-// it does, after processing by SbieDll_Hook), this is not fixed up while
+// it does, after processing by AsbxDll_Hook), this is not fixed up while
 // copying, and causes avast to crash.  to work around this, we return a
 // small trampoline with the following code which avoids a relative jump:
 // mov eax, NtDeviceIoControlFile; jmp eax
@@ -2117,7 +2117,7 @@ _FX BOOLEAN Custom_Avast_SnxHk(HMODULE module)
 {
     static BOOLEAN _done = FALSE;
     if (! _done) {
-        SBIEDLL_HOOK(Custom_Avast_SnxHk_,LdrGetProcedureAddress);
+        ASBXDLL_HOOK(Custom_Avast_SnxHk_,LdrGetProcedureAddress);
         _done = TRUE;
     }
     return TRUE;

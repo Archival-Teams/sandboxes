@@ -62,7 +62,7 @@ ULONG DriverAssist::StartDriverAsync(void *arg)
 
     bool ok = false;
 
-    LONG rc = SbieApi_GetVersionEx(NULL, NULL);
+    LONG rc = AsbxApi_GetVersionEx(NULL, NULL);
     if (rc == 0) {
         ok = true;
         goto driver_started;
@@ -75,7 +75,7 @@ ULONG DriverAssist::StartDriverAsync(void *arg)
     UNICODE_STRING uni;
     RtlInitUnicodeString(&uni,
         L"\\Registry\\Machine\\System\\CurrentControlSet"
-        L"\\Services\\" SBIEDRV);
+        L"\\Services\\" ASBXDRV);
 
     rc = NtLoadDriver(&uni);
     if (rc == 0 || rc == STATUS_IMAGE_ALREADY_LOADED) {
@@ -130,7 +130,7 @@ driver_started:
 
         for (ULONG retries = 0; retries < 20; ++retries) {
 
-            rc = SbieApi_GetVersionEx(NULL, &drv_abi_ver);
+            rc = AsbxApi_GetVersionEx(NULL, &drv_abi_ver);
             if (rc == 0)
                 break;
             Sleep(500);
@@ -147,7 +147,7 @@ driver_started:
     //
 
     if (ok) {
-        rc = SbieApi_Call(API_SET_SERVICE_PORT, 1, (ULONG_PTR)m_instance->m_PortHandle);
+        rc = AsbxApi_Call(API_SET_SERVICE_PORT, 1, (ULONG_PTR)m_instance->m_PortHandle);
         if (rc != 0) {
             LogEvent(MSG_9234, 0x9361, rc);
             ok = false;
@@ -155,7 +155,7 @@ driver_started:
     }
 
     if (ok) {
-        SbieDll_InjectLow_InitSyscalls(TRUE);
+        AsbxDll_InjectLow_InitSyscalls(TRUE);
         if (rc != 0) {
             LogEvent(MSG_9234, 0x9362, rc);
             ok = false;
@@ -169,7 +169,7 @@ driver_started:
             InitClipboard();
         }
 
-        rc = SbieApi_Call(API_INIT_GUI, 0);
+        rc = AsbxApi_Call(API_INIT_GUI, 0);
 
         if (rc != 0) {
             LogEvent(MSG_9234, 0x9156, rc);
@@ -202,7 +202,7 @@ driver_started:
                     LsaHandle, &AuthPkgName, &AuthPkgNum);
 
                 if (rc == 0)
-                    SbieApi_Call(API_SET_LSA_AUTH_PKG, 1, (ULONG_PTR)AuthPkgNum);
+                    AsbxApi_Call(API_SET_LSA_AUTH_PKG, 1, (ULONG_PTR)AuthPkgNum);
 
                 LsaDeregisterLogonProcess(LsaHandle);
             }
@@ -227,7 +227,7 @@ driver_started:
         //
 
         extern BOOLEAN DisableCHPE;
-        DisableCHPE = SbieApi_QueryConfBool(NULL, L"DisableCHPE", TRUE);
+        DisableCHPE = AsbxApi_QueryConfBool(NULL, L"DisableCHPE", TRUE);
 
         if (DisableCHPE) {
             HKEY hkey = NULL;
@@ -269,12 +269,12 @@ driver_started:
         WCHAR boxname[BOXNAME_COUNT];
         for (ULONG i = 0; ; ++i) {
 
-            rc = SbieApi_QueryConfAsIs(
+            rc = AsbxApi_QueryConfAsIs(
                 NULL, L"StartSystemBox", i, boxname, (BOXNAME_COUNT - 2) * sizeof(WCHAR));
             if (rc != 0)
                 break;
 
-            SbieDll_RunStartExe(L"auto_run", boxname);
+            AsbxDll_RunStartExe(L"auto_run", boxname);
         }
     }
 
@@ -338,7 +338,7 @@ void DriverAssist::InitClipboard()
                 SetClipboardData(0x333333, hGlobal2);
                 SetClipboardData(0x444444, hGlobal2);
 
-                SbieApi_Call(API_GUI_CLIPBOARD, 1, (ULONG_PTR)-1);
+                AsbxApi_Call(API_GUI_CLIPBOARD, 1, (ULONG_PTR)-1);
 
                 EmptyClipboard();
                 CloseClipboard();

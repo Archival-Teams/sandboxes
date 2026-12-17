@@ -50,7 +50,7 @@ bool ServiceServer::CanCallerDoElevation(
     WCHAR boxname[BOXNAME_COUNT];
     WCHAR exename[99];
 
-    if (0 != SbieApi_QueryProcess(idProcess, boxname, exename, NULL, pSessionId))
+    if (0 != AsbxApi_QueryProcess(idProcess, boxname, exename, NULL, pSessionId))
         return false;
 
     bool DropRights = CheckDropRights(boxname, exename);
@@ -70,14 +70,14 @@ bool ServiceServer::CanCallerDoElevation(
         }
         else 
         {
-            ULONG64 ProcessFlags = SbieApi_QueryProcessInfo(idProcess, 0);
+            ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo(idProcess, 0);
 
             //
             // If admin permission emulation is active and this service will 
             // not be started with a system token allow it to be start
             //
 
-            if (DropRights && SbieDll_GetSettingsForName_bool(boxname, exename, L"FakeAdminRights", (ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0))
+            if (DropRights && AsbxDll_GetSettingsForName_bool(boxname, exename, L"FakeAdminRights", (ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0))
                 DropRights = false;
 
             // 
@@ -85,7 +85,7 @@ bool ServiceServer::CanCallerDoElevation(
             // by AsbxRpcSs.exe allow it to be started
             //
 
-            if (DropRights && (SbieDll_CheckStringInList(ServiceName, boxname, L"StartService") || SbieDll_CheckStringInList(ServiceName, boxname, L"RunServiceAsSystem")))
+            if (DropRights && (AsbxDll_CheckStringInList(ServiceName, boxname, L"StartService") || AsbxDll_CheckStringInList(ServiceName, boxname, L"RunServiceAsSystem")))
                 DropRights = false;
         }
 
@@ -101,11 +101,11 @@ bool ServiceServer::CanCallerDoElevation(
     if (DropRights) {
 
         if (ServiceName)
-            SbieApi_LogEx(*pSessionId, 2214, ServiceName);
+            AsbxApi_LogEx(*pSessionId, 2214, ServiceName);
         else
-            SbieApi_LogEx(*pSessionId, 2217, NULL);
+            AsbxApi_LogEx(*pSessionId, 2217, NULL);
 
-        SbieApi_LogEx(*pSessionId, 2219, L"%S [%S]", exename, boxname);
+        AsbxApi_LogEx(*pSessionId, 2219, L"%S [%S]", exename, boxname);
 
         return false;
     }
@@ -122,16 +122,16 @@ bool ServiceServer::CanAccessSCM(HANDLE idProcess)
 {
 	WCHAR boxname[BOXNAME_COUNT] = { 0 };
 	WCHAR exename[99] = { 0 };
-	SbieApi_QueryProcess(idProcess, boxname, exename, NULL, NULL); // if this fail we take the global config if present
-	if (SbieApi_QueryConfBool(boxname, L"UnrestrictedSCM", FALSE))
+	AsbxApi_QueryProcess(idProcess, boxname, exename, NULL, NULL); // if this fail we take the global config if present
+	if (AsbxApi_QueryConfBool(boxname, L"UnrestrictedSCM", FALSE))
 		return true;
-    ULONG64 ProcessFlags = SbieApi_QueryProcessInfo(idProcess, 0);
-    BOOLEAN CompartmentMode = (ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) != 0;
+    ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo(idProcess, 0);
+    BOOLEAN CompartmentMode = (ProcessFlags & ASBX_FLAG_APP_COMPARTMENT) != 0;
 
 	//
 	// DcomLaunch runs as user but needs to be able to access the SCM 
 	//
-	if (_wcsicmp(exename, SANDBOXIE L"DcomLaunch.exe") == 0)
+	if (_wcsicmp(exename, ASBX_NAME L"DcomLaunch.exe") == 0)
 		return true;
 
 
@@ -148,7 +148,7 @@ bool ServiceServer::CanAccessSCM(HANDLE idProcess)
 
 	HANDLE hToken = NULL;
     // OriginalToken BEGIN
-    if (CompartmentMode || SbieApi_QueryConfBool(boxname, L"OriginalToken", FALSE)) {
+    if (CompartmentMode || AsbxApi_QueryConfBool(boxname, L"OriginalToken", FALSE)) {
         HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, (DWORD)(UINT_PTR)idProcess);
         if (hProcess != NULL) {
             OpenProcessToken(hProcess, TOKEN_IMPERSONATE | TOKEN_QUERY | TOKEN_DUPLICATE | STANDARD_RIGHTS_READ, &hToken);
@@ -157,7 +157,7 @@ bool ServiceServer::CanAccessSCM(HANDLE idProcess)
     }
     else
     // OriginalToken END
-	    hToken = (HANDLE)SbieApi_QueryProcessInfo(idProcess, 'ptok');
+	    hToken = (HANDLE)AsbxApi_QueryProcessInfo(idProcess, 'ptok');
 
 	if (hToken) {
 		HANDLE hImpersonatedToken = NULL;
@@ -195,11 +195,11 @@ void ServiceServer::ReportError2218(HANDLE idProcess, ULONG errlvl)
     WCHAR imagename[99];
     ULONG session_id;
 
-    if (0 == SbieApi_QueryProcess(
+    if (0 == AsbxApi_QueryProcess(
                         idProcess, boxname, imagename, NULL, &session_id)) {
 
-        SbieApi_LogEx(session_id, 2218, L"[%02X / %08X]", errlvl, LastError);
-        SbieApi_LogEx(session_id, 2219, L"%S [%S]", imagename, boxname);
+        AsbxApi_LogEx(session_id, 2218, L"[%02X / %08X]", errlvl, LastError);
+        AsbxApi_LogEx(session_id, 2219, L"%S [%S]", imagename, boxname);
     }
 }
 
@@ -240,7 +240,7 @@ WCHAR *ServiceServer::BuildPathForStartExe(
     si.lpReserved = NULL;
 
     WCHAR *OutPath = NULL;
-    if (SbieDll_RunFromHome(START_EXE, args, &si, NULL))
+    if (AsbxDll_RunFromHome(START_EXE, args, &si, NULL))
         OutPath = (WCHAR *)si.lpReserved;
 
     if (OutPath && OutArgs)
@@ -306,16 +306,16 @@ MSG_HEADER *ServiceServer::RunHandler(MSG_HEADER *msg, HANDLE idProcess)
 int ServiceServer::RunServiceAsSystem(const WCHAR* svcname, const WCHAR* boxname)
 {
     // exception for MSIServer, see also core/drv/thread_token.c
-    if (svcname && _wcsicmp(svcname, L"MSIServer") == 0 && SbieApi_QueryConfBool(boxname, L"MsiInstallerExemptions", FALSE))
+    if (svcname && _wcsicmp(svcname, L"MSIServer") == 0 && AsbxApi_QueryConfBool(boxname, L"MsiInstallerExemptions", FALSE))
         return 2;
 
     // check custom exception list - exceptions bypass also drop rights
-    if (svcname && SbieDll_CheckStringInList(svcname, boxname, L"RunServiceAsSystem")) {
+    if (svcname && AsbxDll_CheckStringInList(svcname, boxname, L"RunServiceAsSystem")) {
         return 2;
     }
 
     // legacy behaviour option
-    if (SbieApi_QueryConfBool(boxname, L"RunServicesAsSystem", FALSE)) {
+    if (AsbxApi_QueryConfBool(boxname, L"RunServicesAsSystem", FALSE)) {
 
         // with drop rights ensure CryptSvc can still run at least as user
         if (svcname && _wcsicmp(svcname, L"CryptSvc") == 0 && CheckDropRights(boxname, NULL))
@@ -352,9 +352,9 @@ ULONG ServiceServer::RunHandler2(
     BOOL  asSys;
 
     WCHAR boxname[BOXNAME_COUNT] = { 0 };
-    SbieApi_QueryProcess(idProcess, boxname, NULL, NULL, NULL);
-    ULONG64 ProcessFlags = SbieApi_QueryProcessInfo(idProcess, 0);
-    BOOLEAN CompartmentMode = (ProcessFlags & SBIE_FLAG_APP_COMPARTMENT) != 0;
+    AsbxApi_QueryProcess(idProcess, boxname, NULL, NULL, NULL);
+    ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo(idProcess, 0);
+    BOOLEAN CompartmentMode = (ProcessFlags & ASBX_FLAG_APP_COMPARTMENT) != 0;
 
     if (ok) {
         errlvl = 0x21;
@@ -380,7 +380,7 @@ ULONG ServiceServer::RunHandler2(
             ok = WTSQueryUserToken(idSession, &hOldToken);
         }
         /*// OriginalToken BEGIN
-        else if (CompartmentMode || SbieApi_QueryConfBool(boxname, L"OriginalToken", FALSE)) {
+        else if (CompartmentMode || AsbxApi_QueryConfBool(boxname, L"OriginalToken", FALSE)) {
             HANDLE hProcess = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, (ULONG)(ULONG_PTR)idProcess);
             if (!hProcess)
                 ok = FALSE;
@@ -394,7 +394,7 @@ ULONG ServiceServer::RunHandler2(
         // OriginalToken END
         else {
             // use the callers original token
-            hOldToken = (HANDLE)SbieApi_QueryProcessInfo(idProcess, 'ptok');
+            hOldToken = (HANDLE)AsbxApi_QueryProcessInfo(idProcess, 'ptok');
         }*/
     }
 
@@ -418,18 +418,18 @@ ULONG ServiceServer::RunHandler2(
             ok = FALSE;
         else
         {
-            //if (SbieApi_QueryConfBool(boxname, L"ExposeBoxedSystem", FALSE))
+            //if (AsbxApi_QueryConfBool(boxname, L"ExposeBoxedSystem", FALSE))
             //    ok = ProcessServer::RunSandboxedSetDacl(hProcess, hNewToken, GENERIC_ALL, TRUE, idProcess);
-            //else if (SbieApi_QueryConfBool(boxname, L"AdjustBoxedSystem", TRUE))
+            //else if (AsbxApi_QueryConfBool(boxname, L"AdjustBoxedSystem", TRUE))
                 // OriginalToken BEGIN
-                if (!CompartmentMode && !SbieApi_QueryConfBool(boxname, L"OriginalToken", FALSE))
+                if (!CompartmentMode && !AsbxApi_QueryConfBool(boxname, L"OriginalToken", FALSE))
                 // OriginalToken END
                 ok = ProcessServer::RunSandboxedSetDacl(hProcess, hNewToken, GENERIC_READ, FALSE);
 
             CloseHandle(hProcess);
         }
     
-        if (ok && SbieApi_QueryConfBool(boxname, L"StripSystemPrivileges", TRUE)) {
+        if (ok && AsbxApi_QueryConfBool(boxname, L"StripSystemPrivileges", TRUE)) {
             errlvl = 0x27;
             ok = ProcessServer::RunSandboxedStripPrivileges(hNewToken);
         }
@@ -673,11 +673,11 @@ ULONG ServiceServer::UacHandler2(
 
         errlvl = 0x41;
         wsprintf(cmdline, L"%s_UacProxy:%08X_%08X_%08X_%08X_@%s",
-            SANDBOXIE, (ULONG)(ULONG_PTR)idProcess,
+            ASBX_NAME, (ULONG)(ULONG_PTR)idProcess,
             pkt_addr_64.HighPart, pkt_addr_64.LowPart, pkt_len,
             devmap);
 
-        if (SbieDll_RunFromHome(SBIESVC_EXE, cmdline, &si, NULL))
+        if (AsbxDll_RunFromHome(ASBXSVC_EXE, cmdline, &si, NULL))
             ExePath = (WCHAR*)si.lpReserved;
 
         if (!ExePath) {
@@ -817,7 +817,7 @@ void ServiceServer::RunUacSlave2(ULONG_PTR *ThreadArgs)
     HANDLE idProcess = (HANDLE)ThreadArgs[0];
 
     WCHAR BoxName[BOXNAME_COUNT];
-    if (0 != SbieApi_QueryProcess(idProcess, BoxName, NULL, NULL, NULL))
+    if (0 != AsbxApi_QueryProcess(idProcess, BoxName, NULL, NULL, NULL))
         return;
 
     //
@@ -988,7 +988,7 @@ void ServiceServer::RunUacSlave3(
 
     if (ok) {
         errlvl = 0x81;
-        if (0 != SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL)) {
+        if (0 != AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL)) {
             ok = FALSE;
             SetLastError(ERROR_ACCESS_DENIED);
         }
@@ -997,7 +997,7 @@ void ServiceServer::RunUacSlave3(
     if (ok) {
 
         WCHAR BoxName[BOXNAME_COUNT];
-        SbieApi_QueryProcess((HANDLE)(ULONG_PTR)GetCurrentProcessId(),
+        AsbxApi_QueryProcess((HANDLE)(ULONG_PTR)GetCurrentProcessId(),
                              BoxName, NULL, NULL, NULL);
         if (BoxName[0]){
 
@@ -1026,7 +1026,7 @@ void ServiceServer::RunUacSlave3(
                 WCHAR *AppName = (WCHAR *)HeapAlloc(
                             GetProcessHeap(), 0, 99 * sizeof(WCHAR));
                 if (AppName) {
-                    SbieApi_QueryProcess(
+                    AsbxApi_QueryProcess(
                                     idProcess, NULL, AppName, NULL, NULL);
                     if (*AppName) {
                         *OutAppName = AppName;

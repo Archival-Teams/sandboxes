@@ -39,8 +39,8 @@ typedef LPVOID (*P_CoTaskMemAlloc)(ULONG cb);
 
 #define FLAG_DELETED 1
 
-static const WCHAR *_MutexName   = SBIE L"_ProtectedStorage_Mutex";
-static const WCHAR *_SectionName = SBIE L"_ProtectedStorage_Section";
+static const WCHAR *_MutexName   = ASBX L"_ProtectedStorage_Mutex";
+static const WCHAR *_SectionName = ASBX L"_ProtectedStorage_Section";
 
 
 
@@ -119,11 +119,11 @@ void *IPStoreImpl::open_stream(bool forWrite)
 
     ZeroMemory(filename, sizeof(filename));
     GetWindowsDirectory(filename, MAX_PATH);
-#ifdef SBIE_PST_DAT
-    wcscat(filename, L"\\" SBIE_PST_DAT);
+#ifdef ASBX_PST_DAT
+    wcscat(filename, L"\\" ASBX_PST_DAT);
 #else
     wcscat(filename, L"\\AsbxPst.dat");
-#endif SBIE_PST_DAT
+#endif ASBX_PST_DAT
 
     if (forWrite) {
 
@@ -209,7 +209,7 @@ bool IPStoreImpl::read()
             }
 
             if (! ok)
-                SbieApi_Log(2332, NULL);
+                AsbxApi_Log(2332, NULL);
 
             Stream_Close(stream);
         }
@@ -560,7 +560,7 @@ IPStoreImpl::PsType *IPStoreImpl::find_type(const GUID *guid)
     req.type_id = *guid;
 
     PSTORE_GET_TYPE_INFO_RPL *rpl =
-        (PSTORE_GET_TYPE_INFO_RPL *)SbieDll_CallServer(&req.h);
+        (PSTORE_GET_TYPE_INFO_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl && rpl->h.status == 0) {
 
@@ -602,7 +602,7 @@ IPStoreImpl::PsSubtype *IPStoreImpl::find_subtype(
     req.subtype_id = *guid;
 
     PSTORE_GET_SUBTYPE_INFO_RPL *rpl =
-        (PSTORE_GET_SUBTYPE_INFO_RPL *)SbieDll_CallServer(&req.h);
+        (PSTORE_GET_SUBTYPE_INFO_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl && rpl->h.status == 0) {
 
@@ -649,7 +649,7 @@ IPStoreImpl::PsItem *IPStoreImpl::find_item(
     wcscpy(req->name, name);
 
     PSTORE_READ_ITEM_RPL *rpl =
-        (PSTORE_READ_ITEM_RPL *)SbieDll_CallServer(&req->h);
+        (PSTORE_READ_ITEM_RPL *)AsbxDll_CallServer(&req->h);
 
     if (rpl && rpl->h.status == 0) {
 
@@ -666,7 +666,7 @@ IPStoreImpl::PsItem *IPStoreImpl::find_item(
 
 HRESULT IPStoreImpl::not_impl(const WCHAR *func)
 {
-    SbieApi_Log(2205, L"IPStore::%S", func);
+    AsbxApi_Log(2205, L"IPStore::%S", func);
     return E_FAIL;
 }
 

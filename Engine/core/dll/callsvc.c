@@ -29,24 +29,24 @@
 
 
 //---------------------------------------------------------------------------
-// SbieDll_PortName
+// AsbxDll_PortName
 //---------------------------------------------------------------------------
 
 
-_FX const WCHAR *SbieDll_PortName(void)
+_FX const WCHAR *AsbxDll_PortName(void)
 {
-    static const WCHAR *_name = L"\\RPC Control\\" SBIESVC L"Port";
+    static const WCHAR *_name = L"\\RPC Control\\" ASBXSVC L"Port";
     return _name;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsWow64
+// AsbxDll_IsWow64
 //---------------------------------------------------------------------------
 
 
 #ifndef _WIN64
-_FX BOOLEAN SbieDll_IsWow64(void)
+_FX BOOLEAN AsbxDll_IsWow64(void)
 {
     //
     // in a sandbox process, Dll_IsWow64 is initialized during
@@ -78,11 +78,11 @@ _FX BOOLEAN SbieDll_IsWow64(void)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_ConnectPort
+// AsbxDll_ConnectPort
 //---------------------------------------------------------------------------
 
 
-_FX NTSTATUS SbieDll_ConnectPort()
+_FX NTSTATUS AsbxDll_ConnectPort()
 {
     THREAD_DATA *data = Dll_GetTlsData(NULL);
     if (! data->PortHandle) {
@@ -96,7 +96,7 @@ _FX NTSTATUS SbieDll_ConnectPort()
         QoS.ContextTrackingMode = SECURITY_DYNAMIC_TRACKING;
         QoS.EffectiveOnly = TRUE;
 
-        RtlInitUnicodeString(&PortName, SbieDll_PortName());
+        RtlInitUnicodeString(&PortName, AsbxDll_PortName());
 
         status = NtConnectPort(
             &data->PortHandle, &PortName, &QoS,
@@ -115,7 +115,7 @@ _FX NTSTATUS SbieDll_ConnectPort()
 
 #ifndef _WIN64
         if (! Dll_BoxName)
-            SbieDll_IsWow64();
+            AsbxDll_IsWow64();
 
         if (Dll_IsWow64) {
 
@@ -138,13 +138,13 @@ _FX NTSTATUS SbieDll_ConnectPort()
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CallServer
+// AsbxDll_CallServer
 //---------------------------------------------------------------------------
 
 extern P_NtOpenThreadToken __sys_NtOpenThreadToken;
 extern P_NtSetInformationThread __sys_NtSetInformationThread;
 
-_FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
+_FX MSG_HEADER *AsbxDll_CallServer(MSG_HEADER *req)
 {
     static volatile ULONG last_sequence = 0;
     UCHAR curr_sequence;
@@ -156,30 +156,30 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
     ULONG buf_len, send_len;
     MSG_HEADER *rpl;
 
-    if (Dll_SbieTrace) {
+    if (Dll_AsbxTrace) {
         WCHAR dbg[1024];
-        extern const wchar_t* Trace_SbieSvcFunc2Str(ULONG func);
-        extern const wchar_t* Trace_SbieGuiFunc2Str(ULONG func);
+        extern const wchar_t* Trace_AsbxSvcFunc2Str(ULONG func);
+        extern const wchar_t* Trace_AsbxGuiFunc2Str(ULONG func);
         switch (req->msgid) {
             //case MSGID_QUEUE:
-        case MSGID_QUEUE_CREATE: Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue create %s", Dll_ImageName, ((QUEUE_CREATE_REQ*)req)->queue_name); break;
-        case MSGID_QUEUE_GETREQ: Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue getreq %s", Dll_ImageName, ((QUEUE_GETREQ_REQ*)req)->queue_name); break;
-        case MSGID_QUEUE_PUTRPL: Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue putrpl %s", Dll_ImageName, ((QUEUE_PUTRPL_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_CREATE: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue create %s", Dll_ImageName, ((QUEUE_CREATE_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_GETREQ: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue getreq %s", Dll_ImageName, ((QUEUE_GETREQ_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_PUTRPL: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putrpl %s", Dll_ImageName, ((QUEUE_PUTRPL_REQ*)req)->queue_name); break;
         case MSGID_QUEUE_PUTREQ: 
             if (wcsstr(((QUEUE_PUTREQ_REQ*)req)->queue_name, L"*GUIPROXY_") != NULL)
-                Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_SbieGuiFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
+                Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_AsbxGuiFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
             //else if (wcsstr(((QUEUE_PUTREQ_REQ*)req)->queue_name, L"*USERPROXY_") != NULL)
-            //  Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_SbieUserFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
+            //  Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %s", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, Trace_AsbxUserFunc2Str(*((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data))); 
             else 
-                Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue putreq %s %d", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, *((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data)); 
+                Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue putreq %s %d", Dll_ImageName, ((QUEUE_PUTREQ_REQ*)req)->queue_name, *((ULONG*)((QUEUE_PUTREQ_REQ*)req)->data)); 
             break;
-        case MSGID_QUEUE_GETRPL: Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s queue getrpl %s", Dll_ImageName, ((QUEUE_GETRPL_REQ*)req)->queue_name); break;
+        case MSGID_QUEUE_GETRPL: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s queue getrpl %s", Dll_ImageName, ((QUEUE_GETRPL_REQ*)req)->queue_name); break;
         //case MSGID_QUEUE_STARTUP:
         //case MSGID_QUEUE_NOTIFICATION:
-        //default: Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s 0x%04x", Dll_ImageName, req->msgid);
-        default: Sbie_snwprintf(dbg, 1024, L"SbieDll_CallServer: %s %s", Dll_ImageName, Trace_SbieSvcFunc2Str(req->msgid));
+        //default: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s 0x%04x", Dll_ImageName, req->msgid);
+        default: Asbx_snwprintf(dbg, 1024, L"AsbxDll_CallServer: %s %s", Dll_ImageName, Trace_AsbxSvcFunc2Str(req->msgid));
         }
-        SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, dbg);
+        AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, dbg);
     }
 
     //
@@ -188,8 +188,8 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
     //
 
     if (! data->PortHandle) {
-        BOOLEAN Silent = (req->msgid == MSGID_SBIE_INI_GET_VERSION ||
-                          req->msgid == MSGID_SBIE_INI_GET_USER ||
+        BOOLEAN Silent = (req->msgid == MSGID_ASBX_INI_GET_VERSION ||
+                          req->msgid == MSGID_ASBX_INI_GET_USER ||
                           req->msgid == MSGID_PROCESS_CHECK_INIT_COMPLETE);
 
         HANDLE hSavedToken = NULL;
@@ -207,7 +207,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
             }
         }
 
-        status = SbieDll_ConnectPort();
+        status = AsbxDll_ConnectPort();
 
         if (hSavedToken) { // ImpersonateLoggedOnUser
             if (__sys_NtSetInformationThread)
@@ -219,7 +219,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
 
         if (!NT_SUCCESS(status)) {
             if (!Dll_AppContainerToken && !Silent) // todo: fix me make service available for appcontainer processes
-                SbieApi_Log(2203, L"connect %08X (msg_id 0x%04X)", status, req->msgid);
+                AsbxApi_Log(2203, L"connect %08X (msg_id 0x%04X)", status, req->msgid);
             return NULL;
         }
     }
@@ -282,7 +282,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
         msg = (PORT_MESSAGE *)spaceRpl;
 
         if (buf_len && msg->u1.s1.DataLength) {
-            SbieApi_Log(2203, L"early reply");
+            AsbxApi_Log(2203, L"early reply");
             return NULL;
         }
     }
@@ -292,7 +292,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
         NtClose(data->PortHandle);
         data->PortHandle = NULL;
 
-        SbieApi_Log(2203, L"request %08X", status);
+        AsbxApi_Log(2203, L"request %08X", status);
         return NULL;
     }
 
@@ -308,7 +308,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
     if (msg->u1.s1.DataLength >= sizeof(MSG_HEADER)) {
 
         if (msg_data[3] != curr_sequence) {
-            SbieApi_Log(2203, L"mismatched reply");
+            AsbxApi_Log(2203, L"mismatched reply");
             return NULL;
         }
 
@@ -319,7 +319,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
         buf_len = 0;
 
     if (buf_len == 0) {
-        SbieApi_Log(2203, L"null reply (msg %08X len %d)",
+        AsbxApi_Log(2203, L"null reply (msg %08X len %d)",
                     req->msgid, req->length);
         return NULL;
     }
@@ -366,7 +366,7 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
             NtClose(data->PortHandle);
             data->PortHandle = NULL;
 
-            SbieApi_Log(2203, L"reply %08X", status);
+            AsbxApi_Log(2203, L"reply %08X", status);
             return NULL;
         }
     }
@@ -377,11 +377,11 @@ _FX MSG_HEADER *SbieDll_CallServer(MSG_HEADER *req)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CallServerQueue
+// AsbxDll_CallServerQueue
 //---------------------------------------------------------------------------
 
 
-_FX void *SbieDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, ULONG rpl_min_len)
+_FX void *AsbxDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, ULONG rpl_min_len)
 {
 	//static ULONG _Ticks = 0;
 	//static ULONG _Ticks1 = 0;
@@ -396,13 +396,13 @@ _FX void *SbieDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, 
 
 	/*if (1) {
 		WCHAR txt[128];
-		Sbie_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
+		Asbx_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
 		OutputDebugString(txt);
 	}*/
 
-	Sbie_snwprintf(QueueName, 64, L"*%s_%08X", queue, Dll_SessionId);
+	Asbx_snwprintf(QueueName, 64, L"*%s_%08X", queue, Dll_SessionId);
 
-	status = SbieDll_QueuePutReq(QueueName, req, req_len, &req_id, &event);
+	status = AsbxDll_QueuePutReq(QueueName, req, req_len, &req_id, &event);
 	if (NT_SUCCESS(status)) {
 
 		if (WaitForSingleObject(event, 60 * 1000) != 0)
@@ -413,7 +413,7 @@ _FX void *SbieDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, 
 
 	if (status == 0) {
 
-		status = SbieDll_QueueGetRpl(QueueName, req_id, &data, &data_len);
+		status = AsbxDll_QueueGetRpl(QueueName, req_id, &data, &data_len);
 
 		if (NT_SUCCESS(status)) {
 
@@ -427,7 +427,7 @@ _FX void *SbieDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, 
 				/*_Ticks += GetTickCount() - Ticks0;
 				if (_Ticks > _Ticks1 + 1000) {
 					WCHAR txt[128];
-					Sbie_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
+					Asbx_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
 					OutputDebugString(txt);
 					_Ticks1 = _Ticks;
 				}*/
@@ -442,29 +442,29 @@ _FX void *SbieDll_CallServerQueue(const WCHAR* queue, void *req, ULONG req_len, 
 		}
 	}
 
-	SbieApi_Log(2203, L"%S - %S [%08X]", QueueName, Dll_ImageName, status);
+	AsbxApi_Log(2203, L"%S - %S [%08X]", QueueName, Dll_ImageName, status);
 	SetLastError(ERROR_SERVER_DISABLED);
 	return NULL;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_AllocMem
+// AsbxDll_AllocMem
 //---------------------------------------------------------------------------
 
 
-_FX void* SbieDll_AllocMem(ULONG size)
+_FX void* AsbxDll_AllocMem(ULONG size)
 {
     return Dll_Alloc(size);
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_FreeMem
+// AsbxDll_FreeMem
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_FreeMem(void *data)
+_FX void AsbxDll_FreeMem(void *data)
 {
     if (data)
         Dll_Free(data);
@@ -472,11 +472,11 @@ _FX void SbieDll_FreeMem(void *data)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueueCreate
+// AsbxDll_QueueCreate
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueueCreate(const WCHAR *QueueName,
+_FX ULONG AsbxDll_QueueCreate(const WCHAR *QueueName,
                               HANDLE *out_EventHandle)
 {
     NTSTATUS status;
@@ -493,7 +493,7 @@ _FX ULONG SbieDll_QueueCreate(const WCHAR *QueueName,
         status = STATUS_UNSUCCESSFUL;
     else {
 
-        rpl = (QUEUE_CREATE_RPL *)SbieDll_CallServer(&req.h);
+        rpl = (QUEUE_CREATE_RPL *)AsbxDll_CallServer(&req.h);
         if (! rpl)
             status = STATUS_SERVER_DISABLED;
         else {
@@ -514,11 +514,11 @@ _FX ULONG SbieDll_QueueCreate(const WCHAR *QueueName,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueueGetReq
+// AsbxDll_QueueGetReq
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueueGetReq(const WCHAR *QueueName,
+_FX ULONG AsbxDll_QueueGetReq(const WCHAR *QueueName,
                               ULONG *out_ClientPid,
                               ULONG *out_ClientTid,
                               ULONG *out_RequestId,
@@ -533,7 +533,7 @@ _FX ULONG SbieDll_QueueGetReq(const WCHAR *QueueName,
     req.h.msgid  = MSGID_QUEUE_GETREQ;
     wcscpy(req.queue_name, QueueName);
 
-    rpl = (QUEUE_GETREQ_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (QUEUE_GETREQ_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         status = STATUS_SERVER_DISABLED;
     else {
@@ -574,11 +574,11 @@ _FX ULONG SbieDll_QueueGetReq(const WCHAR *QueueName,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueuePutRpl
+// AsbxDll_QueuePutRpl
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueuePutRpl(const WCHAR *QueueName,
+_FX ULONG AsbxDll_QueuePutRpl(const WCHAR *QueueName,
                               ULONG RequestId,
                               void *DataPtr,
                               ULONG DataLen)
@@ -597,7 +597,7 @@ _FX ULONG SbieDll_QueuePutRpl(const WCHAR *QueueName,
     req->data_len = DataLen;
     memcpy(req->data, DataPtr, DataLen);
 
-    rpl = (QUEUE_PUTRPL_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (QUEUE_PUTRPL_RPL *)AsbxDll_CallServer(&req->h);
     if (! rpl)
         status = STATUS_SERVER_DISABLED;
     else {
@@ -613,11 +613,11 @@ _FX ULONG SbieDll_QueuePutRpl(const WCHAR *QueueName,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueuePutReqImpl
+// AsbxDll_QueuePutReqImpl
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueuePutReqImpl(const WCHAR *QueueName,
+_FX ULONG AsbxDll_QueuePutReqImpl(const WCHAR *QueueName,
                               void *DataPtr,
                               ULONG DataLen,
                               ULONG *out_RequestId,
@@ -642,7 +642,7 @@ _FX ULONG SbieDll_QueuePutReqImpl(const WCHAR *QueueName,
         status = STATUS_UNSUCCESSFUL;
     else {
 
-        rpl = (QUEUE_PUTREQ_RPL *)SbieDll_CallServer(&req->h);
+        rpl = (QUEUE_PUTREQ_RPL *)AsbxDll_CallServer(&req->h);
         if (! rpl)
             status = STATUS_SERVER_DISABLED;
         else {
@@ -678,11 +678,11 @@ _FX ULONG SbieDll_QueuePutReqImpl(const WCHAR *QueueName,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_StartProxy
+// AsbxDll_StartProxy
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_StartProxy(const WCHAR *QueueName)
+_FX ULONG AsbxDll_StartProxy(const WCHAR *QueueName)
 {
     NTSTATUS status;
     QUEUE_CREATE_REQ req;
@@ -698,7 +698,7 @@ _FX ULONG SbieDll_StartProxy(const WCHAR *QueueName)
         status = STATUS_UNSUCCESSFUL;
     else {
 
-        rpl = (QUEUE_CREATE_RPL *)SbieDll_CallServer(&req.h);
+        rpl = (QUEUE_CREATE_RPL *)AsbxDll_CallServer(&req.h);
         if (! rpl)
             status = STATUS_SERVER_DISABLED;
         else {
@@ -720,22 +720,22 @@ _FX ULONG SbieDll_StartProxy(const WCHAR *QueueName)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueuePutReq
+// AsbxDll_QueuePutReq
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueuePutReq(const WCHAR *QueueName,
+_FX ULONG AsbxDll_QueuePutReq(const WCHAR *QueueName,
                               void *DataPtr,
                               ULONG DataLen,
                               ULONG *out_RequestId,
                               HANDLE *out_EventHandle)
 {
-    NTSTATUS status = SbieDll_QueuePutReqImpl(QueueName, DataPtr, DataLen, out_RequestId, out_EventHandle);
+    NTSTATUS status = AsbxDll_QueuePutReqImpl(QueueName, DataPtr, DataLen, out_RequestId, out_EventHandle);
     if (status == STATUS_OBJECT_NAME_NOT_FOUND) {
 
-        if (NT_SUCCESS(SbieDll_StartProxy(QueueName))) {
+        if (NT_SUCCESS(AsbxDll_StartProxy(QueueName))) {
 
-            status = SbieDll_QueuePutReqImpl(QueueName, DataPtr, DataLen, out_RequestId, out_EventHandle);
+            status = AsbxDll_QueuePutReqImpl(QueueName, DataPtr, DataLen, out_RequestId, out_EventHandle);
         }
     }
     return status;
@@ -743,11 +743,11 @@ _FX ULONG SbieDll_QueuePutReq(const WCHAR *QueueName,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueueGetRpl
+// AsbxDll_QueueGetRpl
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueueGetRpl(const WCHAR *QueueName,
+_FX ULONG AsbxDll_QueueGetRpl(const WCHAR *QueueName,
                                           ULONG RequestId,
                                           void **out_DataPtr,
                                           ULONG *out_DataLen)
@@ -761,7 +761,7 @@ _FX ULONG SbieDll_QueueGetRpl(const WCHAR *QueueName,
     wcscpy(req.queue_name, QueueName);
     req.req_id = RequestId;
 
-    rpl = (QUEUE_GETRPL_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (QUEUE_GETRPL_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         status = STATUS_SERVER_DISABLED;
     else {
@@ -792,11 +792,11 @@ _FX ULONG SbieDll_QueueGetRpl(const WCHAR *QueueName,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_CallProxySvr
+// AsbxDll_CallProxySvr
 //---------------------------------------------------------------------------
 
 
-_FX void *SbieDll_CallProxySvr(
+_FX void *AsbxDll_CallProxySvr(
     WCHAR *QueueName, void *req, ULONG req_len, ULONG rpl_min_len, DWORD timeout_sec)
 {
     //static ULONG _Ticks = 0;
@@ -811,11 +811,11 @@ _FX void *SbieDll_CallProxySvr(
 
     /*if (1) {
         WCHAR txt[128];
-        Sbie_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
+        Asbx_snwprintf(txt, 128, L"Request command is %08X\n", *(ULONG *)req);
         OutputDebugString(txt);
     }*/
 
-    status = SbieDll_QueuePutReq(QueueName, req, req_len, &req_id, &event);
+    status = AsbxDll_QueuePutReq(QueueName, req, req_len, &req_id, &event);
     if (NT_SUCCESS(status)) {
 
         //
@@ -832,7 +832,7 @@ _FX void *SbieDll_CallProxySvr(
 
     if (status == 0) {
 
-        status = SbieDll_QueueGetRpl(QueueName, req_id, &data, &data_len);
+        status = AsbxDll_QueueGetRpl(QueueName, req_id, &data, &data_len);
 
         if (NT_SUCCESS(status)) {
 
@@ -845,7 +845,7 @@ _FX void *SbieDll_CallProxySvr(
                 /*_Ticks += GetTickCount() - Ticks0;
                 if (_Ticks > _Ticks1 + 1000) {
                     WCHAR txt[128];
-                    Sbie_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
+                    Asbx_snwprintf(txt, 128, L"Already spent %d ticks in gui\n", _Ticks);
                     OutputDebugString(txt);
                     _Ticks1 = _Ticks;
                 }*/
@@ -859,22 +859,22 @@ _FX void *SbieDll_CallProxySvr(
         }
     }
 
-    SbieApi_Log(2203, L"%S; MsgId: %d - %S [%08X]", QueueName, *(ULONG*)req, Dll_ImageName, status);
+    AsbxApi_Log(2203, L"%S; MsgId: %d - %S [%08X]", QueueName, *(ULONG*)req, Dll_ImageName, status);
     SetLastError(ERROR_SERVER_DISABLED);
     return NULL;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_UpdateConf
+// AsbxDll_UpdateConf
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_UpdateConf(
+_FX ULONG AsbxDll_UpdateConf(
     WCHAR OpCode, const WCHAR *Password, const WCHAR *Section,
     const WCHAR *Setting, const WCHAR *Value)
 {
-    SBIE_INI_SETTING_REQ *req;
+    ASBX_INI_SETTING_REQ *req;
     MSG_HEADER *rpl;
     ULONG ValueLen, RequestLen;
     ULONG status;
@@ -889,20 +889,20 @@ _FX ULONG SbieDll_UpdateConf(
         ValueLen = (wcslen(Value) + 1) * sizeof(WCHAR);
     else
         ValueLen = 0;
-    RequestLen = sizeof(SBIE_INI_SETTING_REQ) + ValueLen;
+    RequestLen = sizeof(ASBX_INI_SETTING_REQ) + ValueLen;
     req = Dll_Alloc(RequestLen);
     if (! req)
         return STATUS_INSUFFICIENT_RESOURCES;
 
     req->h.length = RequestLen;
     if (OpCode == L's')
-        req->h.msgid  = MSGID_SBIE_INI_SET_SETTING;
+        req->h.msgid  = MSGID_ASBX_INI_SET_SETTING;
     else if (OpCode == L'a')
-        req->h.msgid  = MSGID_SBIE_INI_ADD_SETTING;
+        req->h.msgid  = MSGID_ASBX_INI_ADD_SETTING;
     else if (OpCode == L'i')
-        req->h.msgid  = MSGID_SBIE_INI_INS_SETTING;
+        req->h.msgid  = MSGID_ASBX_INI_INS_SETTING;
     else if (OpCode == L'd')
-        req->h.msgid  = MSGID_SBIE_INI_DEL_SETTING;
+        req->h.msgid  = MSGID_ASBX_INI_DEL_SETTING;
     else
         return STATUS_INVALID_PARAMETER;
 
@@ -921,7 +921,7 @@ _FX ULONG SbieDll_UpdateConf(
         req->value[0] = L'\0';
     req->value_len = wcslen(req->value);
 
-    rpl = (MSG_HEADER *)SbieDll_CallServer(&req->h);
+    rpl = (MSG_HEADER *)AsbxDll_CallServer(&req->h);
 
     if (! rpl)
         status = STATUS_INSUFFICIENT_RESOURCES;
@@ -936,28 +936,28 @@ _FX ULONG SbieDll_UpdateConf(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueryConf
+// AsbxDll_QueryConf
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_QueryConf(const WCHAR *Section, const WCHAR *Setting,
+_FX ULONG AsbxDll_QueryConf(const WCHAR *Section, const WCHAR *Setting,
     ULONG setting_index, WCHAR *out_buffer, ULONG buffer_len)
 {
-    SBIE_INI_SETTING_REQ *req;
-    SBIE_INI_SETTING_RPL *rpl;
+    ASBX_INI_SETTING_REQ *req;
+    ASBX_INI_SETTING_RPL *rpl;
     ULONG RequestLen;
     ULONG status;
 
     if ((! Section) || (! Setting))
         return STATUS_INVALID_PARAMETER;
 
-    RequestLen = sizeof(SBIE_INI_SETTING_REQ);
+    RequestLen = sizeof(ASBX_INI_SETTING_REQ);
     req = Dll_Alloc(RequestLen);
     if (! req)
         return STATUS_INSUFFICIENT_RESOURCES;
 
     req->h.length = RequestLen;
-    req->h.msgid  = MSGID_SBIE_INI_GET_SETTING;
+    req->h.msgid  = MSGID_ASBX_INI_GET_SETTING;
     
     req->password[0] = L'\0';
 
@@ -968,7 +968,7 @@ _FX ULONG SbieDll_QueryConf(const WCHAR *Section, const WCHAR *Setting,
     req->value[0] = L'\0';
     req->value_len = wcslen(req->value);
 
-    rpl = (SBIE_INI_SETTING_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (ASBX_INI_SETTING_RPL *)AsbxDll_CallServer(&req->h);
 
     if (! rpl)
         status = STATUS_INSUFFICIENT_RESOURCES;
@@ -990,11 +990,11 @@ _FX ULONG SbieDll_QueryConf(const WCHAR *Section, const WCHAR *Setting,
 
 
 //---------------------------------------------------------------------------
-// SbieDll_RunSandboxed
+// AsbxDll_RunSandboxed
 //---------------------------------------------------------------------------
 
 
-_FX BOOL SbieDll_RunSandboxed(
+_FX BOOL AsbxDll_RunSandboxed(
     const WCHAR *box_name, const WCHAR *cmd, const WCHAR *dir,
     ULONG creation_flags, STARTUPINFO *si, PROCESS_INFORMATION *pi)
 {
@@ -1062,7 +1062,7 @@ _FX BOOL SbieDll_RunSandboxed(
     // execute request
     //
 
-    rpl = (PROCESS_RUN_SANDBOXED_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (PROCESS_RUN_SANDBOXED_RPL *)AsbxDll_CallServer(&req->h);
 
     Dll_Free(req);
 

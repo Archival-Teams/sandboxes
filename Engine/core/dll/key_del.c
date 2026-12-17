@@ -95,7 +95,7 @@ BOOL File_GetAttributes_internal(const WCHAR *name, ULONG64 *size, ULONG64 *date
 
 HANDLE File_AcquireMutex(const WCHAR* MutexName);
 void File_ReleaseMutex(HANDLE hMutex);
-#define KEY_VCM_MUTEX SBIE L"_VCM_Mutex"
+#define KEY_VCM_MUTEX ASBX L"_VCM_Mutex"
 
 
 //---------------------------------------------------------------------------

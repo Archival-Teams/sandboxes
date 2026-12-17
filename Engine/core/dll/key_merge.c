@@ -165,7 +165,7 @@ _FX NTSTATUS Key_Merge(
             /*
         if (1) {
             WCHAR txt[512];
-            Sbie_snwprintf(txt, 512, L"Merge at %08X Handle %08X Name (%d) %s Cmp => %d\n",
+            Asbx_snwprintf(txt, 512, L"Merge at %08X Handle %08X Name (%d) %s Cmp => %d\n",
                 merge, merge->handle, merge->name_len, merge->name,
                 merge->name_len == TruePath_len ?
                     RtlEqualMemory(merge->name, TruePath, TruePath_len)
@@ -344,7 +344,7 @@ _FX NTSTATUS Key_OpenForMerge(
     // check for open and closed paths
     //
 
-    mp_flags = SbieDll_MatchPath(L'k', TruePath);
+    mp_flags = AsbxDll_MatchPath(L'k', TruePath);
 
     if (PATH_IS_CLOSED(mp_flags))
         return STATUS_ACCESS_DENIED;
@@ -561,7 +561,7 @@ _FX BOOLEAN Key_ShouldNotMerge(const WCHAR *TruePath, const WCHAR *CopyPath)
         else
             HaveHkcuDomainsKey = TRUE;
 
-        rpl = SbieDll_CallServer((MSG_HEADER *)req);
+        rpl = AsbxDll_CallServer((MSG_HEADER *)req);
         Dll_Free(req);
         if (rpl) {
 
@@ -716,7 +716,7 @@ _FX NTSTATUS Key_MergeCacheDummys(KEY_MERGE *merge, const WCHAR *TruePath)
     //
 
     LIST* lists[4];
-    SbieDll_GetReadablePaths(L'k', lists);
+    AsbxDll_GetReadablePaths(L'k', lists);
 
     ULONG TruePathLen = wcslen(TruePath);
     if (TruePathLen > 1 && TruePath[TruePathLen - 1] == L'\\')
@@ -752,7 +752,7 @@ _FX NTSTATUS Key_MergeCacheDummys(KEY_MERGE *merge, const WCHAR *TruePath)
                 end[name_len] = L'\0';
 
                 HANDLE KeyHandle;
-                status = SbieApi_OpenKey(&KeyHandle, FakePath);
+                status = AsbxApi_OpenKey(&KeyHandle, FakePath);
 
                 Dll_Free(FakePath);
 
@@ -808,7 +808,7 @@ _FX NTSTATUS Key_MergeCacheDummys(KEY_MERGE *merge, const WCHAR *TruePath)
         }
     }
 
-    SbieDll_ReleaseFilePathLock();
+    AsbxDll_ReleaseFilePathLock();
 
     return STATUS_SUCCESS;
 }
@@ -1172,10 +1172,10 @@ TrueHandleFinish:
         ++index;
     }
 
-        /*{WCHAR txt[128]; Sbie_snwprintf(txt, 128, L"Merge %s has %d subkeys: \n", wcsrchr(merge->name, L'\\'), List_Count(&merge->subkeys)); OutputDebugString(txt);
+        /*{WCHAR txt[128]; Asbx_snwprintf(txt, 128, L"Merge %s has %d subkeys: \n", wcsrchr(merge->name, L'\\'), List_Count(&merge->subkeys)); OutputDebugString(txt);
         subkey2 = List_Head(&merge->subkeys);
         while (subkey2) {
-            Sbie_snwprintf(txt, 128, L"  ==>  %s\n", subkey2->name);  OutputDebugString(txt);
+            Asbx_snwprintf(txt, 128, L"  ==>  %s\n", subkey2->name);  OutputDebugString(txt);
             subkey2 = List_Next(subkey2);
         }}*/
 
@@ -1337,10 +1337,10 @@ TrueHandleFinish:
         ++index;
     }
 
-        /*{WCHAR txt[128]; Sbie_snwprintf(txt, 128, L"Merge %s has %d values: \n", wcsrchr(merge->name, L'\\'), List_Count(&merge->values)); OutputDebugString(txt);
+        /*{WCHAR txt[128]; Asbx_snwprintf(txt, 128, L"Merge %s has %d values: \n", wcsrchr(merge->name, L'\\'), List_Count(&merge->values)); OutputDebugString(txt);
         value2 = List_Head(&merge->values);
         while (value2) {
-            Sbie_snwprintf(txt, 128, L"  ==>  %s\n", value2->name);  OutputDebugString(txt);
+            Asbx_snwprintf(txt, 128, L"  ==>  %s\n", value2->name);  OutputDebugString(txt);
             value2 = List_Next(value2);
         }}*/
 

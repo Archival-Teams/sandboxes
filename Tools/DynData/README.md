@@ -124,9 +124,9 @@ Review and commit: `diff dyndata_base.inc dyndata_offsets.inc`, then publish
 `dyn_data.c`:
 
 ```c
-_FX NTSTATUS Dyndata_InitDefault(PSBIE_DYNDATA* pDefault, ULONG* pDefaultSize)
+_FX NTSTATUS Dyndata_InitDefault(PASBX_DYNDATA* pDefault, ULONG* pDefaultSize)
 {
-    PSBIE_DYNDATA Default = NULL;
+    PASBX_DYNDATA Default = NULL;
     ULONG DefaultSize = 0;
 #include "dyndata_offsets.inc"
     *pDefault = Default;

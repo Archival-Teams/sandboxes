@@ -60,7 +60,7 @@ int Delete_All_Sandboxes();
 const WCHAR* GetBoxDisplayName(const WCHAR* boxName, WCHAR* buffer,
     SIZE_T bufferChars, BOOL compact)
 {
-    ULONG mode = SbieApi_QueryConfNumber(
+    ULONG mode = AsbxApi_QueryConfNumber(
         L"GlobalSettings", L"BoxAliasDisplayMode", 0);
     WCHAR alias[MAX_PATH];
 
@@ -68,7 +68,7 @@ const WCHAR* GetBoxDisplayName(const WCHAR* boxName, WCHAR* buffer,
         mode = 0;
     if (!boxName || !buffer || bufferChars == 0)
         return boxName;
-    if (mode == 1 || !NT_SUCCESS(SbieApi_QueryConfAsIs(
+    if (mode == 1 || !NT_SUCCESS(AsbxApi_QueryConfAsIs(
             boxName, L"BoxAlias", 0, alias, sizeof(alias))) || !*alias) {
         wcsncpy_s(buffer, bufferChars, boxName, _TRUNCATE);
     }
@@ -87,11 +87,11 @@ extern void DeleteSandbox(
 
 
 extern "C" {
-    SBIEDLL_EXPORT NTSTATUS Key_GetName(
+    ASBXDLL_EXPORT NTSTATUS Key_GetName(
         HANDLE RootDirectory, UNICODE_STRING* ObjectName,
         WCHAR** OutTruePath, WCHAR** OutCopyPath, BOOLEAN* OutIsBoxedPath);
 
-    SBIEDLL_EXPORT NTSTATUS File_GetName(
+    ASBXDLL_EXPORT NTSTATUS File_GetName(
         HANDLE RootDirectory, UNICODE_STRING* ObjectName,
         WCHAR** OutTruePath, WCHAR** OutCopyPath, ULONG* OutFlags);
 }
@@ -166,7 +166,7 @@ void Show_Error(WCHAR *Descr)
                   (LPTSTR)&ErrorText, 0, NULL);
 
     if (ErrorCode) {
-        WCHAR *SysErrText = SbieDll_FormatMessage0(MSG_3206);
+        WCHAR *SysErrText = AsbxDll_FormatMessage0(MSG_3206);
         wsprintf(msg, L"%s\n\n%s\n\n%s (%d)",
             Descr, SysErrText, ErrorText, ErrorCode);
         LocalFree(SysErrText);
@@ -210,7 +210,7 @@ void MyCoInitialize(void)
         extern HRESULT CoInitialize(void *);
         HRESULT hr = CoInitialize(NULL);
         if (hr != S_OK && hr != S_FALSE) {
-            Show_Error(SbieDll_FormatMessage(MSG_3213, NULL));
+            Show_Error(AsbxDll_FormatMessage(MSG_3213, NULL));
             die(EXIT_FAILURE);
         }
         init = TRUE;
@@ -219,13 +219,13 @@ void MyCoInitialize(void)
 
 
 //---------------------------------------------------------------------------
-// CallSbieSvcGetUser
+// CallAsbxSvcGetUser
 //---------------------------------------------------------------------------
 
 
-void *CallSbieSvcGetUser(void)
+void *CallAsbxSvcGetUser(void)
 {
-    SBIE_INI_GET_USER_REQ req;
+    ASBX_INI_GET_USER_REQ req;
     void *rpl = NULL;
     ULONG retries;
 
@@ -238,13 +238,13 @@ void *CallSbieSvcGetUser(void)
 
         if (retries) {
 
-            SbieDll_StartSbieSvc(FALSE);
+            AsbxDll_StartAsbxSvc(FALSE);
             Sleep(500);
         }
 
-        req.h.msgid = MSGID_SBIE_INI_GET_USER;
-        req.h.length = sizeof(SBIE_INI_GET_USER_REQ);
-        rpl = SbieDll_CallServer(&req.h);
+        req.h.msgid = MSGID_ASBX_INI_GET_USER;
+        req.h.length = sizeof(ASBX_INI_GET_USER_REQ);
+        rpl = AsbxDll_CallServer(&req.h);
 
         if (rpl)
             break;
@@ -265,10 +265,10 @@ BOOL Validate_Box_Name(void)
     // make sure Archival Sandboxes components are all started
     //
 
-    if (! CallSbieSvcGetUser()) {
+    if (! CallAsbxSvcGetUser()) {
 
         WCHAR *errmsg =
-            SbieDll_FormatMessage1(MSG_2331, SbieDll_GetStartError());
+            AsbxDll_FormatMessage1(MSG_2331, AsbxDll_GetStartError());
         SetLastError(0);
         Show_Error(errmsg);
 
@@ -286,13 +286,13 @@ BOOL Validate_Box_Name(void)
         // valid box names and fail the check below
         //
 
-        if (SbieApi_IsBoxEnabled(BoxName) != STATUS_SUCCESS) {
+        if (AsbxApi_IsBoxEnabled(BoxName) != STATUS_SUCCESS) {
 
             if (run_silent)
                 ExitProcess(ERROR_UNKNOWN_PROPERTY);
 
             SetLastError(0);
-            Show_Error(SbieDll_FormatMessage1(MSG_3204, BoxName));
+            Show_Error(AsbxDll_FormatMessage1(MSG_3204, BoxName));
             return die(EXIT_FAILURE);
         }
     }
@@ -442,7 +442,7 @@ BOOL Parse_Command_Line(void)
             tmp = cmd;
 
             if (*tmp == L'-' &&
-                    (! SbieApi_QueryProcessInfo(
+                    (! AsbxApi_QueryProcessInfo(
                         (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0))) {
 
                 //
@@ -452,7 +452,7 @@ BOOL Parse_Command_Line(void)
                 LONG model_pid = wcstol(cmd, &cmd, 10);
 
                 if (*cmd != L' ' || model_pid >= 0 ||
-                            (! SbieApi_QueryProcessInfo(
+                            (! AsbxApi_QueryProcessInfo(
                                     (HANDLE)(ULONG_PTR)-model_pid, 0)))
                     cmd = tmp;
 
@@ -478,7 +478,7 @@ BOOL Parse_Command_Line(void)
                     ExitProcess(ERROR_UNKNOWN_PROPERTY);
 
                 SetLastError(0);
-                Show_Error(SbieDll_FormatMessage1(MSG_3204, tmp));
+                Show_Error(AsbxDll_FormatMessage1(MSG_3204, tmp));
                 return FALSE;
             }
 
@@ -491,7 +491,7 @@ BOOL Parse_Command_Line(void)
 
         } else if (_wcsnicmp(cmd, L"env:=Refresh", 12) == 0) {
 
-            if (SbieApi_QueryProcessInfo(
+            if (AsbxApi_QueryProcessInfo(
                         (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
                 extern void Env_Refresh(const WCHAR *BoxName);
                 Env_Refresh(BoxName);
@@ -518,7 +518,7 @@ BOOL Parse_Command_Line(void)
                 env_name_len = 999;
             if (env_name_len > 128) {
                 SetLastError(0);
-                Show_Error(SbieDll_FormatMessage1(MSG_3202, save_cmd));
+                Show_Error(AsbxDll_FormatMessage1(MSG_3202, save_cmd));
                 return FALSE;
             }
 
@@ -530,7 +530,7 @@ BOOL Parse_Command_Line(void)
                 env_value_len = 999;
             if (env_value_len > 128) {
                 SetLastError(0);
-                Show_Error(SbieDll_FormatMessage1(MSG_3202, save_cmd));
+                Show_Error(AsbxDll_FormatMessage1(MSG_3202, save_cmd));
                 return FALSE;
             }
 
@@ -559,7 +559,7 @@ BOOL Parse_Command_Line(void)
 
         } else if (_wcsnicmp(cmd, L"reload", 6) == 0) {
 
-            SbieApi_ReloadConf(-1, 0);
+            AsbxApi_ReloadConf(-1, 0);
             ExitProcess(0);
 
         //
@@ -675,7 +675,7 @@ BOOL Parse_Command_Line(void)
 
         } else {
             SetLastError(0);
-            Show_Error(SbieDll_FormatMessage1(MSG_3202, cmd));
+            Show_Error(AsbxDll_FormatMessage1(MSG_3202, cmd));
             return FALSE;
         }
 
@@ -714,7 +714,7 @@ BOOL Parse_Command_Line(void)
 
         if (rc != S_OK) {
             SetLastError(0);
-            Show_Error(SbieDll_FormatMessage0(MSG_3209));
+            Show_Error(AsbxDll_FormatMessage0(MSG_3209));
             return FALSE;
         }
 
@@ -731,7 +731,7 @@ BOOL Parse_Command_Line(void)
 
     } else if (wcsncmp(cmd, auto_run, wcslen(auto_run)) == 0) {
 
-        if (! SbieApi_QueryProcessInfo(
+        if (! AsbxApi_QueryProcessInfo(
                         (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
             // this is the instance of AsbxStart.exe outside the sandbox
             // so just resend the auto_run command line to the
@@ -748,7 +748,7 @@ BOOL Parse_Command_Line(void)
 
     } else if (wcsncmp(cmd, mount_hive, wcslen(mount_hive)) == 0) {
 
-        if (! SbieApi_QueryProcessInfo(
+        if (! AsbxApi_QueryProcessInfo(
                         (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
             ChildCmdLine = cmd;
 
@@ -816,7 +816,7 @@ BOOL Parse_Command_Line(void)
         cmd += 13;
         if (_wcsnicmp(cmd, L"_off", 4) == 0)
             NewState = FALSE;
-        SbieApi_DisableForceProcess(&NewState, NULL);
+        AsbxApi_DisableForceProcess(&NewState, NULL);
         ExitProcess(0);
     }
 
@@ -826,7 +826,7 @@ BOOL Parse_Command_Line(void)
 
     if (*cmd == L'\0') {
         SetLastError(0);
-        Show_Error(SbieDll_FormatMessage0(MSG_3203));
+        Show_Error(AsbxDll_FormatMessage0(MSG_3203));
         return FALSE;
     }
 
@@ -862,11 +862,11 @@ void List_Process_Ids(void)
     ULONG* pids;
 
     ULONG pid_count = 0;
-    SbieApi_EnumProcessEx(BoxName, FALSE, -1, NULL, &pid_count); // query count
+    AsbxApi_EnumProcessEx(BoxName, FALSE, -1, NULL, &pid_count); // query count
     pid_count += 128;
 
     pids = (ULONG*)MyHeapAlloc(sizeof(ULONG) * pid_count);
-    ULONG rc = SbieApi_EnumProcessEx(BoxName, FALSE, -1, pids, &pid_count); // query pids
+    ULONG rc = AsbxApi_EnumProcessEx(BoxName, FALSE, -1, pids, &pid_count); // query pids
 
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
     if (rc != 0 || (! out))
@@ -895,16 +895,16 @@ int Terminate_All_Processes(BOOL all_boxes)
 
         int index = -1;
         while (1) {
-            index = SbieApi_EnumBoxes(index, BoxName);
+            index = AsbxApi_EnumBoxes(index, BoxName);
             if (index == -1)
                 break;
-            SbieDll_KillAll(-1, BoxName);
+            AsbxDll_KillAll(-1, BoxName);
         }
 
     } else {
 
         Validate_Box_Name();
-        SbieDll_KillAll(-1, BoxName);
+        AsbxDll_KillAll(-1, BoxName);
     }
 
     return EXIT_SUCCESS;
@@ -961,11 +961,11 @@ int Program_Start(void)
     if (!ChildWrkDir) {
         curdir = (WCHAR*)MyHeapAlloc(1024 * sizeof(WCHAR));
         if (GetEnvironmentVariable(
-            L"00000000_" SBIE L"_CURRENT_DIRECTORY", curdir, 1020)) {
+            L"00000000_" ASBX L"_CURRENT_DIRECTORY", curdir, 1020)) {
 
             ChildWrkDir = curdir;
             SetEnvironmentVariable(
-                L"00000000_" SBIE L"_CURRENT_DIRECTORY", NULL);
+                L"00000000_" ASBX L"_CURRENT_DIRECTORY", NULL);
         }
     }
 
@@ -980,7 +980,7 @@ int Program_Start(void)
     //
 
     if (GetEnvironmentVariable(
-                            L"00000000_" SBIE L"_SERVICE_NAME", NULL, 0)) {
+                            L"00000000_" ASBX L"_SERVICE_NAME", NULL, 0)) {
 
         expanded = MyHeapAlloc(8192 * sizeof(WCHAR));
         ExpandEnvironmentStrings(cmdline, expanded, 8192);
@@ -991,7 +991,7 @@ int Program_Start(void)
         // To fix this issue we always fake being elevated when starting a service.
         //
 
-        SbieDll_SetFakeAdmin(TRUE);
+        AsbxDll_SetFakeAdmin(TRUE);
 
 		//
 		// If the command contains a space but no ", try to fix it
@@ -1049,8 +1049,8 @@ int Program_Start(void)
                 // do not use the runas verb if dropped rights is in effect
                 //
 
-                ULONG64 ProcessFlags = SbieApi_QueryProcessInfo(0, 0);
-                if (! (ProcessFlags & SBIE_FLAG_DROP_RIGHTS)) {
+                ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo(0, 0);
+                if (! (ProcessFlags & ASBX_FLAG_DROP_RIGHTS)) {
 
                     shExecInfo.lpVerb = L"runas";
                 }
@@ -1204,11 +1204,11 @@ int Program_Start(void)
 
         if (force_children_on_this_program) {
 
-            SbieApi_Call(API_FORCE_CHILDREN, 2, pi.dwProcessId, BoxName);
+            AsbxApi_Call(API_FORCE_CHILDREN, 2, pi.dwProcessId, BoxName);
 
         } else if (!disable_force_on_this_program) {
 
-            SbieDll_StartCOM(FALSE);
+            AsbxDll_StartCOM(FALSE);
         }
     }
 
@@ -1223,7 +1223,7 @@ int Program_Start(void)
         if (run_elevated_2)
             return err;
 
-        WCHAR *errmsg = SbieDll_FormatMessage1(MSG_3205, cmdline);
+        WCHAR *errmsg = AsbxDll_FormatMessage1(MSG_3205, cmdline);
         SetLastError(err);
         Show_Error(errmsg);
             
@@ -1264,7 +1264,7 @@ int Program_Start(void)
 
 void StartAutoRun(const WCHAR* Cmd)
 {
-    SbieDll_RunStartExe(Cmd, NULL);
+    AsbxDll_RunStartExe(Cmd, NULL);
 }
 
 
@@ -1293,8 +1293,8 @@ void StartAutoRunKey(LPCWSTR lpKey)
 	NTSTATUS Status;
 
     // Get the native unhooked function in order to enumerate only the sandboxed entries
-    P_NtOpenKey __sys_NtOpenKey = (P_NtOpenKey)SbieDll_GetSysFunction(L"NtOpenKey");
-    P_NtEnumerateValueKey __sys_NtEnumerateValueKey = (P_NtEnumerateValueKey)SbieDll_GetSysFunction(L"NtEnumerateValueKey");
+    P_NtOpenKey __sys_NtOpenKey = (P_NtOpenKey)AsbxDll_GetSysFunction(L"NtOpenKey");
+    P_NtEnumerateValueKey __sys_NtEnumerateValueKey = (P_NtEnumerateValueKey)AsbxDll_GetSysFunction(L"NtEnumerateValueKey");
 
     RtlInitUnicodeString(&RegistryPath, OutCopyPath);
 	InitializeObjectAttributes(&ObjectAttributes, &RegistryPath, 0, NULL, NULL);
@@ -1481,8 +1481,8 @@ void StartAutoAutoFolder(LPCWSTR lpPath)
     BOOLEAN restartScan;
 
     // Get the native unhooked function in order to enumerate only the sandboxed entries
-    P_NtCreateFile __sys_NtCreateFile = (P_NtCreateFile)SbieDll_GetSysFunction(L"NtCreateFile");
-    P_NtQueryDirectoryFile __sys_NtQueryDirectoryFile = (P_NtQueryDirectoryFile)SbieDll_GetSysFunction(L"NtQueryDirectoryFile");
+    P_NtCreateFile __sys_NtCreateFile = (P_NtCreateFile)AsbxDll_GetSysFunction(L"NtCreateFile");
+    P_NtQueryDirectoryFile __sys_NtQueryDirectoryFile = (P_NtQueryDirectoryFile)AsbxDll_GetSysFunction(L"NtQueryDirectoryFile");
 
     if (!lpPath || !__sys_NtCreateFile || !__sys_NtQueryDirectoryFile)
         goto cleanup;
@@ -1713,7 +1713,7 @@ ULONG RestartInSandbox(void)
     }
 
     // we should have foreground rights at this point, but the second
-    // instance of AsbxStart.exe that we run through SbieDll_RunSandboxed
+    // instance of AsbxStart.exe that we run through AsbxDll_RunSandboxed
     // does not inherit our foreground rights automatically
 
     AllowSetForegroundWindow(ASFW_ANY);
@@ -1721,7 +1721,7 @@ ULONG RestartInSandbox(void)
     //
     // build command line.  note that we pass the current directory as an
     // environment variable which will be queried by Program_Start.  this
-    // is because AsbxSvc ProcessServer (used by SbieDll_RunSandboxed)
+    // is because AsbxSvc ProcessServer (used by AsbxDll_RunSandboxed)
     // does not necessarily share our dos device map, and will not be able
     // to change to a drive letter that isn't in its dos device map
     //
@@ -1733,7 +1733,7 @@ ULONG RestartInSandbox(void)
     cmd[0] = L'\"';
     GetModuleFileName(NULL, cmd + 1, MAX_PATH);
     ptr = cmd + wcslen(cmd);
-    wcscpy(ptr, L"\" /env:00000000_" SBIE L"_CURRENT_DIRECTORY=\"");
+    wcscpy(ptr, L"\" /env:00000000_" ASBX L"_CURRENT_DIRECTORY=\"");
     wcscat(ptr, dir);
     wcscat(ptr, L"\" /env:=Refresh ");
     ptr += wcslen(ptr);
@@ -1747,12 +1747,12 @@ ULONG RestartInSandbox(void)
     }
     wcscpy(ptr, ChildCmdLine);
 
-    SbieApi_GetHomePath(NULL, 0, dir, 1020);
+    AsbxApi_GetHomePath(NULL, 0, dir, 1020);
 
     ULONG crflags = 0;
     if (fake_admin)
         crflags |= CREATE_SECURE_PROCESS; // repurpose this flag for the fake admin as its not valid in a sandboxed context
-    ok = SbieDll_RunSandboxed(BoxName, cmd, dir, crflags, &si, &pi);
+    ok = AsbxDll_RunSandboxed(BoxName, cmd, dir, crflags, &si, &pi);
     err = GetLastError();
 
     if (! ok) {
@@ -1760,7 +1760,7 @@ ULONG RestartInSandbox(void)
         if (err == ERROR_SERVER_DISABLED) {
 
             SetLastError(0);
-            Show_Error(SbieDll_FormatMessage0(MSG_3212));
+            Show_Error(AsbxDll_FormatMessage0(MSG_3212));
             return EXIT_FAILURE;
 
         } else {
@@ -1770,7 +1770,7 @@ ULONG RestartInSandbox(void)
     }
 
     if (! ok) {
-        WCHAR *errmsg = SbieDll_FormatMessage1(MSG_3205, ChildCmdLine);
+        WCHAR *errmsg = AsbxDll_FormatMessage1(MSG_3205, ChildCmdLine);
         SetLastError(err);
         Show_Error(errmsg);
 
@@ -1786,7 +1786,7 @@ ULONG RestartInSandbox(void)
             if (ok) {
 
                 if (run_elevated_2 && err != 0) {
-                    WCHAR* errmsg = SbieDll_FormatMessage1(MSG_3205, ChildCmdLine);
+                    WCHAR* errmsg = AsbxDll_FormatMessage1(MSG_3205, ChildCmdLine);
                     SetLastError(err);
                     Show_Error(errmsg);
                 }
@@ -1813,10 +1813,10 @@ int __stdcall WinMainCRTStartup(
     int rc;
     STARTUPINFO si;
 
-    if(!NT_SUCCESS(SbieApi_QueryConfAsIs(L"GlobalSettings", L"DefaultBox", 0, BoxName, sizeof(BoxName))) || *BoxName == L'\0')
+    if(!NT_SUCCESS(AsbxApi_QueryConfAsIs(L"GlobalSettings", L"DefaultBox", 0, BoxName, sizeof(BoxName))) || *BoxName == L'\0')
         wcscpy(BoxName, L"DefaultBox");
 
-    Token_Elevation_Type = SbieDll_GetTokenElevationType();
+    Token_Elevation_Type = AsbxDll_GetTokenElevationType();
 
     //
     // keep the nShowCmd flag that was passed to us
@@ -1835,7 +1835,7 @@ int __stdcall WinMainCRTStartup(
     if (! Parse_Command_Line())
         return die(EXIT_FAILURE);
 
-    if (! SbieApi_QueryProcessInfo(
+    if (! AsbxApi_QueryProcessInfo(
                     (HANDLE)(ULONG_PTR)GetCurrentProcessId(), 0)) {
         //
         // we are not yet sandboxed, restart ourselves sandboxed
@@ -1849,7 +1849,7 @@ int __stdcall WinMainCRTStartup(
             if (disable_force_on_this_program) {
 
                 ULONG NewState = DISABLE_JUST_THIS_PROCESS;
-                SbieApi_DisableForceProcess(&NewState, NULL);
+                AsbxApi_DisableForceProcess(&NewState, NULL);
             }
             if (disable_force_on_this_program || force_children_on_this_program)
                 return die(Program_Start());

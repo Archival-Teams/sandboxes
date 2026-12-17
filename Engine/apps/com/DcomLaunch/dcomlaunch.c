@@ -35,7 +35,7 @@ typedef long NTSTATUS;
 // Variables
 //---------------------------------------------------------------------------
 
-const WCHAR *ServiceTitle = SANDBOXIE L" DcomLaunch";
+const WCHAR *ServiceTitle = ASBX_NAME L" DcomLaunch";
 #include "../common.h"
 #include "../privs.h"
 

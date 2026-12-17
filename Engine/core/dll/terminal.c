@@ -222,7 +222,7 @@ static P_WTSQueryUserToken      __sys_WTSQueryUserToken = 0;
 static P_WinStationFreeMemory   __sys_WinStationFreeMemory      = 0;
 static P_WTSFreeMemory          __sys_WTSFreeMemory             = 0;
 
-extern const WCHAR *Ipc_SandboxieRpcSs;
+extern const WCHAR *Ipc_AsbxRpcSs;
 
 
 //---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ _FX BOOLEAN Terminal_DontHook(void)
     // On older windows check the endpoint
     //
 
-    ULONG mp_flags = SbieDll_MatchPath(L'i', L"\\RPC Control\\IcaApi");
+    ULONG mp_flags = AsbxDll_MatchPath(L'i', L"\\RPC Control\\IcaApi");
     return (PATH_IS_OPEN(mp_flags));
 }
 
@@ -270,7 +270,7 @@ _FX void *Terminal_Alloc(ULONG len)
 
     ULONG64 *p_tzuk = LocalAlloc(LMEM_FIXED, sizeof(ULONG64) + len);
     if (! p_tzuk) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         ExitProcess(-1);
     }
     *p_tzuk = tzuk;
@@ -389,7 +389,7 @@ _FX BOOLEAN Terminal_WinStationDisconnect(
 
     req.length = sizeof(MSG_HEADER);
     req.msgid = MSGID_TERMINAL_DISCONNECT;
-    rpl = SbieDll_CallServer(&req);
+    rpl = AsbxDll_CallServer(&req);
     if (! rpl)
         err = ERROR_GEN_FAILURE;
     else {
@@ -469,7 +469,7 @@ _FX BOOLEAN Terminal_WinStaQueryInformationW(
     req.info_class = InformationClass;
     req.data_len = InformationLength;
 
-    rpl = (TERMINAL_QUERY_INFO_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (TERMINAL_QUERY_INFO_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         err = ERROR_GEN_FAILURE;
     else {
@@ -515,7 +515,7 @@ _FX BOOLEAN Terminal_WinStationIsSessionRemoteable(
     req.h.msgid = MSGID_TERMINAL_CHECK_TYPE;
     req.check_is_remote = TRUE;
 
-    rpl = (TERMINAL_CHECK_TYPE_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (TERMINAL_CHECK_TYPE_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         err = ERROR_GEN_FAILURE;
     else {
@@ -561,7 +561,7 @@ _FX BOOLEAN Terminal_WinStationNameFromLogonIdW(
     req.h.length = sizeof(TERMINAL_GET_NAME_REQ);
     req.h.msgid = MSGID_TERMINAL_GET_NAME;
 
-    rpl = (TERMINAL_GET_NAME_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (TERMINAL_GET_NAME_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         err = ERROR_GEN_FAILURE;
     else {
@@ -601,7 +601,7 @@ _FX BOOLEAN Terminal_WinStationGetConnectionProperty(
     req.h.msgid = MSGID_TERMINAL_GET_PROPERTY;
     memcpy(&req.guid, TypeGuid, sizeof(GUID));
 
-    rpl = (TERMINAL_GET_PROPERTY_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (TERMINAL_GET_PROPERTY_RPL *)AsbxDll_CallServer(&req.h);
     if (! rpl)
         err = ERROR_GEN_FAILURE;
     else {
@@ -740,22 +740,22 @@ _FX BOOLEAN Terminal_Init_WinSta(HMODULE module)
     WinStationFreeMemory = (P_WinStationFreeMemory)
         GetProcAddress(module, "WinStationFreeMemory");
 
-    SBIEDLL_HOOK(Terminal_,WinStationOpenServerW);
-    SBIEDLL_HOOK(Terminal_,WinStationCloseServer);
-    SBIEDLL_HOOK(Terminal_,WinStationDisconnect);
-    SBIEDLL_HOOK(Terminal_,WinStationEnumerateW);
-    SBIEDLL_HOOK(Terminal_,WinStaQueryInformationW);
-    SBIEDLL_HOOK(Terminal_,WinStationFreeMemory);
+    ASBXDLL_HOOK(Terminal_,WinStationOpenServerW);
+    ASBXDLL_HOOK(Terminal_,WinStationCloseServer);
+    ASBXDLL_HOOK(Terminal_,WinStationDisconnect);
+    ASBXDLL_HOOK(Terminal_,WinStationEnumerateW);
+    ASBXDLL_HOOK(Terminal_,WinStaQueryInformationW);
+    ASBXDLL_HOOK(Terminal_,WinStationFreeMemory);
     if (WinStationIsSessionRemoteable) {
-        SBIEDLL_HOOK(Terminal_,WinStationIsSessionRemoteable);
+        ASBXDLL_HOOK(Terminal_,WinStationIsSessionRemoteable);
     }
     if (WinStationNameFromLogonIdW) {
-        SBIEDLL_HOOK(Terminal_,WinStationNameFromLogonIdW);
+        ASBXDLL_HOOK(Terminal_,WinStationNameFromLogonIdW);
     }
     if (WinStationGetConnectionProperty) {
-        SBIEDLL_HOOK(Terminal_,WinStationGetConnectionProperty);
+        ASBXDLL_HOOK(Terminal_,WinStationGetConnectionProperty);
         if (WinStationFreePropertyValue) {
-            SBIEDLL_HOOK(Terminal_,WinStationFreePropertyValue);
+            ASBXDLL_HOOK(Terminal_,WinStationFreePropertyValue);
         }
     }
 
@@ -770,8 +770,8 @@ _FX BOOLEAN Terminal_Init_WinSta(HMODULE module)
 
 _FX BOOL Terminal_WTSQueryUserToken(ULONG SessionId, HANDLE *pToken)
 {
-    if (Dll_SbieTrace) {
-        SbieApi_MonitorPut2(MONITOR_OTHER | MONITOR_TRACE, L"WTSQueryUserToken", FALSE);
+    if (Dll_AsbxTrace) {
+        AsbxApi_MonitorPut2(MONITOR_OTHER | MONITOR_TRACE, L"WTSQueryUserToken", FALSE);
     }
 
     // WTSQueryUserToken needs SE_TCB_NAME privilege and some IPC paths
@@ -793,7 +793,7 @@ _FX BOOL Terminal_WTSQueryUserToken(ULONG SessionId, HANDLE *pToken)
     req->h.length = req_len;
     req->h.msgid = MSGID_TERMINAL_GET_USER_TOKEN;
 
-    rpl = (GET_USER_TOKEN_RPL *)SbieDll_CallServer((MSG_HEADER *)req);
+    rpl = (GET_USER_TOKEN_RPL *)AsbxDll_CallServer((MSG_HEADER *)req);
     Dll_Free(req);
 
     if (! rpl)
@@ -819,18 +819,18 @@ _FX BOOL Terminal_WTSQueryUserToken(ULONG SessionId, HANDLE *pToken)
     *pToken = NULL;
 
     ULONG pid_count = 0;
-    SbieApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
+    AsbxApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
     pid_count += 128;
 
     pids = Dll_AllocTemp(sizeof(ULONG) * pid_count);
-    SbieApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
+    AsbxApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
 
     for (i = 0; i < pid_count; ++i) {
 
         WCHAR image[128];
         HANDLE pids_i = (HANDLE) (ULONG_PTR) pids[i];
-        SbieApi_QueryProcess(pids_i, NULL, image, NULL, NULL);
-        if (_wcsicmp(image, Ipc_SandboxieRpcSs) == 0) {
+        AsbxApi_QueryProcess(pids_i, NULL, image, NULL, NULL);
+        if (_wcsicmp(image, Ipc_AsbxRpcSs) == 0) {
 
             HANDLE process = OpenProcess(
                                 PROCESS_QUERY_INFORMATION, FALSE, pids[i]);
@@ -1218,7 +1218,7 @@ _FX BOOLEAN Terminal_Init_WtsApi(HMODULE module)
         GetProcAddress(module, "WTSQueryUserToken");
 
     if (WTSQueryUserToken) {
-        SBIEDLL_HOOK(Terminal_,WTSQueryUserToken);
+        ASBXDLL_HOOK(Terminal_,WTSQueryUserToken);
     }
 
     if (Terminal_DontHook())
@@ -1245,25 +1245,25 @@ _FX BOOLEAN Terminal_Init_WtsApi(HMODULE module)
 
 
     if (WTSEnumerateSessionsW) {
-        SBIEDLL_HOOK(Terminal_,WTSEnumerateSessionsW);
+        ASBXDLL_HOOK(Terminal_,WTSEnumerateSessionsW);
     }
     if (WTSEnumerateProcessesW) {
-        SBIEDLL_HOOK(Terminal_,WTSEnumerateProcessesW);
+        ASBXDLL_HOOK(Terminal_,WTSEnumerateProcessesW);
     }
     if (WTSFreeMemory) {
-        SBIEDLL_HOOK(Terminal_,WTSFreeMemory);
+        ASBXDLL_HOOK(Terminal_,WTSFreeMemory);
     }
     if (WTSRegisterSessionNotification) {
-        SBIEDLL_HOOK(Terminal_,WTSRegisterSessionNotification);
+        ASBXDLL_HOOK(Terminal_,WTSRegisterSessionNotification);
     }
     if (WTSRegisterSessionNotificationEx) {
-        SBIEDLL_HOOK(Terminal_,WTSRegisterSessionNotificationEx);
+        ASBXDLL_HOOK(Terminal_,WTSRegisterSessionNotificationEx);
     }
     if (WTSUnRegisterSessionNotification) {
-        SBIEDLL_HOOK(Terminal_,WTSUnRegisterSessionNotification);
+        ASBXDLL_HOOK(Terminal_,WTSUnRegisterSessionNotification);
     }
     if (WTSUnRegisterSessionNotificationEx) {
-        SBIEDLL_HOOK(Terminal_,WTSUnRegisterSessionNotificationEx);
+        ASBXDLL_HOOK(Terminal_,WTSUnRegisterSessionNotificationEx);
     }
 
     return TRUE;

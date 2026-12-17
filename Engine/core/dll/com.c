@@ -74,7 +74,7 @@ typedef struct _COM_IUNKNOWN {
 //---------------------------------------------------------------------------
 
 #ifndef _WIN64
-BOOLEAN SbieDll_IsWow64();
+BOOLEAN AsbxDll_IsWow64();
 #endif
 
 static BOOLEAN Com_IsFirewallClsid(REFCLSID rclsid, const WCHAR *BoxName);
@@ -334,7 +334,7 @@ _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsi
     counter = 0;
     for (index = 0; ; ++index) {
         WCHAR* buf = wbuf;
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
             BoxName, setting, index, wbuf, 190 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -342,7 +342,7 @@ _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsi
         WCHAR* ptr = wcschr(wbuf, L',');
         if (ptr) {
             *ptr = L'\0';
-            if (ImageName && !SbieDll_MatchImage(wbuf, ImageName, BoxName))
+            if (ImageName && !AsbxDll_MatchImage(wbuf, ImageName, BoxName))
                 continue;
             buf = ptr + 1;
         }
@@ -368,7 +368,7 @@ _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsi
         for (index = 0; counter > 0; ++index) {
             WCHAR* buf = wbuf;
 
-            status = SbieApi_QueryConfAsIs(
+            status = AsbxApi_QueryConfAsIs(
                 BoxName, setting, index, wbuf, 190 * sizeof(WCHAR));
             if (!NT_SUCCESS(status))
                 break;
@@ -376,7 +376,7 @@ _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsi
             WCHAR* ptr = wcschr(wbuf, L',');
             if (ptr) {
                 *ptr = L'\0';
-                if (ImageName && !SbieDll_MatchImage(wbuf, ImageName, BoxName))
+                if (ImageName && !AsbxDll_MatchImage(wbuf, ImageName, BoxName))
                     continue;
                 buf = ptr + 1;
             }
@@ -410,11 +410,11 @@ _FX void Com_LoadClsidList(const WCHAR* setting, GUID** pClsids, ULONG* pNumClsi
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsOpenClsid
+// AsbxDll_IsOpenClsid
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_IsOpenClsid(
+_FX BOOLEAN AsbxDll_IsOpenClsid(
     REFCLSID rclsid, ULONG clsctx, const WCHAR *BoxName)
 {
     static const GUID CLSID_WinMgmt = {
@@ -517,7 +517,7 @@ _FX BOOLEAN Com_IsFirewallClsid(REFCLSID rclsid, const WCHAR *BoxName)
             if (! File_IsBlockedNetParam(BoxName))
                 return TRUE;
             /*if ((! BoxName) && (*(ULONG *)rclsid != 0xE2B3C97F))
-                SbieApi_Log(1314, Dll_ImageName);*/
+                AsbxApi_Log(1314, Dll_ImageName);*/
             break;
         }
     }
@@ -605,7 +605,7 @@ _FX HRESULT Com_CoGetClassObject(
         return E_ACCESSDENIED;
     }
 
-    if (!Ipc_OpenCOM && (! pServerInfo) && SbieDll_IsOpenClsid(rclsid, clsctx, NULL)) {
+    if (!Ipc_OpenCOM && (! pServerInfo) && AsbxDll_IsOpenClsid(rclsid, clsctx, NULL)) {
 
         hr = Com_IClassFactory_New(rclsid, NULL, ppv);
 
@@ -648,7 +648,7 @@ _FX HRESULT Com_CoGetObject(
     if (!Ipc_OpenCOM) {
         if (_wcsnicmp(pszName, L"Elevation:Administrator!new:", 28) == 0) {
             if (__sys_IIDFromString(pszName + 28, &clsid) == 0) {
-                if (SbieDll_IsOpenClsid(&clsid, CLSCTX_LOCAL_SERVER, NULL))
+                if (AsbxDll_IsOpenClsid(&clsid, CLSCTX_LOCAL_SERVER, NULL))
                     IsOpenClsid = TRUE;
             }
         }
@@ -714,7 +714,7 @@ _FX HRESULT Com_CoCreateInstance(
             IClassFactory_Release(pFactory);
         }
 
-    } else*/ if (!Ipc_OpenCOM && SbieDll_IsOpenClsid(rclsid, clsctx, NULL)) {
+    } else*/ if (!Ipc_OpenCOM && AsbxDll_IsOpenClsid(rclsid, clsctx, NULL)) {
 
         hr = Com_IClassFactory_New(rclsid, NULL, (void **)&pFactory);
 
@@ -812,7 +812,7 @@ _FX HRESULT Com_CoCreateInstanceEx(
     // otherwise normal processing
     //
 
-    if (!Ipc_OpenCOM && SbieDll_IsOpenClsid(rclsid, clsctx, NULL)) {
+    if (!Ipc_OpenCOM && AsbxDll_IsOpenClsid(rclsid, clsctx, NULL)) {
 
         hr = Com_IClassFactory_New(rclsid, NULL, (void **)&pFactory);
         if (SUCCEEDED(hr)) {
@@ -932,7 +932,7 @@ _FX BOOLEAN Com_Hook_CoUnmarshalInterface_W8(UCHAR *code, HMODULE module)
             LONG_PTR jump_target = (LONG_PTR)code + (*(LONG *)(code + 0x19)) + 0x1d;
             P_CoUnmarshalInterface_W8 CoUnmarshalInterface_W8 =
                 (P_CoUnmarshalInterface_W8)jump_target;
-            SBIEDLL_HOOK(Com_, CoUnmarshalInterface_W8);
+            ASBXDLL_HOOK(Com_, CoUnmarshalInterface_W8);
             return TRUE;
         }
     }
@@ -943,7 +943,7 @@ _FX BOOLEAN Com_Hook_CoUnmarshalInterface_W8(UCHAR *code, HMODULE module)
             LONG_PTR jump_target = (LONG_PTR)code + (*(LONG *)(code + 0x21)) + 0x25;
             P_CoUnmarshalInterface_W8 CoUnmarshalInterface_W8 =
                 (P_CoUnmarshalInterface_W8)jump_target;
-            SBIEDLL_HOOK(Com_, CoUnmarshalInterface_W8);
+            ASBXDLL_HOOK(Com_, CoUnmarshalInterface_W8);
             return TRUE;
         }
     }
@@ -956,7 +956,7 @@ _FX BOOLEAN Com_Hook_CoUnmarshalInterface_W8(UCHAR *code, HMODULE module)
         P_CoUnmarshalInterface_W8 CoUnmarshalInterface_W8 =
             (P_CoUnmarshalInterface_W8) jump_target;
 
-        SBIEDLL_HOOK(Com_,CoUnmarshalInterface_W8);
+        ASBXDLL_HOOK(Com_,CoUnmarshalInterface_W8);
 
         return TRUE;
     }
@@ -969,7 +969,7 @@ _FX BOOLEAN Com_Hook_CoUnmarshalInterface_W8(UCHAR *code, HMODULE module)
         P_CoUnmarshalInterface_W8 CoUnmarshalInterface_W8 =
             (P_CoUnmarshalInterface_W8) jump_target;
 
-        SBIEDLL_HOOK(Com_,CoUnmarshalInterface_W8);
+        ASBXDLL_HOOK(Com_,CoUnmarshalInterface_W8);
 
         return TRUE;
     }
@@ -983,7 +983,7 @@ _FX BOOLEAN Com_Hook_CoUnmarshalInterface_W8(UCHAR *code, HMODULE module)
         P_CoUnmarshalInterface_W8 CoUnmarshalInterface_W8 =
             (P_CoUnmarshalInterface_W8) jump_target;
 
-        SBIEDLL_HOOK(Com_,CoUnmarshalInterface_W8);
+        ASBXDLL_HOOK(Com_,CoUnmarshalInterface_W8);
 
         return TRUE;
     }
@@ -996,14 +996,14 @@ _FX BOOLEAN Com_Hook_CoUnmarshalInterface_W8(UCHAR *code, HMODULE module)
         P_CoUnmarshalInterface_W81 CoUnmarshalInterface_W81 =
             (P_CoUnmarshalInterface_W81) jump_target;
 
-        SBIEDLL_HOOK(Com_,CoUnmarshalInterface_W81);
+        ASBXDLL_HOOK(Com_,CoUnmarshalInterface_W81);
 
         return TRUE;
     }
 
 #endif _WIN64
 
-    SbieApi_Log(2205, L"CoUnmarshalInterface (W8)");
+    AsbxApi_Log(2205, L"CoUnmarshalInterface (W8)");
     return FALSE;
 }
 
@@ -1235,7 +1235,7 @@ _FX HRESULT Com_CoUnmarshalInterface_Common(
     // can invoke the remote interface unmarshalled in AsbxSvc
     //
 
-    rpl = (COM_UNMARSHAL_INTERFACE_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (COM_UNMARSHAL_INTERFACE_RPL *)AsbxDll_CallServer(&req->h);
 
     Com_Free(req);
 
@@ -1318,7 +1318,7 @@ static HRESULT Com_CoMarshalInterface(
         req.destctx = dwDestContext;
         req.mshlflags = mshlflags;
 
-        rpl = (COM_MARSHAL_INTERFACE_RPL *)SbieDll_CallServer(&req.h);
+        rpl = (COM_MARSHAL_INTERFACE_RPL *)AsbxDll_CallServer(&req.h);
 
         if (rpl) {
             hr = rpl->h.status;
@@ -1375,17 +1375,17 @@ _FX BOOLEAN Com_Init_ComBase(HMODULE module)
     GETPROCADDR_SYS(CoTaskMemAlloc);
     GETPROCADDR_SYS(IIDFromString);
 
-    if (SbieDll_IsOpenCOM()
+    if (AsbxDll_IsOpenCOM()
     // DisableComProxy BEGIN
-    || SbieApi_QueryConfBool(NULL, L"DisableComProxy", FALSE))
+    || AsbxApi_QueryConfBool(NULL, L"DisableComProxy", FALSE))
     // DisableComProxy END
         Ipc_OpenCOM = TRUE;
     
     
-    SBIEDLL_HOOK(Com_, CoGetClassObject);
+    ASBXDLL_HOOK(Com_, CoGetClassObject);
     if (!Dll_SkipHook(L"cocreate")) {
-        SBIEDLL_HOOK(Com_, CoCreateInstance);
-        SBIEDLL_HOOK(Com_, CoCreateInstanceEx);
+        ASBXDLL_HOOK(Com_, CoCreateInstance);
+        ASBXDLL_HOOK(Com_, CoCreateInstanceEx);
     }
 
     if (!Ipc_OpenCOM) {
@@ -1399,23 +1399,23 @@ _FX BOOLEAN Com_Init_ComBase(HMODULE module)
             }
 #endif
         }
-        SBIEDLL_HOOK(Com_, CoUnmarshalInterface);
+        ASBXDLL_HOOK(Com_, CoUnmarshalInterface);
 
-        SBIEDLL_HOOK(Com_, CoMarshalInterface);
-        SbieDll_IsOpenClsid(&IID_IUnknown, CLSCTX_LOCAL_SERVER, NULL); // trigger list loading
+        ASBXDLL_HOOK(Com_, CoMarshalInterface);
+        AsbxDll_IsOpenClsid(&IID_IUnknown, CLSCTX_LOCAL_SERVER, NULL); // trigger list loading
     }
 
     if (Dll_OsBuild >= 8400) { // win8 and above
         __sys_WindowsGetStringRawBuffer = (P_WindowsGetStringRawBuffer)GetProcAddress(module, "WindowsGetStringRawBuffer");
         P_RoGetActivationFactory RoGetActivationFactory = (P_RoGetActivationFactory)GetProcAddress(module, "RoGetActivationFactory");
         if (RoGetActivationFactory) {
-            SBIEDLL_HOOK(Com_, RoGetActivationFactory);
+            ASBXDLL_HOOK(Com_, RoGetActivationFactory);
         }
     }
 
     // If there are any ClsidTrace options set, then output this debug string
     WCHAR wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"ClsidTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
+    if (AsbxApi_QueryConf(NULL, L"ClsidTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
         Com_TraceFlag = TRUE;
 
     if (!__sys_RegOpenKeyExW) {
@@ -1453,7 +1453,7 @@ _FX BOOLEAN Com_Init_Ole32(HMODULE module)
     // other functions are still in ole32, even on Windows 8
     //
 
-    SBIEDLL_HOOK(Com_,CoGetObject);
+    ASBXDLL_HOOK(Com_,CoGetObject);
 
     return TRUE;
 }
@@ -1503,7 +1503,7 @@ _FX HRESULT Com_CreateProxyStubFactoryBuffer(
         ||  (! __sys_RegOpenKeyExW)
         ||  (! __sys_RegCloseKey)) {
 
-        SbieApi_Log(2205, L"CreateProxyStubFactoryBuffer");
+        AsbxApi_Log(2205, L"CreateProxyStubFactoryBuffer");
         return E_FAIL;
     }
 
@@ -1677,7 +1677,7 @@ _FX HRESULT Com_CreateTypeInfo(REFIID riid, ITypeInfo **pTypeInfo)
         ||  (! __sys_CreateProxyFromTypeInfo)
         ||  (! __sys_CreateStubFromTypeInfo)) {
 
-        SbieApi_Log(2205, L"CreateTypeInfo");
+        AsbxApi_Log(2205, L"CreateTypeInfo");
         return E_FAIL;
     }
 
@@ -1702,7 +1702,7 @@ _FX HRESULT Com_CreateTypeInfo(REFIID riid, ITypeInfo **pTypeInfo)
 #ifndef _WIN64
 
     // 32-bit app can read x64 registry related to interface and typelib.
-    if (rc == ERROR_FILE_NOT_FOUND && SbieDll_IsWow64())
+    if (rc == ERROR_FILE_NOT_FOUND && AsbxDll_IsWow64())
     {
         rc = __sys_RegOpenKeyExW(HKEY_CLASSES_ROOT, path, 0, KEY_READ | KEY_WOW64_64KEY, &hkey);
     }
@@ -1774,7 +1774,7 @@ _FX HRESULT Com_CreateTypeInfo(REFIID riid, ITypeInfo **pTypeInfo)
 #ifndef _WIN64
 
         // 32-bit app can read x64 registry related to interface and typelib.
-        if (rc == ERROR_FILE_NOT_FOUND && SbieDll_IsWow64())
+        if (rc == ERROR_FILE_NOT_FOUND && AsbxDll_IsWow64())
         {
             rc = __sys_RegOpenKeyExW(HKEY_CLASSES_ROOT, path, 0, KEY_READ | KEY_WOW64_64KEY, &hkey);
 
@@ -1850,11 +1850,11 @@ _FX HRESULT Com_CreateTypeInfo(REFIID riid, ITypeInfo **pTypeInfo)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_ComCreateProxy
+// AsbxDll_ComCreateProxy
 //---------------------------------------------------------------------------
 
 
-_FX HRESULT SbieDll_ComCreateProxy(
+_FX HRESULT AsbxDll_ComCreateProxy(
     REFIID riid, void *pUnkOuter, void *pChannel, void **ppUnknown)
 {
     HRESULT hr;
@@ -1918,7 +1918,7 @@ _FX HRESULT SbieDll_ComCreateProxy(
                 *ppUnknown = pUnknown;
 
                 if (! pUnknown)
-                    SbieApi_Log(2205, L"Zero Proxy");
+                    AsbxApi_Log(2205, L"Zero Proxy");
 
             } else {
 
@@ -1978,7 +1978,7 @@ _FX HRESULT Com_CreateProxy(
 
             if (SUCCEEDED(hr)) {
 
-                hr = SbieDll_ComCreateProxy(
+                hr = AsbxDll_ComCreateProxy(
                             riid, pUnkOuter, pChannel, ppUnknown);
 
                 if (pChannel)
@@ -2019,11 +2019,11 @@ _FX HRESULT Com_CreateProxy(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_ComCreateStub
+// AsbxDll_ComCreateStub
 //---------------------------------------------------------------------------
 
 
-_FX HRESULT SbieDll_ComCreateStub(
+_FX HRESULT AsbxDll_ComCreateStub(
     REFIID riid, void *pUnknown, void **ppStub, void **ppChannel)
 {
     HRESULT hr;
@@ -2092,7 +2092,7 @@ _FX HRESULT SbieDll_ComCreateStub(
                     *ppChannel = pChannel;
 
                     if (! pStub)
-                        SbieApi_Log(2205, L"Zero Stub");
+                        AsbxApi_Log(2205, L"Zero Stub");
 
                 } else
                     IRpcChannelBuffer_Release(pChannel);
@@ -2141,7 +2141,7 @@ _FX void Com_IUnknown_Add_Ref_Release(COM_IUNKNOWN *This, UCHAR op)
     req->objidx = This->ObjIdx;
     req->op = op;
 
-    rpl = (COM_ADD_REF_RELEASE_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (COM_ADD_REF_RELEASE_RPL *)AsbxDll_CallServer(&req->h);
 
     Com_Free(req);
 
@@ -2269,7 +2269,7 @@ _FX HRESULT Com_IClassFactory_CreateInstance(
     ULONG hr;
 
     if (pUnkOuter)
-        SbieApi_Log(2205, L"IClassFactory::CreateInstance");
+        AsbxApi_Log(2205, L"IClassFactory::CreateInstance");
 
     *ppv = NULL;
 
@@ -2282,7 +2282,7 @@ _FX HRESULT Com_IClassFactory_CreateInstance(
     req->objidx = This->ObjIdx;
     memcpy(&req->iid, riid, sizeof(GUID));
 
-    rpl = (COM_CREATE_INSTANCE_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (COM_CREATE_INSTANCE_RPL *)AsbxDll_CallServer(&req->h);
 
     Com_Free(req);
 
@@ -2320,7 +2320,7 @@ _FX HRESULT Com_IClassFactory_CreateInstance(
 _FX HRESULT Com_IClassFactory_LockServer(
     COM_IUNKNOWN *This, BOOL fLock)
 {
-    SbieApi_Log(2205, L"IClassFactory::LockServer");
+    AsbxApi_Log(2205, L"IClassFactory::LockServer");
     return 0;
 }
 
@@ -2351,7 +2351,7 @@ _FX HRESULT Com_IClassFactory_New(
     memcpy(&req->iid, &IID_IClassFactory, sizeof(GUID));
     req->elevate = (StringGUID != NULL);
 
-    rpl = (COM_GET_CLASS_OBJECT_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (COM_GET_CLASS_OBJECT_RPL *)AsbxDll_CallServer(&req->h);
 
     Com_Free(req);
 
@@ -2360,8 +2360,8 @@ _FX HRESULT Com_IClassFactory_New(
         if (hr != S_OK) {
             Com_Free(rpl);
             if (hr == ERROR_ELEVATION_REQUIRED && StringGUID) {
-                SbieApi_Log(2214, StringGUID);
-                SbieApi_Log(2219, L"%S [%S]", Dll_ImageName, Dll_BoxName);
+                AsbxApi_Log(2214, StringGUID);
+                AsbxApi_Log(2219, L"%S [%S]", Dll_ImageName, Dll_BoxName);
                 hr = RPC_S_SERVER_UNAVAILABLE;
             }
         }
@@ -2440,7 +2440,7 @@ _FX HRESULT Com_OuterIUnknown_QueryInterface(
         // IGlobalInterfaceTable::RegisterInterfaceInGlobal and
         // perhaps other places.  if we issue a "query interface"
         // request to AsbxSvc for this interface, it fails during
-        // SbieDll_ComCreateStub and might mess up the proxy object.
+        // AsbxDll_ComCreateStub and might mess up the proxy object.
         //
 
         return E_NOINTERFACE;
@@ -2455,7 +2455,7 @@ _FX HRESULT Com_OuterIUnknown_QueryInterface(
     req->objidx = This->ObjIdx;
     memcpy(&req->iid, riid, sizeof(GUID));
 
-    rpl = (COM_QUERY_INTERFACE_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (COM_QUERY_INTERFACE_RPL *)AsbxDll_CallServer(&req->h);
 
     Com_Free(req);
 
@@ -2467,7 +2467,7 @@ _FX HRESULT Com_OuterIUnknown_QueryInterface(
         hr = RPC_S_SERVER_UNAVAILABLE;
     if (hr != S_OK) {
         Com_Trace(TraceType, &This->Guid, riid, 0, hr);
-#ifndef REGHIVE_ALWAYS_MOUNT_NEVER_UNMOUNT // if not sbox build
+#ifndef REGHIVE_ALWAYS_MOUNT_NEVER_UNMOUNT // if not an engine build that keeps hives mounted
         Com_RpcRaiseException(hr);
 #endif ! REGHIVE_ALWAYS_MOUNT_NEVER_UNMOUNT
         return E_ABORT;
@@ -2626,7 +2626,7 @@ _FX HRESULT Com_IRpcChannelBuffer_SendReceive(
     req->BufferLength = pMessage->BufferLength;
     memcpy(req->Buffer, pMessage->Buffer, pMessage->BufferLength);
 
-    rpl = (COM_INVOKE_METHOD_RPL *)SbieDll_CallServer(&req->h);
+    rpl = (COM_INVOKE_METHOD_RPL *)AsbxDll_CallServer(&req->h);
 
     Com_Free(req);
 
@@ -2665,7 +2665,7 @@ _FX HRESULT Com_IRpcChannelBuffer_SendReceive(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IRpcChannelBuffer_New
+// AsbxDll_IRpcChannelBuffer_New
 //---------------------------------------------------------------------------
 
 
@@ -2771,7 +2771,7 @@ _FX HRESULT Com_IMarshal_MarshalInterface(
     req.destctx = dwDestContext;
     req.mshlflags = mshlflags;
 
-    rpl = (COM_MARSHAL_INTERFACE_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (COM_MARSHAL_INTERFACE_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl) {
         hr = rpl->h.status;
@@ -2807,7 +2807,7 @@ _FX HRESULT Com_IMarshal_MarshalInterface(
 _FX HRESULT Com_IMarshal_UnmarshalInterface(
     COM_IUNKNOWN *This, IStream *pStm, REFIID riid, void **pv)
 {
-    SbieApi_Log(2205, L"IMarshal::UnmarshalInterface");
+    AsbxApi_Log(2205, L"IMarshal::UnmarshalInterface");
     return E_NOTIMPL;
 }
 
@@ -2820,7 +2820,7 @@ _FX HRESULT Com_IMarshal_UnmarshalInterface(
 _FX HRESULT Com_IMarshal_ReleaseMarshalData(
     COM_IUNKNOWN *This, IStream *pStm)
 {
-    SbieApi_Log(2205, L"IMarshal::ReleaseMarshalData");
+    AsbxApi_Log(2205, L"IMarshal::ReleaseMarshalData");
     return S_OK;
 }
 
@@ -2833,7 +2833,7 @@ _FX HRESULT Com_IMarshal_ReleaseMarshalData(
 _FX HRESULT Com_IMarshal_DisconnectObject(
     COM_IUNKNOWN *This, ULONG dwReserved)
 {
-    SbieApi_Log(2205, L"IMarshal::DisconnectObject");
+    AsbxApi_Log(2205, L"IMarshal::DisconnectObject");
     return S_OK;
 }
 
@@ -2913,7 +2913,7 @@ _FX HRESULT Com_IClientSecurity_QueryBlanket(
     req.h.msgid = MSGID_COM_QUERY_BLANKET;
     req.objidx = This->ObjIdx;
 
-    rpl = (COM_QUERY_BLANKET_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (COM_QUERY_BLANKET_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl) {
         hr = rpl->h.status;
@@ -2998,7 +2998,7 @@ _FX HRESULT Com_IClientSecurity_SetBlanket(
         req.ServerPrincName[copy_len / sizeof(WCHAR)] = L'\0';
     }
 
-    rpl = (COM_SET_BLANKET_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (COM_SET_BLANKET_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl) {
         hr = rpl->h.status;
@@ -3036,7 +3036,7 @@ _FX HRESULT Com_IClientSecurity_CopyProxy(
     req.h.msgid = MSGID_COM_COPY_PROXY;
     req.objidx = This->ObjIdx;
 
-    rpl = (COM_COPY_PROXY_RPL *)SbieDll_CallServer(&req.h);
+    rpl = (COM_COPY_PROXY_RPL *)AsbxDll_CallServer(&req.h);
 
     if (rpl) {
         hr = rpl->h.status;
@@ -3242,7 +3242,7 @@ _FX void *Com_Alloc(ULONG len)
 
     /*if (Com_Mem_Trace) {
         WCHAR txt[128];
-        Sbie_snwprintf(txt, 128, L"ALLOC <%s> AT <%08X>\n", Com_Mem_Trace, ptr);
+        Asbx_snwprintf(txt, 128, L"ALLOC <%s> AT <%08X>\n", Com_Mem_Trace, ptr);
         OutputDebugString(txt);
         Com_Mem_Trace = NULL;
     }*/
@@ -3260,7 +3260,7 @@ _FX void Com_Free(void *ptr)
 {
     /*if (Com_Mem_Trace) {
         WCHAR txt[128];
-        Sbie_snwprintf(txt, 128, L"FREE  <%s> AT <%08X>\n", Com_Mem_Trace, ptr);
+        Asbx_snwprintf(txt, 128, L"FREE  <%s> AT <%08X>\n", Com_Mem_Trace, ptr);
         OutputDebugString(txt);
         Com_Mem_Trace = NULL;
     }*/
@@ -3366,7 +3366,7 @@ _FX void Com_Trace2(
         return;
 
     text = Com_Alloc(1024 * sizeof(WCHAR));
-    ptr = text + Sbie_snwprintf(text, 1024, L"COM <%08X> %s <%08X> ", clsctx, TraceType, hr);
+    ptr = text + Asbx_snwprintf(text, 1024, L"COM <%08X> %s <%08X> ", clsctx, TraceType, hr);
 
     if (pszName) {
         wcscpy(ptr, L"NAME: ");
@@ -3404,7 +3404,7 @@ _FX void Com_Trace2(
     //ptr[1] = L'\0';
     //OutputDebugString(text);
     *ptr = L'\0';
-    SbieApi_MonitorPut2(MONITOR_COMCLASS | monflag, text, FALSE);
+    AsbxApi_MonitorPut2(MONITOR_COMCLASS | monflag, text, FALSE);
 
     Com_Free(text);
 }
@@ -3421,7 +3421,7 @@ _FX void Com_Monitor(REFCLSID rclsid, ULONG monflag)
 
         WCHAR text[160];
         Com_Trace_Guid(text, rclsid, L"CLSID");
-        SbieApi_MonitorPut2(MONITOR_COMCLASS | monflag, text, FALSE);
+        AsbxApi_MonitorPut2(MONITOR_COMCLASS | monflag, text, FALSE);
     }
 }
 
@@ -3446,7 +3446,7 @@ _FX void Com_LoadRTList(const WCHAR* setting, WCHAR** pNames)
     total_len = 1;
     for (index = 0; ; ++index) {
         WCHAR* buf = wbuf;
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
             NULL, setting, index, wbuf, 190 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -3454,7 +3454,7 @@ _FX void Com_LoadRTList(const WCHAR* setting, WCHAR** pNames)
         WCHAR* ptr = wcschr(wbuf, L',');
         if (ptr) {
             *ptr = L'\0';
-            if (ImageName && !SbieDll_MatchImage(wbuf, ImageName, NULL))
+            if (ImageName && !AsbxDll_MatchImage(wbuf, ImageName, NULL))
                 continue;
             buf = ptr + 1;
         }
@@ -3476,7 +3476,7 @@ _FX void Com_LoadRTList(const WCHAR* setting, WCHAR** pNames)
     for (index = 0; total_len > cur_pos; ++index) {
         WCHAR* buf = wbuf;
 
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
             NULL, setting, index, wbuf, 190 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -3484,7 +3484,7 @@ _FX void Com_LoadRTList(const WCHAR* setting, WCHAR** pNames)
         WCHAR* ptr = wcschr(wbuf, L',');
         if (ptr) {
             *ptr = L'\0';
-            if (ImageName && !SbieDll_MatchImage(wbuf, ImageName, NULL))
+            if (ImageName && !AsbxDll_MatchImage(wbuf, ImageName, NULL))
                 continue;
             buf = ptr + 1;
         }
@@ -3511,7 +3511,7 @@ _FX BOOLEAN Com_IsClosedRT(const wchar_t* strClassId)
     // Even in compartment mode, these things are functional only in combination with open COM
     //
 
-    if (!(Ipc_OpenCOM && Dll_CompartmentMode) && !SbieApi_QueryConfBool(NULL, L"DisableRTBlacklist", FALSE)) {
+    if (!(Ipc_OpenCOM && Dll_CompartmentMode) && !AsbxApi_QueryConfBool(NULL, L"DisableRTBlacklist", FALSE)) {
 
         //
         // Chrome uses the FindAppUriHandlersAsync, which fails returning a NULL value when we don't have com open and more rights
@@ -3559,11 +3559,11 @@ _FX HRESULT Com_RoGetActivationFactory(HSTRING activatableClassId, REFIID  iid, 
     const wchar_t* strClassId = __sys_WindowsGetStringRawBuffer(activatableClassId, NULL);
 
     if (Com_IsClosedRT(strClassId)) {
-        SbieApi_MonitorPut2(MONITOR_RTCLASS | MONITOR_DENY, strClassId, FALSE);
+        AsbxApi_MonitorPut2(MONITOR_RTCLASS | MONITOR_DENY, strClassId, FALSE);
         return E_ACCESSDENIED;
     }
 
-    SbieApi_MonitorPut2(MONITOR_RTCLASS, strClassId, FALSE);
+    AsbxApi_MonitorPut2(MONITOR_RTCLASS, strClassId, FALSE);
     return __sys_RoGetActivationFactory(activatableClassId, iid, factory);
 }
 
@@ -3576,7 +3576,7 @@ _FX HRESULT Com_RoGetActivationFactory(HSTRING activatableClassId, REFIID  iid, 
 _FX HRESULT Com_OuterIUnknown_QueryInterface_NotImpl(
     COM_IUNKNOWN* This, REFIID riid, void** ppv)
 {
-    SbieApi_Log(2205, L"IUnknown::QueryInterface");
+    AsbxApi_Log(2205, L"IUnknown::QueryInterface");
     return E_NOTIMPL;
 }
 
@@ -3608,7 +3608,7 @@ _FX HRESULT Com_IClassFactoryEx_CreateInstance(
     COM_IUNKNOWN *pUnknown;
 
     if (pUnkOuter)
-        SbieApi_Log(2205, L"IClassFactory::CreateInstance");
+        AsbxApi_Log(2205, L"IClassFactory::CreateInstance");
 
     for (ULONG i = 0; i < ARRAYSIZE(Com_Interfaces); i++) {
 

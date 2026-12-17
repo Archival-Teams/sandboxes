@@ -116,7 +116,7 @@ NTSTATUS File_GetTruePath(WCHAR *CopyPath, WCHAR **OutTruePath);
 
 WCHAR* File_FindSnapshotPath(WCHAR* CopyPath);
 
-SBIEDLL_EXPORT NTSTATUS File_GetName(
+ASBXDLL_EXPORT NTSTATUS File_GetName(
     HANDLE RootDirectory, UNICODE_STRING *ObjectName,
     WCHAR **OutTruePath, WCHAR **OutCopyPath, ULONG *OutFlags);
 
@@ -1657,7 +1657,7 @@ _FX WCHAR *File_GetName_TranslateSymlinks(
             memcpy(path, objname.Buffer, objname.Length);
             path[objname.Length / sizeof(WCHAR)] = L'\0';
 
-            status = SbieApi_QuerySymbolicLink(path, 1024 * sizeof(WCHAR));
+            status = AsbxApi_QuerySymbolicLink(path, 1024 * sizeof(WCHAR));
             if (NT_SUCCESS(status)) {
 
                 path_len = wcslen(path) * sizeof(WCHAR);
@@ -2588,7 +2588,7 @@ _FX VOID File_Wow64FixProcImage(WCHAR* proc_image_path)
             wmemcpy(proc_image_path, File_Wow64SysNative, File_Wow64SysNativeLen);
             wmemcpy(proc_image_path + File_Wow64SysNativeLen, name + sys32len, length - sys32len + 1);
 
-            SbieDll_TranslateNtToDosPath(proc_image_path);
+            AsbxDll_TranslateNtToDosPath(proc_image_path);
         }
 
         Dll_Free(name);
@@ -2640,13 +2640,13 @@ _FX NTSTATUS File_GetName_FromFileId(
     if (1) {
 
         BOOLEAN IsBoxedPath;
-        status = SbieDll_GetHandlePath(
+        status = AsbxDll_GetHandlePath(
                     ObjectAttributes->RootDirectory, NULL, &IsBoxedPath);
         if (IsBoxedPath && (
                 NT_SUCCESS(status) || (status == STATUS_BAD_INITIAL_PC))) {
 
             WCHAR *path = Dll_AllocTemp(8192);
-            status = SbieDll_GetHandlePath(
+            status = AsbxDll_GetHandlePath(
                 ObjectAttributes->RootDirectory, path, NULL);
             if (NT_SUCCESS(status)) {
 
@@ -2887,7 +2887,7 @@ _FX ULONG File_MatchPath2(const WCHAR *path, ULONG *FileFlags, BOOLEAN bCheckObj
             wmemcpy(path2, File_Mup, File_MupLen);
             wmemcpy(path2 + File_MupLen, ptr + 1, len1 + 1);
 
-            mp_flags = SbieDll_MatchPath2(L'f', path2, bCheckObjectExists, bMonitorLog);
+            mp_flags = AsbxDll_MatchPath2(L'f', path2, bCheckObjectExists, bMonitorLog);
 
             Dll_Free(path2);
             goto finish;
@@ -2898,7 +2898,7 @@ _FX ULONG File_MatchPath2(const WCHAR *path, ULONG *FileFlags, BOOLEAN bCheckObj
     // match path
     //
 
-    mp_flags = SbieDll_MatchPath2((FileFlags ? L'f' : L'p'), path, FALSE, TRUE);
+    mp_flags = AsbxDll_MatchPath2((FileFlags ? L'f' : L'p'), path, FALSE, TRUE);
 
     if (mp_flags)
         goto finish;
@@ -2913,7 +2913,7 @@ _FX ULONG File_MatchPath2(const WCHAR *path, ULONG *FileFlags, BOOLEAN bCheckObj
 
         WCHAR *path2 = File_FixPermLinksForMatchPath(path);
         if (path2) {
-            mp_flags = SbieDll_MatchPath2(L'f', path2, bCheckObjectExists, bMonitorLog);
+            mp_flags = AsbxDll_MatchPath2(L'f', path2, bCheckObjectExists, bMonitorLog);
             Dll_Free(path2);
 
             if (PATH_IS_WRITE(mp_flags)) {
@@ -2972,7 +2972,7 @@ _FX NTSTATUS File_NtOpenFile(
 
     if (pRetAddr > Dll_xtajit64 && pRetAddr < Dll_xtajit64 + 0x180000) {
 
-        //SbieApi_Log(2301, L"NtOpenFile bypass on ARM64EC for %S", 
+        //AsbxApi_Log(2301, L"NtOpenFile bypass on ARM64EC for %S", 
         // ObjectAttributes && ObjectAttributes->ObjectName && ObjectAttributes->ObjectName->Buffer ? ObjectAttributes->ObjectName->Buffer : L"[UNNAMED]");
 
         status = __sys_NtOpenFile(
@@ -3386,7 +3386,7 @@ _FX NTSTATUS File_NtCreateFileImpl(
 
             if (Dll_CompartmentMode){
 
-                SbieApi_MonitorPut2(MONITOR_PIPE, TruePath, FALSE);
+                AsbxApi_MonitorPut2(MONITOR_PIPE, TruePath, FALSE);
 
                 Dll_PopTlsNameBuffer(TlsData);
 
@@ -3401,15 +3401,15 @@ _FX NTSTATUS File_NtCreateFileImpl(
                     CreateOptions, EaBuffer, EaLength);
 
             } else {
-                SbieApi_MonitorPut2(MONITOR_PIPE | MONITOR_DENY, TruePath, FALSE);
+                AsbxApi_MonitorPut2(MONITOR_PIPE | MONITOR_DENY, TruePath, FALSE);
             }
         }
     }
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl %s DesiredAccess=0x%08X CreateDisposition=0x%08X CreateOptions=0x%08X", TruePath, DesiredAccess, CreateDisposition, CreateOptions);
-        SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl %s DesiredAccess=0x%08X CreateDisposition=0x%08X CreateOptions=0x%08X", TruePath, DesiredAccess, CreateDisposition, CreateOptions);
+        AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
     SkipOriginalTry = (status == STATUS_BAD_INITIAL_PC);
@@ -3453,7 +3453,7 @@ ReparseLoop:
                 // allow access unless it explicitly matches a closed path
                 //
 
-                mp_flags = SbieDll_MatchPath(L'p', TruePath);
+                mp_flags = AsbxDll_MatchPath(L'p', TruePath);
 
                 if (PATH_IS_CLOSED(mp_flags)) {
                     status = STATUS_ACCESS_DENIED;
@@ -3486,7 +3486,7 @@ ReparseLoop:
                         && wcsncmp(ObjectAttributes->ObjectName->Buffer, L"\\??\\", 4) == 0
                         && (DesiredAccess & ~(SYNCHRONIZE | READ_CONTROL | FILE_READ_EA | FILE_READ_ATTRIBUTES)) != 0)
                     {
-                        if (!SbieApi_QueryConfBool(NULL, L"AllowRawDiskRead", FALSE))
+                        if (!AsbxApi_QueryConfBool(NULL, L"AllowRawDiskRead", FALSE))
                         if ((ObjectAttributes->ObjectName->Length == (6 * sizeof(WCHAR)) && ObjectAttributes->ObjectName->Buffer[5] == L':') // \??\C:
                             || wcsncmp(&ObjectAttributes->ObjectName->Buffer[4], L"PhysicalDrive", 13) == 0 // \??\PhysicalDrive1
                             || wcsncmp(&ObjectAttributes->ObjectName->Buffer[4], L"Volume", 6) == 0) // \??\Volume{2b985816-4b6f-11ea-bd33-48a4725d5bbe}
@@ -3805,7 +3805,7 @@ ReparseLoop:
                 // for a write-only path, the directory must be the
                 // first (or: highest level) directory which matches
                 // the write-only setting.  note that File_GetFileType
-                // will need to use SbieApi_OpenFile in this case
+                // will need to use AsbxApi_OpenFile in this case
                 //
                 // if the request is for a path below the highest level,
                 // we pretend the path does not exist
@@ -3849,7 +3849,7 @@ ReparseLoop:
 
         if (!Dll_CompartmentMode)
         if ((FileType & TYPE_EFS) != 0) {
-            SbieApi_Log(2225, TruePath);
+            AsbxApi_Log(2225, TruePath);
         }
 
 		//
@@ -4058,8 +4058,8 @@ ReparseLoop:
                 // otherwise, return results directly to caller
                 //
 
-                if (Dll_ImageType != DLL_IMAGE_SANDBOXIE_CRYPTO &&
-                    Dll_ImageType != DLL_IMAGE_SANDBOXIE_WUAU &&
+                if (Dll_ImageType != DLL_IMAGE_ASBX_CRYPTO &&
+                    Dll_ImageType != DLL_IMAGE_ASBX_WUAU &&
                     Dll_ImageType != DLL_IMAGE_DLLHOST_WININET_CACHE)
                     __leave;
 
@@ -4592,8 +4592,8 @@ ReparseLoop:
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl status = 0x%08X", status);
-        SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtCreateFileImpl status = 0x%08X", status);
+        AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
     if(pSecurityDescriptor)
@@ -5423,7 +5423,7 @@ _FX NTSTATUS File_CopyShortName(
             req->path_len = CopyPath_len;
             wcscpy(req->path, CopyPath);
 
-            rpl = SbieDll_CallServer(&req->h);
+            rpl = AsbxDll_CallServer(&req->h);
             if (rpl)
                 Dll_Free(rpl);
 
@@ -5459,7 +5459,7 @@ _FX NTSTATUS File_CopyShortName(
             req->path_len = CopyPath_len;
             wcscpy(req->path, CopyPath);
 
-            rpl = SbieDll_CallServer(&req->h);
+            rpl = AsbxDll_CallServer(&req->h);
             if (rpl)
                 Dll_Free(rpl);
 
@@ -5626,14 +5626,14 @@ _FX BOOLEAN File_AdjustShortName(
             req->h.msgid = MSGID_FILE_SET_SHORT_NAME;
 
             memzero(&req->info, sizeof(req->info));
-            Sbie_snwprintf(req->info.FileName, 12,
+            Asbx_snwprintf(req->info.FileName, 12,
                      L"SB~%05X.%03X", ticks >> 12, ticks & 0xFFF);
             req->info.FileNameLength = (8 + 1 + 3) * sizeof(WCHAR);
 
             req->path_len = CopyPath_len;
             wcscpy(req->path, CopyPath);
 
-            rpl = SbieDll_CallServer(&req->h);
+            rpl = AsbxDll_CallServer(&req->h);
             if (rpl)
                 Dll_Free(rpl);
 
@@ -5751,12 +5751,12 @@ _FX NTSTATUS File_QueryFullAttributesDirectoryFile(
     NTSTATUS status;
 
     //
-    // try to use SbieApi_OpenFile which will open the file, bypassing
+    // try to use AsbxApi_OpenFile which will open the file, bypassing
     // ClosedFilePath settings, but only if it a directory file.  it
     // returns a handle that can only be used to query file attributes
     //
 
-    status = SbieApi_OpenFile(&FileHandle, TruePath);
+    status = AsbxApi_OpenFile(&FileHandle, TruePath);
     if (NT_SUCCESS(status)) {
 
         status = __sys_NtQueryInformationFile(
@@ -5970,8 +5970,8 @@ _FX NTSTATUS File_NtQueryFullAttributesFileImpl(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl %s", TruePath);
-        SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl %s", TruePath);
+        AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
     if (! NT_SUCCESS(status)) {
@@ -6162,8 +6162,8 @@ _FX NTSTATUS File_NtQueryFullAttributesFileImpl(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl status = 0x%08X", status);
-        SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryFullAttributesFileImpl status = 0x%08X", status);
+        AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
     Dll_PopTlsNameBuffer(TlsData);
@@ -6185,7 +6185,7 @@ typedef struct _FILE_ID_INFO {
 // with NTDDI_WIN11_ZN, so use a private copy of the layout.  the leading
 // fields up to NumberOfLinks match FILE_STAT_INFORMATION and
 // FILE_STAT_LX_INFORMATION, all of which start with the 64-bit FileId
-typedef struct _SBIE_FILE_STAT_BASIC_INFORMATION {
+typedef struct _ASBX_FILE_STAT_BASIC_INFORMATION {
     LARGE_INTEGER    FileId;
     LARGE_INTEGER    CreationTime;
     LARGE_INTEGER    LastAccessTime;
@@ -6201,10 +6201,10 @@ typedef struct _SBIE_FILE_STAT_BASIC_INFORMATION {
     ULONG            Reserved;
     LARGE_INTEGER    VolumeSerialNumber;
     UCHAR            FileId128[16];
-} SBIE_FILE_STAT_BASIC_INFORMATION;
+} ASBX_FILE_STAT_BASIC_INFORMATION;
 
-C_ASSERT(FIELD_OFFSET(SBIE_FILE_STAT_BASIC_INFORMATION, FileId128) == 88);
-C_ASSERT(sizeof(SBIE_FILE_STAT_BASIC_INFORMATION) == 104);
+C_ASSERT(FIELD_OFFSET(ASBX_FILE_STAT_BASIC_INFORMATION, FileId128) == 88);
+C_ASSERT(sizeof(ASBX_FILE_STAT_BASIC_INFORMATION) == 104);
 
 
 //---------------------------------------------------------------------------
@@ -6267,17 +6267,17 @@ _FX void File_ScrambleFileIdInfo(
     } else if (FileInformationClass == FileStatInformation ||
                FileInformationClass == FileStatLxInformation) {
 
-        FileId = &((SBIE_FILE_STAT_BASIC_INFORMATION *)FileInformation)
+        FileId = &((ASBX_FILE_STAT_BASIC_INFORMATION *)FileInformation)
                         ->FileId;
         MinLength = sizeof(LARGE_INTEGER);
 
     } else if (FileInformationClass == FileStatBasicInformation) {
 
-        FileId = &((SBIE_FILE_STAT_BASIC_INFORMATION *)FileInformation)
+        FileId = &((ASBX_FILE_STAT_BASIC_INFORMATION *)FileInformation)
                         ->FileId;
         FileId2 = (LARGE_INTEGER *)
-            ((SBIE_FILE_STAT_BASIC_INFORMATION *)FileInformation)->FileId128;
-        MinLength = sizeof(SBIE_FILE_STAT_BASIC_INFORMATION);
+            ((ASBX_FILE_STAT_BASIC_INFORMATION *)FileInformation)->FileId128;
+        MinLength = sizeof(ASBX_FILE_STAT_BASIC_INFORMATION);
     }
 
     if (Length < MinLength)
@@ -6385,7 +6385,7 @@ _FX NTSTATUS File_NtQueryInformationFile(
 
             BOOLEAN IsBoxedPath;
             NTSTATUS status2 =
-                SbieDll_GetHandlePath(FileHandle, NULL, &IsBoxedPath);
+                AsbxDll_GetHandlePath(FileHandle, NULL, &IsBoxedPath);
             if (IsBoxedPath && (NT_SUCCESS(status2)
                                     || (status2 == STATUS_BAD_INITIAL_PC))) {
 
@@ -6472,7 +6472,7 @@ _FX NTSTATUS File_NtQueryInformationFile(
             // otherwise we do normal drive letter processing
             //
 
-            if (SbieDll_TranslateNtToDosPath(TruePath)) {
+            if (AsbxDll_TranslateNtToDosPath(TruePath)) {
                 TruePathLen = wcslen(TruePath);
                 if (TruePathLen >= 2 && TruePath[1] == L':') {
                     if (TruePathLen == 2)
@@ -6570,8 +6570,8 @@ _FX NTSTATUS File_NtQueryInformationByName(
 
         if (Dll_ApiTrace || Dll_FileTrace) {
             WCHAR trace_str[2048];
-            ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName %s", TruePath);
-            SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+            ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName %s", TruePath);
+            AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
         }
 
         if (! NT_SUCCESS(status)) {
@@ -6764,8 +6764,8 @@ _FX NTSTATUS File_NtQueryInformationByName(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName status = 0x%08X", status);
-        SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_NtQueryInformationByName status = 0x%08X", status);
+        AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
     Dll_PopTlsNameBuffer(TlsData);
@@ -6790,7 +6790,7 @@ _FX ULONG File_GetFinalPathNameByHandleW(
     WCHAR *path, *result;
     BOOLEAN IsBoxedPath;
 
-    status = SbieDll_GetHandlePath(hFile, NULL, &IsBoxedPath);
+    status = AsbxDll_GetHandlePath(hFile, NULL, &IsBoxedPath);
     if (IsBoxedPath &&
             (NT_SUCCESS(status) || (status == STATUS_BAD_INITIAL_PC))) {
 
@@ -6799,7 +6799,7 @@ _FX ULONG File_GetFinalPathNameByHandleW(
         //
         
         path = Dll_AllocTemp(8192);
-        status = SbieDll_GetHandlePath(hFile, path, NULL);
+        status = AsbxDll_GetHandlePath(hFile, path, NULL);
         if (! NT_SUCCESS(status)) {
 
             rc = 0;
@@ -6849,8 +6849,8 @@ _FX ULONG File_GetFinalPathNameByHandleW(
 
     if (Dll_ApiTrace || Dll_FileTrace) {
         WCHAR trace_str[2048];
-        ULONG len = Sbie_snwprintf(trace_str, 2048, L"File_GetFinalPathNameByHandleW %s", lpszFilePath);
-        SbieApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
+        ULONG len = Asbx_snwprintf(trace_str, 2048, L"File_GetFinalPathNameByHandleW %s", lpszFilePath);
+        AsbxApi_MonitorPut2Ex(MONITOR_APICALL | MONITOR_TRACE, len, trace_str, FALSE, FALSE);
     }
 
     SetLastError(err);
@@ -7563,7 +7563,7 @@ has_copy_path:
             req->path_len = CopyPath_len;
             wcscpy(req->path, CopyPath);
 
-            rpl = SbieDll_CallServer(&req->h);
+            rpl = AsbxDll_CallServer(&req->h);
             if (rpl) {
                 status = rpl->status;
                 Dll_Free(rpl);
@@ -7657,7 +7657,7 @@ _FX NTSTATUS File_SetDisposition(
                     ULONG len = wcslen(TruePath);
                     DosPath = Dll_AllocTemp((len + 8) * sizeof(WCHAR));
                     wmemcpy(DosPath, TruePath, len + 1);
-                    if (SbieDll_TranslateNtToDosPath(DosPath)) {
+                    if (AsbxDll_TranslateNtToDosPath(DosPath)) {
                         len = wcslen(DosPath);
                         wmemmove(DosPath + 4, DosPath, len + 1);
                         wmemcpy(DosPath, File_BQQB, 4);
@@ -8170,7 +8170,7 @@ _FX NTSTATUS File_RenameFile(
         if (! ReparsedPath)
             ReparsedPath = TargetTruePath;
 
-        status = SbieApi_RenameFile(SourceHandle, ReparsedPath, TargetFileName, ReplaceIfExists);
+        status = AsbxApi_RenameFile(SourceHandle, ReparsedPath, TargetFileName, ReplaceIfExists);
 
         if (ReparsedPath != TargetTruePath)
             Dll_Free(ReparsedPath);
@@ -8647,11 +8647,11 @@ _FX HANDLE File_GetTrueHandle(HANDLE FileHandle, BOOLEAN *pIsOpenPath)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetHandlePath
+// AsbxDll_GetHandlePath
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_GetHandlePath(
+_FX ULONG AsbxDll_GetHandlePath(
     HANDLE FileHandle, WCHAR *OutPath, BOOLEAN *IsBoxedPath)
 {
     THREAD_DATA *TlsData = Dll_GetTlsData(NULL);
@@ -8661,7 +8661,7 @@ _FX ULONG SbieDll_GetHandlePath(
     WCHAR *TruePath;
     WCHAR *CopyPath;
 
-    SbieDll_GetDrivePath(0);            // initialize drives
+    AsbxDll_GetDrivePath(0);            // initialize drives
 
     Dll_PushTlsNameBuffer(TlsData);
 
@@ -8697,8 +8697,8 @@ _FX ULONG SbieDll_GetHandlePath(
         }
 
         len = wcslen(src);
-        if (len > SBIE_DLL_HANDLE_PATH_BUFFER_BYTES / sizeof(WCHAR) - 4)
-            len = SBIE_DLL_HANDLE_PATH_BUFFER_BYTES / sizeof(WCHAR) - 4;
+        if (len > ASBX_DLL_HANDLE_PATH_BUFFER_BYTES / sizeof(WCHAR) - 4)
+            len = ASBX_DLL_HANDLE_PATH_BUFFER_BYTES / sizeof(WCHAR) - 4;
         wmemcpy(OutPath, src, len);
         OutPath[len] = L'\0';
     }
@@ -8710,11 +8710,11 @@ _FX ULONG SbieDll_GetHandlePath(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetDrivePath
+// AsbxDll_GetDrivePath
 //---------------------------------------------------------------------------
 
 
-_FX const WCHAR *SbieDll_GetDrivePath(ULONG DriveIndex)
+_FX const WCHAR *AsbxDll_GetDrivePath(ULONG DriveIndex)
 {
     if ((! File_Drives) || (DriveIndex == -1)) {
         File_InitDrives(0xFFFFFFFF);
@@ -8730,11 +8730,11 @@ _FX const WCHAR *SbieDll_GetDrivePath(ULONG DriveIndex)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetUserPathEx
+// AsbxDll_GetUserPathEx
 //---------------------------------------------------------------------------
 
 
-_FX const WCHAR *SbieDll_GetUserPathEx(WCHAR which)
+_FX const WCHAR *AsbxDll_GetUserPathEx(WCHAR which)
 {
     if (! Dll_SidString) {
 
@@ -8749,7 +8749,7 @@ _FX const WCHAR *SbieDll_GetUserPathEx(WCHAR which)
 
     if (! File_CurrentUser) {
 
-        SbieDll_GetDrivePath(0);            // initialize drives
+        AsbxDll_GetDrivePath(0);            // initialize drives
         File_InitUsers();
     }
 
@@ -8765,11 +8765,11 @@ _FX const WCHAR *SbieDll_GetUserPathEx(WCHAR which)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_TranslateNtToDosPath
+// AsbxDll_TranslateNtToDosPath
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_TranslateNtToDosPath(WCHAR *path)
+_FX BOOLEAN AsbxDll_TranslateNtToDosPath(WCHAR *path)
 {
     const FILE_DRIVE *drive;
     ULONG path_len, prefix_len;
@@ -8791,7 +8791,7 @@ _FX BOOLEAN SbieDll_TranslateNtToDosPath(WCHAR *path)
         File_DrivesAndLinks_CritSec = Dll_Alloc(sizeof(CRITICAL_SECTION));
         InitializeCriticalSectionAndSpinCount(
             File_DrivesAndLinks_CritSec, 1000);
-        SbieDll_GetDrivePath(0);            // initialize drives
+        AsbxDll_GetDrivePath(0);            // initialize drives
     }
 
     if (_wcsnicmp(path, File_Mup, File_MupLen) == 0) {
@@ -8916,7 +8916,7 @@ _FX WCHAR *File_GetTruePathForBoxedPath(const WCHAR *Path, BOOLEAN IsDosPath)
 
             if (NT_SUCCESS(status)) {
                 if (IsDosPath) {
-                    if (! SbieDll_TranslateNtToDosPath(TruePath))
+                    if (! AsbxDll_TranslateNtToDosPath(TruePath))
                         TruePath = NULL;
                 }
             } else
@@ -8941,11 +8941,11 @@ _FX WCHAR *File_GetTruePathForBoxedPath(const WCHAR *Path, BOOLEAN IsDosPath)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_DeviceChange
+// AsbxDll_DeviceChange
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_DeviceChange(WPARAM wParam, LPARAM lParam)
+_FX void AsbxDll_DeviceChange(WPARAM wParam, LPARAM lParam)
 {
     static ULONG LastTickCount = 0;
     static ULONG LastWParam    = 0;
@@ -8991,11 +8991,11 @@ _FX void SbieDll_DeviceChange(WPARAM wParam, LPARAM lParam)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_QueryFileAttributes
+// AsbxDll_QueryFileAttributes
 //---------------------------------------------------------------------------
 
 
-BOOL SbieDll_QueryFileAttributes(const WCHAR *NtPath, ULONG64 *size, ULONG64 *date, ULONG *attrs)
+BOOL AsbxDll_QueryFileAttributes(const WCHAR *NtPath, ULONG64 *size, ULONG64 *date, ULONG *attrs)
 {
     NTSTATUS status;
     UNICODE_STRING uni;

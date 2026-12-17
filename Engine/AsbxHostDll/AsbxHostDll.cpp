@@ -28,7 +28,7 @@ typedef BOOL (*P_OpenProcessToken)(HANDLE ProcessHandle, DWORD DesiredAccess, PH
 static P_OpenProcessToken   __sys_OpenProcessToken = NULL;
 
 
-BOOL SboxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHANDLE phTokenOut)
+BOOL AsbxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHANDLE phTokenOut)
 {
     BOOL bRet = FALSE;
     HANDLE hToken = 0;
@@ -43,7 +43,7 @@ BOOL SboxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHA
     if (bRet)
     {
         // todo:
-        //HANDLE hAltToken = (HANDLE)SbieApi_QueryProcessInfoEx((HANDLE)GetProcessId(ProcessHandle), 'ptok', 0);
+        //HANDLE hAltToken = (HANDLE)AsbxApi_QueryProcessInfoEx((HANDLE)GetProcessId(ProcessHandle), 'ptok', 0);
         //if (hAltToken) {
         //    CloseHandle(hToken);
         //    if (phTokenOut)
@@ -51,7 +51,7 @@ BOOL SboxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHA
         //    bRet = TRUE;
         //}
 
-        if (SbieApi_QueryProcessInfo((HANDLE)GetProcessId(ProcessHandle), 0) & SBIE_FLAG_VALID_PROCESS)
+        if (AsbxApi_QueryProcessInfo((HANDLE)GetProcessId(ProcessHandle), 0) & ASBX_FLAG_VALID_PROCESS)
         {
             BOOL bNeedAnotherValidToken = FALSE;
             LUID idLogonSession = {0};
@@ -67,7 +67,7 @@ BOOL SboxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHA
                     // this token is usable for clicktorun service
                     
                     //
-                    // keep the 2nd option in sync with SandboxieSid[12] in DriverAssistSid.cpp
+                    // keep the 2nd option in sync with AsbxSid[12] in DriverAssistSid.cpp
                     //
 
                     if (lstrcmpi(userSid.Sid(), _T("S-1-5-7"))==0 || _wcsnicmp(userSid.Sid(), _T("S-1-5-100-"), 10)==0)
@@ -94,7 +94,7 @@ BOOL SboxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHA
                     nPidCount = cbReturned / sizeof(DWORD);
                     for ( UINT i = 0; i < nPidCount; i++ )
                     {
-                        if (!SbieApi_QueryProcessInfo((HANDLE)aPid[i], 0) & SBIE_FLAG_VALID_PROCESS)
+                        if (!AsbxApi_QueryProcessInfo((HANDLE)aPid[i], 0) & ASBX_FLAG_VALID_PROCESS)
                         {
                             HANDLE hProc = OpenProcess(PROCESS_ALL_ACCESS, TRUE, aPid[i]);
                             if (hProc)
@@ -142,16 +142,16 @@ BOOL SboxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHA
     return bRet;
 }
 
-BOOLEAN InitHook( HINSTANCE hSbieDll )
+BOOLEAN InitHook( HINSTANCE hAsbxDll )
 {
-    if (hSbieDll && !__sys_OpenProcessToken) // in case the ini entry is repeated and we end up her a second time
+    if (hAsbxDll && !__sys_OpenProcessToken) // in case the ini entry is repeated and we end up her a second time
     {
         HMODULE module = GetModuleHandle(L"Advapi32.dll");
 
         void *OpenProcessToken = (P_OpenProcessToken)GetProcAddress(module, "OpenProcessToken");
 
         if (OpenProcessToken)
-            SBIEDLL_HOOK(SboxHostDll_, OpenProcessToken);
+            ASBXDLL_HOOK(AsbxHostDll_, OpenProcessToken);
     }
     return TRUE;
 }

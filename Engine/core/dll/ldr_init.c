@@ -198,14 +198,14 @@ _FX void Ldr_LoadInjectDlls(BOOLEAN bHostInject)
     //
 
     WCHAR *path = Dll_AllocTemp(1024 * sizeof(WCHAR));
-    SbieApi_GetHomePath(NULL, 0, path, 1020);
+    AsbxApi_GetHomePath(NULL, 0, path, 1020);
 
     if (!__sys_LdrLoadDll)
         __sys_LdrLoadDll = (P_LdrLoadDll)GetProcAddress(Dll_Ntdll, "LdrLoadDll");
 
     while (1) {
 
-        status = SbieApi_QueryConfAsIs(
+        status = AsbxApi_QueryConfAsIs(
                         NULL, (bHostInject? Ldr_HostInjectDll:Ldr_InjectDll), index,
                         dllname, (MAX_PATH * 2 - 2) * sizeof(WCHAR));
         ++index;
@@ -225,7 +225,7 @@ _FX void Ldr_LoadInjectDlls(BOOLEAN bHostInject)
 
 		//
 		// For expedient use we allow to enter the dll name without a path
-		// starting with \ in that case the DLL is looked for in %SbieHome%
+		// starting with \ in that case the DLL is looked for in %AsbxHome%
 		//
 
         if (dllname[0] == L'\\' && wcslen(path) + wcslen(dllname) + 1 < MAX_PATH * 2)
@@ -236,7 +236,7 @@ _FX void Ldr_LoadInjectDlls(BOOLEAN bHostInject)
 
         //
         // For security reasons we don't allow HostInjectDll to use an absolute path
-        // Dll's to be injected into host processes must be located in sbies install dir
+        // Dll's to be injected into host processes must be located in asbxs install dir
         //
 
         else if (bHostInject)
@@ -396,7 +396,7 @@ _FX BOOLEAN Ldr_LoadAndFix_IsClosedFilePath(const WCHAR *DllName)
     // match ClosedFilePath=*\name.dll settings
     //
 
-    mp_flags = SbieDll_MatchPath(L'f', DllName);
+    mp_flags = AsbxDll_MatchPath(L'f', DllName);
     if (PATH_IS_CLOSED(mp_flags))
         return TRUE;
 
@@ -407,7 +407,7 @@ _FX BOOLEAN Ldr_LoadAndFix_IsClosedFilePath(const WCHAR *DllName)
     ptr = Dll_AllocTemp((wcslen(DllName) + 8) * sizeof(WCHAR));
     wcscpy(ptr, L"X\\");
     wcscat(ptr, DllName);
-    mp_flags = SbieDll_MatchPath(L'f', ptr);
+    mp_flags = AsbxDll_MatchPath(L'f', ptr);
     Dll_Free(ptr);
     if (PATH_IS_CLOSED(mp_flags))
         return TRUE;
@@ -455,7 +455,7 @@ _FX void Ldr_FixImagePath(void)
         // by asking the kernel for a fully reparsed path
         //
 
-        if (Dll_ProcessFlags & SBIE_FLAG_FORCED_PROCESS)
+        if (Dll_ProcessFlags & ASBX_FLAG_FORCED_PROCESS)
             KernelPath = Ldr_FixImagePath_2();
         else
             KernelPath = NULL;
@@ -670,7 +670,7 @@ _FX WCHAR *Ldr_FixImagePath_2(void)
     }
 
     NameUni->Buffer[NameUni->Length / sizeof(WCHAR)] = L'\0';
-    if (! SbieDll_TranslateNtToDosPath(NameUni->Buffer)) {
+    if (! AsbxDll_TranslateNtToDosPath(NameUni->Buffer)) {
         Dll_Free(NameUni);
         return NULL;
     }
@@ -765,7 +765,7 @@ _FX void Ldr_FixImagePath_DllPath(void)
                     Dll_AllocTemp((Dll_BoxFilePathLen + 64) * sizeof(WCHAR));
         wmemcpy(DosFilePath, Dll_BoxFilePath, Dll_BoxFilePathLen + 1);
 
-        if (SbieDll_TranslateNtToDosPath(DosFilePath))
+        if (AsbxDll_TranslateNtToDosPath(DosFilePath))
             DosFilePath_Len = wcslen(DosFilePath);
         else
             DosFilePath_Len = 0;
@@ -1014,11 +1014,11 @@ _FX void* Ldr_Inject_Entry(ULONG_PTR *pPtr)
     //
 
 #ifdef _M_ARM64EC
-    extern ULONG* SbieApi_SyscallPtr;
-    SbieApi_SyscallPtr = NULL;
+    extern ULONG* AsbxApi_SyscallPtr;
+    AsbxApi_SyscallPtr = NULL;
 #endif
-    extern SBIELOW_DATA* SbieApi_data;
-    VirtualFree((void*)SbieApi_data->syscall_data, 0, MEM_RELEASE);
+    extern ASBXLOW_DATA* AsbxApi_data;
+    VirtualFree((void*)AsbxApi_data->syscall_data, 0, MEM_RELEASE);
 
     //
     // return original entry point address to jump to

@@ -130,7 +130,7 @@ _FX BOOLEAN Gui_InitClass(HMODULE module)
     len = (wcslen(Sandbox) + 1 + wcslen(Dll_BoxName) + 1 + 1)
         * sizeof(WCHAR);
     Gui_BoxPrefixW = Dll_Alloc(len);
-    Sbie_snwprintf(Gui_BoxPrefixW, len / sizeof(WCHAR), L"%s:%s:", Sandbox, Dll_BoxName);
+    Asbx_snwprintf(Gui_BoxPrefixW, len / sizeof(WCHAR), L"%s:%s:", Sandbox, Dll_BoxName);
     Gui_BoxPrefix_Len = wcslen(Gui_BoxPrefixW);
 
     len = Gui_BoxPrefix_Len + 1;
@@ -147,7 +147,7 @@ _FX BOOLEAN Gui_InitClass(HMODULE module)
     // be initialized yet (see Gui_IsOpenClass)
     //
 
-    if (Dll_ProcessFlags & SBIE_FLAG_OPEN_ALL_WIN_CLASS) {
+    if (Dll_ProcessFlags & ASBX_FLAG_OPEN_ALL_WIN_CLASS) {
 
         Gui_OpenAllWinClasses = TRUE;
         Gui_RenameClasses = FALSE;
@@ -175,10 +175,10 @@ _FX BOOLEAN Gui_InitClass(HMODULE module)
     }
 
     //WCHAR text[128];
-    //Sbie_snwprintf(text, ARRAYSIZE(text), L"Gui_OpenAllWinClasses: %d; Gui_RenameClasses: %d", Gui_OpenAllWinClasses, Gui_RenameClasses);
-    //SbieApi_MonitorPutMsg(MONITOR_DEBUG, text);
+    //Asbx_snwprintf(text, ARRAYSIZE(text), L"Gui_OpenAllWinClasses: %d; Gui_RenameClasses: %d", Gui_OpenAllWinClasses, Gui_RenameClasses);
+    //AsbxApi_MonitorPutMsg(MONITOR_DEBUG, text);
 
-    Gui_UseProtectScreen = SbieApi_QueryConfBool(NULL, L"CoverBoxedWindows", FALSE);
+    Gui_UseProtectScreen = AsbxApi_QueryConfBool(NULL, L"CoverBoxedWindows", FALSE);
 
     //
     // hook functions
@@ -187,24 +187,24 @@ _FX BOOLEAN Gui_InitClass(HMODULE module)
     if (Gui_OpenAllWinClasses)
         return TRUE;
 
-    SBIEDLL_HOOK_GUI(GetClassNameA);
-    SBIEDLL_HOOK_GUI(GetClassNameW);
+    ASBXDLL_HOOK_GUI(GetClassNameA);
+    ASBXDLL_HOOK_GUI(GetClassNameW);
 
     if (! Gui_RenameClasses)
         return TRUE;
 
-    SBIEDLL_HOOK_GUI(GetClassInfoA);
-    SBIEDLL_HOOK_GUI(GetClassInfoW);
-    SBIEDLL_HOOK_GUI(GetClassInfoExA);
-    SBIEDLL_HOOK_GUI(GetClassInfoExW);
+    ASBXDLL_HOOK_GUI(GetClassInfoA);
+    ASBXDLL_HOOK_GUI(GetClassInfoW);
+    ASBXDLL_HOOK_GUI(GetClassInfoExA);
+    ASBXDLL_HOOK_GUI(GetClassInfoExW);
 
-    SBIEDLL_HOOK_GUI(RegisterClassA);
-    SBIEDLL_HOOK_GUI(RegisterClassW);
-    SBIEDLL_HOOK_GUI(RegisterClassExA);
-    SBIEDLL_HOOK_GUI(RegisterClassExW);
+    ASBXDLL_HOOK_GUI(RegisterClassA);
+    ASBXDLL_HOOK_GUI(RegisterClassW);
+    ASBXDLL_HOOK_GUI(RegisterClassExA);
+    ASBXDLL_HOOK_GUI(RegisterClassExW);
 
-    SBIEDLL_HOOK_GUI(UnregisterClassA);
-    SBIEDLL_HOOK_GUI(UnregisterClassW);
+    ASBXDLL_HOOK_GUI(UnregisterClassA);
+    ASBXDLL_HOOK_GUI(UnregisterClassW);
 
     return TRUE;
 }
@@ -986,7 +986,7 @@ _FX BOOLEAN Gui_NoRenameClass(const WCHAR* iptr)
     ULONG path_len = (wcslen(iptr) + 1) * sizeof(WCHAR);
     WCHAR* path_lwr = Dll_AllocTemp(path_len);
     if (!path_lwr) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         return FALSE;
     }
     memcpy(path_lwr, iptr, path_len);
@@ -1026,7 +1026,7 @@ _FX BOOLEAN Gui_IsOpenClass(const WCHAR *ClassName)
 
         if (! Gui_MatchPath_Initialized) {
 
-            SbieDll_MatchPath(L'w', (const WCHAR *)-1);
+            AsbxDll_MatchPath(L'w', (const WCHAR *)-1);
 
             Gui_MatchPath_Initialized = TRUE;
         }
@@ -1038,7 +1038,7 @@ _FX BOOLEAN Gui_IsOpenClass(const WCHAR *ClassName)
     // check the openness for the specified class name
     //
 
-    mp_flags = SbieDll_MatchPath(L'w', ClassName);
+    mp_flags = AsbxDll_MatchPath(L'w', ClassName);
     if (PATH_IS_OPEN(mp_flags))
         return TRUE;
 
@@ -1136,7 +1136,7 @@ _FX BOOLEAN Gui_IsWindowAccessible(HWND hWnd)
         if ((! allow) && idProcess) {
 
             NTSTATUS status;
-            HANDLE hProcess = SbieDll_OpenProcess(PROCESS_QUERY_INFORMATION, (HANDLE)idProcess);
+            HANDLE hProcess = AsbxDll_OpenProcess(PROCESS_QUERY_INFORMATION, (HANDLE)idProcess);
             if (hProcess) {
 
                 ULONG len;

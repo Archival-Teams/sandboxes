@@ -231,7 +231,7 @@ endif
 ;----------------------------------------------------------------------------
 
 ifdef _WIN64
-Sbie_CallFunction_asm PROC FRAME
+Asbx_CallFunction_asm PROC FRAME
 
     mov         qword ptr [rsp+20h],r9
     mov         qword ptr [rsp+18h],r8
@@ -262,7 +262,7 @@ Sbie_CallFunction_asm PROC FRAME
     pop         rsi
     ret
 
-Sbie_CallFunction_asm ENDP
+Asbx_CallFunction_asm ENDP
 endif
 
 ;----------------------------------------------------------------------------
@@ -271,7 +271,7 @@ ifdef _WIN64
 
 EXTERN Token_SepFilterToken : QWORD
 
-Sbie_SepFilterTokenHandler_asm PROC FRAME
+Asbx_SepFilterTokenHandler_asm PROC FRAME
 
     mov         qword ptr [rsp+20h],r9  
     mov         qword ptr [rsp+18h],r8  
@@ -304,7 +304,7 @@ Sbie_SepFilterTokenHandler_asm PROC FRAME
 
     ret  
 
-Sbie_SepFilterTokenHandler_asm ENDP
+Asbx_SepFilterTokenHandler_asm ENDP
 
 endif
 
@@ -312,8 +312,8 @@ endif
 
 ifdef _WIN64
 
-; NTSTATUS Sbie_InvokeSyscall_asm(void* func, ULONG count, void* args);
-Sbie_InvokeSyscall_asm PROC FRAME
+; NTSTATUS Asbx_InvokeSyscall_asm(void* func, ULONG count, void* args);
+Asbx_InvokeSyscall_asm PROC FRAME
 
     ; prolog
     push        rsi
@@ -366,12 +366,12 @@ func_return:
 
     ret  
 
-Sbie_InvokeSyscall_asm ENDP
+Asbx_InvokeSyscall_asm ENDP
 
 else
 
-; NTSTATUS Sbie_InvokeSyscall_asm(void* func, ULONG count, void* args);
-_Sbie_InvokeSyscall_asm@12 PROC
+; NTSTATUS Asbx_InvokeSyscall_asm(void* func, ULONG count, void* args);
+_Asbx_InvokeSyscall_asm@12 PROC
 
     ; prolog
     push        ebp  
@@ -405,8 +405,8 @@ func_return:
     pop         ebp
     ret         0Ch
 
-_Sbie_InvokeSyscall_asm@12 ENDP
-PUBLIC _Sbie_InvokeSyscall_asm@12
+_Asbx_InvokeSyscall_asm@12 ENDP
+PUBLIC _Asbx_InvokeSyscall_asm@12
 
 endif
 

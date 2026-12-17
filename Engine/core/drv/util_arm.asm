@@ -22,16 +22,16 @@
     
     AREA util_arm, CODE, READONLY
     
-    EXPORT Sbie_InvokeSyscall_asm
+    EXPORT Asbx_InvokeSyscall_asm
 
-    EXPORT Sbie_SepFilterTokenHandler_asm
+    EXPORT Asbx_SepFilterTokenHandler_asm
     IMPORT Token_SepFilterToken
 
-    EXPORT Sbie_CallZwServiceFunction_asm
+    EXPORT Asbx_CallZwServiceFunction_asm
     IMPORT Driver_KiServiceInternal
 
 
-Sbie_InvokeSyscall_asm PROC
+Asbx_InvokeSyscall_asm PROC
     
     ; prolog
     stp         fp,lr,[sp,#-0x10]! ; push
@@ -102,7 +102,7 @@ finish
     ENDP
 
 
-Sbie_SepFilterTokenHandler_asm PROC
+Asbx_SepFilterTokenHandler_asm PROC
 
     stp  x29, x30, [sp, #-0x10]!
     mov  x29, sp
@@ -129,7 +129,7 @@ Sbie_SepFilterTokenHandler_asm PROC
     ENDP
 
 
-Sbie_CallZwServiceFunction_asm PROC
+Asbx_CallZwServiceFunction_asm PROC
 
     ldr  x16,[sp,#0x58]     ; prepare the sys call number
     ldr  x9, =Driver_KiServiceInternal

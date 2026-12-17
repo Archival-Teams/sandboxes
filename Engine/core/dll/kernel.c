@@ -179,10 +179,10 @@ _FX BOOLEAN Kernel_Init()
 
 	RTL_USER_PROCESS_PARAMETERS* ProcessParms = Proc_GetRtlUserProcessParameters();
 	UNICODE_STRING CommandLinePeb = { 0 };
-	BOOLEAN IsFromSandboxieDir = FALSE;
-	BOOLEAN IsSandboxieImage =
-		Dll_ImageType >= DLL_IMAGE_SANDBOXIE_RPCSS &&
-		Dll_ImageType <= DLL_IMAGE_SANDBOXIE_SBIESVC;
+	BOOLEAN IsFromAsbxDir = FALSE;
+	BOOLEAN IsAsbxImage =
+		Dll_ImageType >= DLL_IMAGE_ASBX_RPCSS &&
+		Dll_ImageType <= DLL_IMAGE_ASBX_SVC;
 	if (ProcessParms && ProcessParms->ImagePathName.Buffer) {
 		ULONG image_len = ProcessParms->ImagePathName.Length / sizeof(WCHAR);
 		// Check both DOS and native home-directory paths when excluding
@@ -192,17 +192,17 @@ _FX BOOLEAN Kernel_Init()
 			if (image_len >= len &&
 				_wcsnicmp(ProcessParms->ImagePathName.Buffer, Dll_HomeNtPath, len) == 0 &&
 				(image_len == len || ProcessParms->ImagePathName.Buffer[len] == L'\\'))
-				IsFromSandboxieDir = TRUE;
+				IsFromAsbxDir = TRUE;
 		}
-		if (!IsFromSandboxieDir && Dll_HomeDosPath && *Dll_HomeDosPath) {
+		if (!IsFromAsbxDir && Dll_HomeDosPath && *Dll_HomeDosPath) {
 			ULONG len = (ULONG)wcslen(Dll_HomeDosPath);
 			if (image_len >= len &&
 				_wcsnicmp(ProcessParms->ImagePathName.Buffer, Dll_HomeDosPath, len) == 0 &&
 				(image_len == len || ProcessParms->ImagePathName.Buffer[len] == L'\\'))
-				IsFromSandboxieDir = TRUE;
+				IsFromAsbxDir = TRUE;
 		}
 	}
-	if (!IsFromSandboxieDir && !IsSandboxieImage &&
+	if (!IsFromAsbxDir && !IsAsbxImage &&
 			CmdLine_Build(ProcessParms, &Kernel_CommandLineW, &Kernel_CommandLineA,
 				&CommandLinePeb)) {
 
@@ -211,56 +211,56 @@ _FX BOOLEAN Kernel_Init()
 			ProcessParms->CommandLine = CommandLinePeb;
 
 		void* GetCommandLineW = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetCommandLineW");
-		SBIEDLL_HOOK(Kernel_, GetCommandLineW);
+		ASBXDLL_HOOK(Kernel_, GetCommandLineW);
 
 		void* GetCommandLineA = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetCommandLineA");
-		SBIEDLL_HOOK(Kernel_, GetCommandLineA);
+		ASBXDLL_HOOK(Kernel_, GetCommandLineA);
 	}
 
-	if (SbieApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE)) {
+	if (AsbxApi_QueryConfBool(NULL, L"BlockInterferePower", FALSE)) {
 
-        SBIEDLL_HOOK(Kernel_, SetThreadExecutionState);
+        ASBXDLL_HOOK(Kernel_, SetThreadExecutionState);
     }
 
-	if (SbieApi_QueryConfBool(NULL, L"UseChangeSpeed", FALSE)) {
+	if (AsbxApi_QueryConfBool(NULL, L"UseChangeSpeed", FALSE)) {
 
-		SBIEDLL_HOOK(Kernel_, GetTickCount);
+		ASBXDLL_HOOK(Kernel_, GetTickCount);
 		Dll_FirstGetTickCountValue = __sys_GetTickCount();
 
 		void* GetTickCount64 = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetTickCount64");
 		if (GetTickCount64) {
-			SBIEDLL_HOOK(Kernel_, GetTickCount64) 
+			ASBXDLL_HOOK(Kernel_, GetTickCount64) 
 		}
 		void* QueryUnbiasedInterruptTime = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "QueryUnbiasedInterruptTime");
 		if (QueryUnbiasedInterruptTime) {
-			SBIEDLL_HOOK(Kernel_, QueryUnbiasedInterruptTime);
+			ASBXDLL_HOOK(Kernel_, QueryUnbiasedInterruptTime);
 		}
-		SBIEDLL_HOOK(Kernel_, QueryPerformanceCounter);
-		//SBIEDLL_HOOK(Kernel_, Sleep);
-		SBIEDLL_HOOK(Kernel_, SleepEx);	
+		ASBXDLL_HOOK(Kernel_, QueryPerformanceCounter);
+		//ASBXDLL_HOOK(Kernel_, Sleep);
+		ASBXDLL_HOOK(Kernel_, SleepEx);	
 	}
 
-	Kernel_CustomLCID = (LCID)SbieApi_QueryConfNumber(NULL, L"CustomLCID", 0); // use 1033 for en-US
+	Kernel_CustomLCID = (LCID)AsbxApi_QueryConfNumber(NULL, L"CustomLCID", 0); // use 1033 for en-US
 	if (Kernel_CustomLCID) {
 	
-		SBIEDLL_HOOK(Kernel_, GetUserDefaultUILanguage);
+		ASBXDLL_HOOK(Kernel_, GetUserDefaultUILanguage);
 		void* GetUserDefaultLocaleName = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetUserDefaultLocaleName");
 		if (GetUserDefaultLocaleName) {
-			SBIEDLL_HOOK(Kernel_, GetUserDefaultLocaleName);
+			ASBXDLL_HOOK(Kernel_, GetUserDefaultLocaleName);
 		}
-		SBIEDLL_HOOK(Kernel_, GetUserDefaultLCID);
-		SBIEDLL_HOOK(Kernel_, GetUserDefaultLangID);
+		ASBXDLL_HOOK(Kernel_, GetUserDefaultLCID);
+		ASBXDLL_HOOK(Kernel_, GetUserDefaultLangID);
 		void* GetUserDefaultGeoName = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetUserDefaultGeoName");
 		if (GetUserDefaultGeoName) {
-			SBIEDLL_HOOK(Kernel_, GetUserDefaultGeoName);
+			ASBXDLL_HOOK(Kernel_, GetUserDefaultGeoName);
 		}
-		SBIEDLL_HOOK(Kernel_, GetSystemDefaultUILanguage);
+		ASBXDLL_HOOK(Kernel_, GetSystemDefaultUILanguage);
 		void* GetSystemDefaultLocaleName = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetSystemDefaultLocaleName");
 		if (GetSystemDefaultLocaleName) {
-			SBIEDLL_HOOK(Kernel_, GetSystemDefaultLocaleName);
+			ASBXDLL_HOOK(Kernel_, GetSystemDefaultLocaleName);
 		}
-		SBIEDLL_HOOK(Kernel_, GetSystemDefaultLCID);
-		SBIEDLL_HOOK(Kernel_, GetSystemDefaultLangID);
+		ASBXDLL_HOOK(Kernel_, GetSystemDefaultLCID);
+		ASBXDLL_HOOK(Kernel_, GetSystemDefaultLangID);
 	}
 
 	if (Config_GetSettingsForImageName_bool(L"HideDiskSerialNumber", FALSE)) {
@@ -270,7 +270,7 @@ _FX BOOLEAN Kernel_Init()
 
 		void* GetVolumeInformationByHandleW = GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32, "GetVolumeInformationByHandleW");
 		if (GetVolumeInformationByHandleW) {
-			SBIEDLL_HOOK(Kernel_, GetVolumeInformationByHandleW);
+			ASBXDLL_HOOK(Kernel_, GetVolumeInformationByHandleW);
 		}
 	}
 	return TRUE;
@@ -321,8 +321,8 @@ _FX EXECUTION_STATE Kernel_SetThreadExecutionState(EXECUTION_STATE esFlags)
 
 _FX DWORD Kernel_GetTickCount() 
 {
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
-	ULONG low = SbieApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
+	ULONG low = AsbxApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
 	ULONG64 count = __sys_GetTickCount();
 	
 	if(add != 0 && low != 0) {
@@ -340,8 +340,8 @@ _FX DWORD Kernel_GetTickCount()
 
 _FX ULONGLONG Kernel_GetTickCount64() 
 {
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
-	ULONG low = SbieApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
+	ULONG low = AsbxApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
 	if (add != 0 && low != 0)
 		return __sys_GetTickCount64() * add / low;
 	return __sys_GetTickCount64() * add;
@@ -356,8 +356,8 @@ _FX ULONGLONG Kernel_GetTickCount64()
 _FX BOOL Kernel_QueryUnbiasedInterruptTime(PULONGLONG UnbiasedTime)
 {
 	BOOL rtn = __sys_QueryUnbiasedInterruptTime(UnbiasedTime);
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
-	ULONG low = SbieApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
+	ULONG low = AsbxApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
 	if (add != 0 && low != 0)
 		*UnbiasedTime *= add / low;
 	else
@@ -373,8 +373,8 @@ _FX BOOL Kernel_QueryUnbiasedInterruptTime(PULONGLONG UnbiasedTime)
 
 _FX DWORD Kernel_SleepEx(DWORD dwMiSecond, BOOL bAlert) 
 {
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddSleepSpeed", 1);
-	ULONG low = SbieApi_QueryConfNumber(NULL, L"LowSleepSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddSleepSpeed", 1);
+	ULONG low = AsbxApi_QueryConfNumber(NULL, L"LowSleepSpeed", 1);
 	if (add != 0 && low != 0)
 		return __sys_SleepEx(dwMiSecond * low / add, bAlert);
 	return __sys_SleepEx(dwMiSecond, bAlert);
@@ -389,8 +389,8 @@ _FX DWORD Kernel_SleepEx(DWORD dwMiSecond, BOOL bAlert)
 _FX BOOL Kernel_QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount)
 {
 	BOOL rtn = __sys_QueryPerformanceCounter(lpPerformanceCount);
-	ULONG add = SbieApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
-	ULONG low = SbieApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
+	ULONG add = AsbxApi_QueryConfNumber(NULL, L"AddTickSpeed", 1);
+	ULONG low = AsbxApi_QueryConfNumber(NULL, L"LowTickSpeed", 1);
 	if (add != 0 && low != 0)
 		lpPerformanceCount->QuadPart = lpPerformanceCount->QuadPart * add / low;
 	return rtn;
@@ -568,7 +568,7 @@ _FX BOOL Kernel_GetVolumeInformationByHandleW(HANDLE hFile, LPWSTR lpVolumeNameB
 			else
 			{
 				WCHAR Value[30] = { 0 };
-				SbieDll_GetSettingsForName(NULL, DeviceName, L"DiskSerialNumber", Value, sizeof(Value), L"");
+				AsbxDll_GetSettingsForName(NULL, DeviceName, L"DiskSerialNumber", Value, sizeof(Value), L"");
 				DWORD value_buf = 0;;
 				size_t value_len = sizeof(value_buf);
 				if (hex_string_to_uint8_array(Value, &value_buf, &value_len, TRUE))

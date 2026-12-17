@@ -141,28 +141,28 @@ _FX BOOLEAN File_Init(void)
     File_ProxyPipes = Dll_Alloc(sizeof(ULONG) * 256);
     memzero(File_ProxyPipes, sizeof(ULONG) * 256);
 
-    SbieDll_MatchPath(L'f', (const WCHAR *)-1); //File_InitPathList();
+    AsbxDll_MatchPath(L'f', (const WCHAR *)-1); //File_InitPathList();
 
-    File_DriveAddSN = SbieApi_QueryConfBool(NULL, L"UseVolumeSerialNumbers", FALSE);
+    File_DriveAddSN = AsbxApi_QueryConfBool(NULL, L"UseVolumeSerialNumbers", FALSE);
 
-    File_UseVolumeGuid = SbieApi_QueryConfBool(NULL, L"UseVolumeGuidWhenNoLetter", FALSE);
+    File_UseVolumeGuid = AsbxApi_QueryConfBool(NULL, L"UseVolumeGuidWhenNoLetter", FALSE);
 
     if (! File_InitDrives(0xFFFFFFFF))
         return FALSE;
 
-    File_Delete_v2 = SbieApi_QueryConfBool(NULL, L"UseFileDeleteV2", FALSE);
+    File_Delete_v2 = AsbxApi_QueryConfBool(NULL, L"UseFileDeleteV2", FALSE);
     if (File_Delete_v2)
         File_InitDelete_v2();
 
     // this is here as it requirers file stuff to be set up
     extern BOOLEAN Key_Delete_v2;
     BOOLEAN Key_InitDelete_v2();
-    Key_Delete_v2 = SbieApi_QueryConfBool(NULL, L"UseRegDeleteV2", FALSE);
+    Key_Delete_v2 = AsbxApi_QueryConfBool(NULL, L"UseRegDeleteV2", FALSE);
     if (Key_Delete_v2)
         Key_InitDelete_v2();
 
     // this requirers key stuff to be set up
-	if (SbieApi_QueryConfBool(NULL, L"SeparateUserFolders", TRUE)) {
+	if (AsbxApi_QueryConfBool(NULL, L"SeparateUserFolders", TRUE)) {
 		if (!File_InitUsers())
 			return FALSE;
 	}
@@ -173,34 +173,34 @@ _FX BOOLEAN File_Init(void)
             GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32,
                 "GetFinalPathNameByHandleW");
         if (GetFinalPathNameByHandleW) {
-            SBIEDLL_HOOK(File_,GetFinalPathNameByHandleW);
+            ASBXDLL_HOOK(File_,GetFinalPathNameByHandleW);
         }
     }
 
     
     Dll_BoxFileDosPath = Dll_Alloc((Dll_BoxFilePathLen + 1) * sizeof(WCHAR));
     wcscpy((WCHAR *)Dll_BoxFileDosPath, Dll_BoxFilePath);
-    if (!SbieDll_TranslateNtToDosPath((WCHAR *)Dll_BoxFileDosPath) /*|| _wcsnicmp(Dll_BoxFileDosPath, L"\\\\.\\", 4) == 0*/)
+    if (!AsbxDll_TranslateNtToDosPath((WCHAR *)Dll_BoxFileDosPath) /*|| _wcsnicmp(Dll_BoxFileDosPath, L"\\\\.\\", 4) == 0*/)
     {
         Dll_Free((WCHAR *)Dll_BoxFileDosPath);
         Dll_BoxFileDosPath = NULL;
 
         //
         // the root is redirected with a reparse point and the target device does not have a drvie letter
-        // implement workaround, see SbieDll_TranslateNtToDosPath
+        // implement workaround, see AsbxDll_TranslateNtToDosPath
         //
 
         ULONG BoxFileRawPathLen;
-        if (NT_SUCCESS(SbieApi_QueryProcessInfoStr(0, 'root', NULL, &BoxFileRawPathLen))) 
+        if (NT_SUCCESS(AsbxApi_QueryProcessInfoStr(0, 'root', NULL, &BoxFileRawPathLen))) 
         {
             Dll_BoxFileRawPath = Dll_AllocTemp(BoxFileRawPathLen);
-            if (NT_SUCCESS(SbieApi_QueryProcessInfoStr(0, 'root', (WCHAR*)Dll_BoxFileRawPath, &BoxFileRawPathLen))) 
+            if (NT_SUCCESS(AsbxApi_QueryProcessInfoStr(0, 'root', (WCHAR*)Dll_BoxFileRawPath, &BoxFileRawPathLen))) 
             {
                 Dll_BoxFileRawPathLen = wcslen(Dll_BoxFileRawPath);
 
                 Dll_BoxFileDosPath = Dll_Alloc(BoxFileRawPathLen);
                 wcscpy((WCHAR*)Dll_BoxFileDosPath, Dll_BoxFileRawPath);
-                if (!SbieDll_TranslateNtToDosPath((WCHAR*)Dll_BoxFileDosPath)) {
+                if (!AsbxDll_TranslateNtToDosPath((WCHAR*)Dll_BoxFileDosPath)) {
                     Dll_Free((WCHAR *)Dll_BoxFileDosPath);
                     Dll_BoxFileDosPath = NULL;
                 }
@@ -222,55 +222,55 @@ _FX BOOLEAN File_Init(void)
     NtQueryDirectoryFileEx = GetProcAddress(Dll_Ntdll, "NtQueryDirectoryFileEx");
     if (NtQueryDirectoryFileEx) {
 
-        SBIEDLL_HOOK(File_, NtQueryDirectoryFileEx);
+        ASBXDLL_HOOK(File_, NtQueryDirectoryFileEx);
     }
 
-    SBIEDLL_HOOK(File_,NtCreateFile);
-    SBIEDLL_HOOK(File_,NtOpenFile);
-    SBIEDLL_HOOK(File_,NtQueryAttributesFile);
-    SBIEDLL_HOOK(File_,NtQueryFullAttributesFile);
+    ASBXDLL_HOOK(File_,NtCreateFile);
+    ASBXDLL_HOOK(File_,NtOpenFile);
+    ASBXDLL_HOOK(File_,NtQueryAttributesFile);
+    ASBXDLL_HOOK(File_,NtQueryFullAttributesFile);
 
     NtQueryInformationByName = GetProcAddress(Dll_Ntdll, "NtQueryInformationByName");
     if (NtQueryInformationByName) {
 
-        SBIEDLL_HOOK(File_, NtQueryInformationByName);
+        ASBXDLL_HOOK(File_, NtQueryInformationByName);
     }
 
-    SBIEDLL_HOOK(File_,NtQueryInformationFile);
-    SBIEDLL_HOOK(File_,NtQueryDirectoryFile);
-    SBIEDLL_HOOK(File_,NtSetInformationFile);
-    SBIEDLL_HOOK(File_,NtDeleteFile);
-    SBIEDLL_HOOK(File_,NtClose);
-    SBIEDLL_HOOK(File_,NtCreateNamedPipeFile);
-    SBIEDLL_HOOK(File_,NtCreateMailslotFile);
-    SBIEDLL_HOOK(File_,NtReadFile);
-    SBIEDLL_HOOK(File_,NtWriteFile);
-    SBIEDLL_HOOK(File_,NtFsControlFile);
+    ASBXDLL_HOOK(File_,NtQueryInformationFile);
+    ASBXDLL_HOOK(File_,NtQueryDirectoryFile);
+    ASBXDLL_HOOK(File_,NtSetInformationFile);
+    ASBXDLL_HOOK(File_,NtDeleteFile);
+    ASBXDLL_HOOK(File_,NtClose);
+    ASBXDLL_HOOK(File_,NtCreateNamedPipeFile);
+    ASBXDLL_HOOK(File_,NtCreateMailslotFile);
+    ASBXDLL_HOOK(File_,NtReadFile);
+    ASBXDLL_HOOK(File_,NtWriteFile);
+    ASBXDLL_HOOK(File_,NtFsControlFile);
 
     if (!Dll_CompartmentMode) // else ping does not work
     if (File_IsBlockedNetParam(NULL)) {
-        SBIEDLL_HOOK(File_,NtDeviceIoControlFile);
+        ASBXDLL_HOOK(File_,NtDeviceIoControlFile);
     }
 
     RtlGetFullPathName_UEx =
         GetProcAddress(Dll_Ntdll, "RtlGetFullPathName_UEx");
     if (RtlGetFullPathName_UEx) {
-        SBIEDLL_HOOK(File_,RtlGetFullPathName_UEx);
+        ASBXDLL_HOOK(File_,RtlGetFullPathName_UEx);
     } else {
-        SBIEDLL_HOOK(File_,RtlGetFullPathName_U);
+        ASBXDLL_HOOK(File_,RtlGetFullPathName_U);
     }
 
-    SBIEDLL_HOOK(File_,RtlGetCurrentDirectory_U);
-    SBIEDLL_HOOK(File_,RtlSetCurrentDirectory_U);
+    ASBXDLL_HOOK(File_,RtlGetCurrentDirectory_U);
+    ASBXDLL_HOOK(File_,RtlSetCurrentDirectory_U);
 
-    SBIEDLL_HOOK(File_,NtQueryVolumeInformationFile);
+    ASBXDLL_HOOK(File_,NtQueryVolumeInformationFile);
 
     //
     // intercept KERNEL32 entry points
     //
 
-    SBIEDLL_HOOK(File_,MoveFileWithProgressW);
-    SBIEDLL_HOOK(File_,ReplaceFileW);
+    ASBXDLL_HOOK(File_,MoveFileWithProgressW);
+    ASBXDLL_HOOK(File_,ReplaceFileW);
 
     if (1) {
 
@@ -278,7 +278,7 @@ _FX BOOLEAN File_Init(void)
             GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32,
                 "DefineDosDeviceW");
         if (DefineDosDeviceW) {
-            SBIEDLL_HOOK(File_,DefineDosDeviceW);
+            ASBXDLL_HOOK(File_,DefineDosDeviceW);
         }
     }
 
@@ -286,7 +286,7 @@ _FX BOOLEAN File_Init(void)
         // see File_GetTempPathW in file file_misc.c
         GetTempPathW = GetProcAddress(Dll_KernelBase, "GetTempPathW");
         if (GetTempPathW) {
-            SBIEDLL_HOOK(File_,GetTempPathW);
+            ASBXDLL_HOOK(File_,GetTempPathW);
         }
     }
 
@@ -298,12 +298,12 @@ _FX BOOLEAN File_Init(void)
     //void *GetVolumeInformationW =
     //    GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32,
     //        "GetVolumeInformationW");
-    //SBIEDLL_HOOK(File_,GetVolumeInformationW);
+    //ASBXDLL_HOOK(File_,GetVolumeInformationW);
 
     void* WriteProcessMemory =
         GetProcAddress(Dll_KernelBase ? Dll_KernelBase : Dll_Kernel32,
             "WriteProcessMemory");
-    SBIEDLL_HOOK(File_, WriteProcessMemory);
+    ASBXDLL_HOOK(File_, WriteProcessMemory);
 
     return TRUE;
 }
@@ -316,7 +316,7 @@ _FX BOOLEAN File_Init(void)
 
 _FX BOOLEAN File_IsBlockedNetParam(const WCHAR *BoxName)
 {
-    return SbieApi_QueryConfBool(BoxName, L"BlockNetParam", TRUE);
+    return AsbxApi_QueryConfBool(BoxName, L"BlockNetParam", TRUE);
 }
 
 
@@ -362,7 +362,7 @@ _FX BOOLEAN File_IsBlockedNetParam(const WCHAR *BoxName)
 //    if (handle)
 //        NtClose(handle);
 //
-//    SbieDll_MatchPath(L'f', (const WCHAR *)-1);
+//    AsbxDll_MatchPath(L'f', (const WCHAR *)-1);
 //}
 
 
@@ -543,7 +543,7 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
 
         path_len = 16;
         path = Dll_Alloc(path_len);
-        Sbie_snwprintf(path, 8, L"\\??\\%c:", L'A' + drive);
+        Asbx_snwprintf(path, 8, L"\\??\\%c:", L'A' + drive);
 
         RtlInitUnicodeString(&objname, path);
 
@@ -561,7 +561,7 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
             WCHAR *path2 = Dll_AllocTemp(1024 * sizeof(WCHAR));
             wcscpy(path2, path);
 
-            NTSTATUS status2 = SbieApi_QuerySymbolicLink(path2, 1024 * sizeof(WCHAR));
+            NTSTATUS status2 = AsbxApi_QuerySymbolicLink(path2, 1024 * sizeof(WCHAR));
             if (NT_SUCCESS(status2)) {
 
                 Dll_Free(path);
@@ -596,8 +596,8 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
                 status != STATUS_OBJECT_TYPE_MISMATCH &&
                 status != STATUS_ACCESS_DENIED) {
 
-                Sbie_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
-                SbieApi_Log(2307, error_str);
+                Asbx_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
+                AsbxApi_Log(2307, error_str);
             }
 
             if (old_drive) {
@@ -677,13 +677,13 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
                 if (File_DriveAddSN) {
                     ULONG sn = File_GetVolumeSN(file_drive);
                     if(sn != 0)
-                        Sbie_snwprintf(file_drive->sn, 10, L"%04X-%04X", HIWORD(sn), LOWORD(sn));
+                        Asbx_snwprintf(file_drive->sn, 10, L"%04X-%04X", HIWORD(sn), LOWORD(sn));
                 }
 
                 File_Drives[drive] = file_drive;
                 //drive_count++;
 
-                SbieApi_MonitorPut(MONITOR_DRIVE, path);
+                AsbxApi_MonitorPut(MONITOR_DRIVE, path);
             }
 
             Dll_Free(save_path);
@@ -698,14 +698,14 @@ _FX BOOLEAN File_InitDrives(ULONG DriveMask)
 
         if (! NT_SUCCESS(status)) {
 
-            Sbie_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
-            SbieApi_Log(2307, error_str);
+            Asbx_snwprintf(error_str, 16, L"%c [%08X]", L'A' + drive, status);
+            AsbxApi_Log(2307, error_str);
         }
     }
 
     //if (drive_count == 0) {
-    //    Sbie_snwprintf(error_str, 16, L"No Drives Found");
-    //    SbieApi_Log(2307, error_str);
+    //    Asbx_snwprintf(error_str, 16, L"No Drives Found");
+    //    AsbxApi_Log(2307, error_str);
     //}
 
     //
@@ -819,8 +819,8 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
         ULONG VolumeNameLen =
             MountPoint->SymbolicLinkNameLength / sizeof(WCHAR);
 
-        Sbie_snwprintf(text, 256, L"Found Mountpoint: %.*s <-> %.*s", VolumeNameLen, VolumeName, DeviceNameLen, DeviceName);
-        SbieApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
+        Asbx_snwprintf(text, 256, L"Found Mountpoint: %.*s <-> %.*s", VolumeNameLen, VolumeName, DeviceNameLen, DeviceName);
+        AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
 
         if (VolumeNameLen != 48 && VolumeNameLen != 49)
             continue;
@@ -883,8 +883,8 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
 
                 DosPath += DosPathLen + 1;
                 while (*DosPath) {
-                    Sbie_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
-                    SbieApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
+                    Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
+                    AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                     File_AddLink(TRUE, DosPath, DeviceName);
                     DosPath += wcslen(DosPath) + 1;
                 }
@@ -901,13 +901,13 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
                 //
 
                 WCHAR *FirstDosPath = DosPath;
-                Sbie_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", FirstDosPath, DeviceName);
-                SbieApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
+                Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", FirstDosPath, DeviceName);
+                AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                 File_AddLink(TRUE, FirstDosPath, DeviceName);
                 DosPath += DosPathLen + 1;
                 while (*DosPath) {
-                    Sbie_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
-                    SbieApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
+                    Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, DeviceName);
+                    AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                     File_AddLink(TRUE, DosPath, DeviceName);
                     DosPath += wcslen(DosPath) + 1;
                 }
@@ -930,13 +930,13 @@ _FX void File_InitLinks(THREAD_DATA *TlsData)
                 //
 
                 WCHAR *FirstDosPath = DosPath;
-                Sbie_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DeviceName, FirstDosPath);
-                SbieApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
+                Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DeviceName, FirstDosPath);
+                AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                 File_AddLink(TRUE, DeviceName, FirstDosPath);
                 DosPath += DosPathLen + 1;
                 while (*DosPath) {
-                    Sbie_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, FirstDosPath);
-                    SbieApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
+                    Asbx_snwprintf(text, 256, L"Mountpoint AddLink: %s <-> %s", DosPath, FirstDosPath);
+                    AsbxApi_MonitorPut2(MONITOR_DRIVE | MONITOR_TRACE, text, FALSE);
                     File_AddLink(TRUE, DosPath, FirstDosPath);
                     DosPath += wcslen(DosPath) + 1;
                 }
@@ -1039,7 +1039,7 @@ _FX void File_AdjustDrives(
             Dll_Free(File_Drives[drive_index]);
             File_Drives[drive_index] = file_drive;
 
-            SbieApi_MonitorPut(MONITOR_DRIVE, new_path);
+            AsbxApi_MonitorPut(MONITOR_DRIVE, new_path);
         }
     }
 }
@@ -1210,8 +1210,8 @@ _FX BOOLEAN File_InitUsers(void)
 
     if (errlvl) {
         WCHAR error_str[16];
-        Sbie_snwprintf(error_str, 16, L"[%08X / %02X]", status, errlvl);
-        SbieApi_Log(2306, error_str);
+        Asbx_snwprintf(error_str, 16, L"[%08X / %02X]", status, errlvl);
+        AsbxApi_Log(2306, error_str);
         return FALSE;
     }
 
@@ -1806,7 +1806,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
             req.h.msgid = MSGID_PROCESS_OPEN_DEVICE_MAP;
             req.DirectoryHandlePtr = (ULONG_PTR)&info.Set.DirectoryHandle;
             wcscpy(req.DirectoryName, DeviceMap96);
-            rpl = SbieDll_CallServer(&req.h);
+            rpl = AsbxDll_CallServer(&req.h);
             if (rpl) {
                 status = rpl->status;
                 Dll_Free(rpl);
@@ -1815,7 +1815,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
 
         if (! NT_SUCCESS(status)) {
 
-            SbieApi_Log(2321, _fmt, status, 0x88);
+            AsbxApi_Log(2321, _fmt, status, 0x88);
 
         } else {
 
@@ -1837,7 +1837,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
                 req.h.msgid = MSGID_PROCESS_SET_DEVICE_MAP;
                 req.DirectoryHandle =
                             (ULONG64)(ULONG_PTR)info.Set.DirectoryHandle;
-                rpl = SbieDll_CallServer(&req.h);
+                rpl = AsbxDll_CallServer(&req.h);
                 if (! rpl)
                     status = STATUS_SERVER_DISABLED;
                 else {
@@ -1851,7 +1851,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
 
             if (! NT_SUCCESS(status)) {
 
-                SbieApi_Log(2321, _fmt, status, 0x77);
+                AsbxApi_Log(2321, _fmt, status, 0x77);
             }
         }
 
@@ -1875,12 +1875,12 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
             // so ask the driver to open it for us
             //
 
-            status = SbieApi_OpenDeviceMap(&handle);
+            status = AsbxApi_OpenDeviceMap(&handle);
         }
 
         if (! NT_SUCCESS(status)) {
 
-            SbieApi_Log(2321, _fmt, status, 0x11);
+            AsbxApi_Log(2321, _fmt, status, 0x11);
 
         } else {
 
@@ -1893,7 +1893,7 @@ _FX void File_GetSetDeviceMap(WCHAR *DeviceMap96)
 
             if (! NT_SUCCESS(status)) {
 
-                SbieApi_Log(2321, _fmt, status, 0x22);
+                AsbxApi_Log(2321, _fmt, status, 0x22);
 
             } else {
 

@@ -139,11 +139,11 @@ typedef struct tagPROCESS_RUN_SANDBOXED_RPL PROCESS_RUN_UPDATER_RPL;
 // Get Process Info
 //---------------------------------------------------------------------------
 
-#define SBIE_PROCESS_BASIC_INFO     1
-#define SBIE_PROCESS_EXEC_INFO      2
-#define SBIE_PROCESS_PATHS_INFO     4
+#define ASBX_PROCESS_BASIC_INFO     1
+#define ASBX_PROCESS_EXEC_INFO      2
+#define ASBX_PROCESS_PATHS_INFO     4
 
-#define SBIE_PROCESS_ALL_INFO       7
+#define ASBX_PROCESS_ALL_INFO       7
 
 struct tagPROCESS_GET_INFO_REQ
 {

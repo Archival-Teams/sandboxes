@@ -41,7 +41,7 @@ _FX HANDLE Ipc_GetServerEvent(const WCHAR *service, BOOLEAN *create_flag)
     WCHAR event_name[64];
     HANDLE hEvent;
 
-    Sbie_snwprintf(event_name, 64, SBIE_BOXED_ L"ServiceInitComplete_%s", service);
+    Asbx_snwprintf(event_name, 64, ASBX_BOXED_ L"ServiceInitComplete_%s", service);
 
     //
     // in an AppContainer process kernelbase resolves the name below
@@ -61,7 +61,7 @@ _FX HANDLE Ipc_GetServerEvent(const WCHAR *service, BOOLEAN *create_flag)
         if (create_flag)
             *create_flag = FALSE;
 
-        Sbie_snwprintf(path, 128, L"\\Sessions\\%d\\BaseNamedObjects\\%s", Dll_SessionId, event_name);
+        Asbx_snwprintf(path, 128, L"\\Sessions\\%d\\BaseNamedObjects\\%s", Dll_SessionId, event_name);
         RtlInitUnicodeString(&objname, path);
         InitializeObjectAttributes(&objattrs, &objname, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
@@ -97,7 +97,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
     BOOLEAN event_created = FALSE;
     BOOLEAN bRet = TRUE;
 
-    if (SbieApi_QueryConfBool(NULL, L"NoSandboxieRpcSs", FALSE))
+    if (AsbxApi_QueryConfBool(NULL, L"NoAsbxRpcSs", FALSE))
         return FALSE;
 
     //
@@ -125,14 +125,14 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
     //      AsbxDcomLaunch asks for the 'epmapper' port
     //
 
-        if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS) {
+        if (Dll_ImageType == DLL_IMAGE_ASBX_RPCSS) {
 
             if (_wcsicmp(TruePath, Ipc_actkernel) == 0)
                 service = _dcomlaunch;
             else
                 return FALSE;
 
-        } else if (Dll_ImageType != DLL_IMAGE_SANDBOXIE_DCOMLAUNCH) {
+        } else if (Dll_ImageType != DLL_IMAGE_ASBX_DCOMLAUNCH) {
 
             if (_wcsicmp(TruePath, Ipc_epmapper) == 0)
                 service = _rpcss;
@@ -183,7 +183,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
             si.dwXCountChars = si.dwYCountChars = tzuk;
 
             WCHAR program[64];
-            wcscpy(program, SANDBOXIE);
+            wcscpy(program, ASBX_NAME);
             wcscat(program, service);
             wcscat(program, L".exe");
 
@@ -198,13 +198,13 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
                 else {
 
                     //WCHAR *fullpath = Dll_AllocTemp(512 * sizeof(WCHAR));
-                    //Sbie_snwprintf(fullpath, 512, L"\"%s\\%s\"", Dll_HomeDosPath, program);
+                    //Asbx_snwprintf(fullpath, 512, L"\"%s\\%s\"", Dll_HomeDosPath, program);
 
                     //
 					// Note: ServiceServer::CanAccessSCM has a special case to permit DcomLaunch to start services without being system
 					//
 
-                    if (! SbieDll_RunSandboxed(
+                    if (! AsbxDll_RunSandboxed(
                               L"", L"*RPCSS*", Dll_HomeDosPath, 0, &si, &pi))
                         errnum = GetLastError();
                     else
@@ -221,7 +221,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
                 // (AsbxRpcSs has to be parent of AsbxDcomLaunch)
                 //
 
-                if (! SbieDll_RunFromHome(program, NULL, &si, &pi))
+                if (! AsbxDll_RunFromHome(program, NULL, &si, &pi))
                     errnum = GetLastError();
                 else
                     errnum = -1;
@@ -229,7 +229,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
 
             if (errnum != -1) {
 
-                SbieApi_Log(2204, _format, service, errnum);
+                AsbxApi_Log(2204, _format, service, errnum);
 
                 CloseHandle(hServerEvent);
 
@@ -307,16 +307,16 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
 
                         const WCHAR *FormatToUse =
                             (rc & 0x80000000) ? _formatHex : _format;
-                        SbieApi_Log(2204, FormatToUse, service, rc, rc);
+                        AsbxApi_Log(2204, FormatToUse, service, rc, rc);
                     }
 
                 } else
-                    SbieApi_Log(2204, _format, service, -3);
+                    AsbxApi_Log(2204, _format, service, -3);
 
                 break;
             }
 
-            SbieApi_Log(2204, _format, service, -1);
+            AsbxApi_Log(2204, _format, service, -1);
         }
 
         //
@@ -336,7 +336,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
         // is not available (i.e. Windows pre XP SP 2)
         //
 
-        if (service == _rpcss && (! SbieDll_IsOpenCOM())) {
+        if (service == _rpcss && (! AsbxDll_IsOpenCOM())) {
 
             HANDLE hKey = Scm_OpenKeyForService(_dcomlaunch, FALSE);
             if (hKey) {
@@ -359,7 +359,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
                             if (GetExitCodeProcess(hServerProcess, &rc)
                                 && rc != 0 && rc != STILL_ACTIVE) {
 
-                                SbieApi_Log(2204, _format, _dcomlaunch, -4);
+                                AsbxApi_Log(2204, _format, _dcomlaunch, -4);
                                 bRet = FALSE;
                                 break;
                             }
@@ -373,7 +373,7 @@ _FX BOOLEAN Ipc_StartServer(const WCHAR *TruePath, BOOLEAN Async)
                                                 hEvent, 30 * 1000))
                         break;
 
-                    SbieApi_Log(2204, _format, _dcomlaunch, -2);
+                    AsbxApi_Log(2204, _format, _dcomlaunch, -2);
                 }
 
                 if (hEvent)
@@ -407,14 +407,14 @@ _FX DWORD Ipc_StartServer_Thread(const WCHAR *TruePath)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_StartCOM
+// AsbxDll_StartCOM
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_StartCOM(BOOLEAN Async)
+_FX BOOLEAN AsbxDll_StartCOM(BOOLEAN Async)
 {
-    if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS ||
-        Dll_ImageType == DLL_IMAGE_SANDBOXIE_DCOMLAUNCH ||
+    if (Dll_ImageType == DLL_IMAGE_ASBX_RPCSS ||
+        Dll_ImageType == DLL_IMAGE_ASBX_DCOMLAUNCH ||
         Dll_RestrictedToken) {
 
         return TRUE;
@@ -433,17 +433,17 @@ _FX BOOLEAN SbieDll_StartCOM(BOOLEAN Async)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_IsOpenCOM
+// AsbxDll_IsOpenCOM
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_IsOpenCOM(void)
+_FX BOOLEAN AsbxDll_IsOpenCOM(void)
 {
     static BOOLEAN init_flag = FALSE;
     static BOOLEAN open_flag = FALSE;
 
     if (! init_flag) {
-        ULONG mp_flags = SbieDll_MatchPath(L'i', Ipc_epmapper);
+        ULONG mp_flags = AsbxDll_MatchPath(L'i', Ipc_epmapper);
         if (PATH_IS_OPEN(mp_flags))
             open_flag = TRUE;
         init_flag = TRUE;

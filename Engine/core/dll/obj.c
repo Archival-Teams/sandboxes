@@ -70,12 +70,12 @@ _FX BOOLEAN Obj_Init(void)
 #if 0
     __sys_NtQueryObject = NtQueryObject;
 #else
-    SBIEDLL_HOOK(Obj_,NtQueryObject);
-    SBIEDLL_HOOK(Obj_,NtQueryVirtualMemory);
+    ASBXDLL_HOOK(Obj_,NtQueryObject);
+    ASBXDLL_HOOK(Obj_,NtQueryVirtualMemory);
 #endif
 
     if (!Dll_CompartmentMode) // NoDriverAssist
-    obj_use_driver_obj_lookup = SbieApi_QueryConfBool(NULL, L"UseDriverObjLookup", FALSE);
+    obj_use_driver_obj_lookup = AsbxApi_QueryConfBool(NULL, L"UseDriverObjLookup", FALSE);
 
     return TRUE;
 }
@@ -149,7 +149,7 @@ _FX NTSTATUS Obj_GetObjectName(
         wchar_t* NameBuf = (UCHAR*)ObjectName + sizeof(OBJECT_NAME_INFORMATION);
         ULONG NameLen = *Length - sizeof(OBJECT_NAME_INFORMATION);
 
-        status = SbieApi_GetFileName(ObjectHandle, NameBuf, &NameLen, NULL);
+        status = AsbxApi_GetFileName(ObjectHandle, NameBuf, &NameLen, NULL);
 
         if (NT_SUCCESS(status)) {
             info->Name.Buffer = NameBuf;

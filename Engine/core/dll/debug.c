@@ -34,14 +34,14 @@
 
 _FX void Debug_Wait()
 {
-    BOOL Found = SbieApi_QueryConfBool(NULL, L"WaitForDebuggerAll", FALSE) ||
-        SbieDll_CheckStringInList(Dll_ImageName, NULL, L"WaitForDebugger");
+    BOOL Found = AsbxApi_QueryConfBool(NULL, L"WaitForDebuggerAll", FALSE) ||
+        AsbxDll_CheckStringInList(Dll_ImageName, NULL, L"WaitForDebugger");
 
     const WCHAR *CmdLine = GetCommandLine();
     WCHAR buf[66];
     ULONG index = 0;
     while (!Found) {
-        NTSTATUS status = SbieApi_QueryConfAsIs(NULL, L"WaitForDebuggerCmdLine", index, buf, 64 * sizeof(WCHAR));
+        NTSTATUS status = AsbxApi_QueryConfAsIs(NULL, L"WaitForDebuggerCmdLine", index, buf, 64 * sizeof(WCHAR));
         ++index;
         if (NT_SUCCESS(status)) {
             if (wcsistr(CmdLine, buf) != 0) {
@@ -57,7 +57,7 @@ _FX void Debug_Wait()
             OutputDebugString(L"Waiting for Debugger\n");
             Sleep(500);
         }
-        if (!SbieApi_QueryConfBool(NULL, L"WaitForDebuggerSilent", TRUE))
+        if (!AsbxApi_QueryConfBool(NULL, L"WaitForDebuggerSilent", TRUE))
             __debugbreak();
     }
 }
@@ -81,7 +81,7 @@ _FX void Debug_Wait()
 //#define BREAK_PROC      "InstallDriverPackages"
 //#define BREAK_PROC        "MSIunzipcore"
 
-#undef  HIDE_SBIEDLL
+#undef  HIDE_ASBXDLL
 
 
 //---------------------------------------------------------------------------
@@ -111,7 +111,7 @@ static BOOL Debug_WaitForDebugEvent(
 static ULONG_PTR Debug_GetProcAddress(HMODULE hModule, const UCHAR *ProcName);
 #endif
 
-#ifdef HIDE_SBIEDLL
+#ifdef HIDE_ASBXDLL
 static NTSTATUS Debug_LdrGetDllHandle(
     WCHAR *DllPath, ULONG *DllCharacteristics,
     UNICODE_STRING *DllName, ULONG_PTR *DllHandle);
@@ -151,7 +151,7 @@ typedef ULONG_PTR (*P_GetProcAddress)(HMODULE hModule, const UCHAR *ProcName);
 static P_GetProcAddress __sys_GetProcAddress            = NULL;
 #endif
 
-#ifdef HIDE_SBIEDLL
+#ifdef HIDE_ASBXDLL
 typedef NTSTATUS (*P_LdrGetDllHandle)(
     WCHAR *DllPath, ULONG *DllCharacteristics,
     UNICODE_STRING *DllName, ULONG_PTR *DllHandle);
@@ -185,13 +185,13 @@ _FX int Debug_Init(void)
     NtRaiseHardError = (P_NtRaiseHardError)
         GetProcAddress(Dll_Ntdll, "NtRaiseHardError");
 
-    //SBIEDLL_HOOK(Debug_,NtRaiseHardError);
+    //ASBXDLL_HOOK(Debug_,NtRaiseHardError);
 
 
     RtlSetLastWin32Error = (P_RtlSetLastWin32Error)
         GetProcAddress(Dll_Ntdll, "RtlSetLastWin32Error");
 
-    //SBIEDLL_HOOK(Debug_,RtlSetLastWin32Error);
+    //ASBXDLL_HOOK(Debug_,RtlSetLastWin32Error);
 
     //
     // intercept KERNEL32 entry points
@@ -206,8 +206,8 @@ _FX int Debug_Init(void)
 
     /*if (_wcsicmp(Dll_ImageName, L"msiexec.exe") == 0) {
 
-        SBIEDLL_HOOK(Debug_,OutputDebugStringW);
-        SBIEDLL_HOOK(Debug_,OutputDebugStringA);
+        ASBXDLL_HOOK(Debug_,OutputDebugStringW);
+        ASBXDLL_HOOK(Debug_,OutputDebugStringA);
     }*/
 
     DebugActiveProcess = (P_DebugActiveProcess)
@@ -216,15 +216,15 @@ _FX int Debug_Init(void)
     WaitForDebugEvent = (P_WaitForDebugEvent)
         GetProcAddress(Dll_Kernel32, "WaitForDebugEvent");
 
-    //SBIEDLL_HOOK(Debug_,DebugActiveProcess);
-    //SBIEDLL_HOOK(Debug_,WaitForDebugEvent);
+    //ASBXDLL_HOOK(Debug_,DebugActiveProcess);
+    //ASBXDLL_HOOK(Debug_,WaitForDebugEvent);
 
 #ifdef BREAK_PROC
-    SBIEDLL_HOOK(Debug_,GetProcAddress);
+    ASBXDLL_HOOK(Debug_,GetProcAddress);
 #endif
 
-#ifdef HIDE_SBIEDLL
-    SBIEDLL_HOOK(Debug_,LdrGetDllHandle);
+#ifdef HIDE_ASBXDLL
+    ASBXDLL_HOOK(Debug_,LdrGetDllHandle);
 #endif
 
     //
@@ -328,7 +328,7 @@ ALIGNED void Debug_RtlSetLastWin32Error(ULONG err)
     if (err) {
         if (InterlockedIncrement(&InError) == 1) {
             WCHAR txt[64];
-            Sbie_snwprintf(txt, 64, L"SetErr %d\n", err);
+            Asbx_snwprintf(txt, 64, L"SetErr %d\n", err);
             OutputDebugString(txt);
             InterlockedDecrement(&InError);
         }
@@ -382,7 +382,7 @@ ALIGNED BOOL Debug_DebugActiveProcess(ULONG dwProcessId)
     ULONG err;
 
     WCHAR txt[128];
-    Sbie_snwprintf(txt, 128, L"Debug Active Process Id %d\n", dwProcessId);
+    Asbx_snwprintf(txt, 128, L"Debug Active Process Id %d\n", dwProcessId);
     OutputDebugString(txt);
     Debug_dwProcessId = dwProcessId;
 
@@ -411,7 +411,7 @@ ALIGNED BOOL Debug_WaitForDebugEvent(
     ok = __sys_WaitForDebugEvent(lpDebugEvent, dwMilliseconds);
     err = GetLastError();
 
-    Sbie_snwprintf(txt, 256, L"Debug Event %d on Process Id %d\n",
+    Asbx_snwprintf(txt, 256, L"Debug Event %d on Process Id %d\n",
         ok ? lpDebugEvent->dwDebugEventCode : 0,
         ok ? lpDebugEvent->dwProcessId : 0);
     OutputDebugString(txt);
@@ -455,7 +455,7 @@ ALIGNED ULONG_PTR Debug_GetProcAddress(HMODULE hModule, const UCHAR *ProcName)
 //---------------------------------------------------------------------------
 
 
-#ifdef HIDE_SBIEDLL
+#ifdef HIDE_ASBXDLL
 _FX NTSTATUS Debug_LdrGetDllHandle(
     WCHAR *DllPath, ULONG *DllCharacteristics,
     UNICODE_STRING *DllName, ULONG_PTR *DllHandle)
@@ -513,9 +513,9 @@ void DbgTrace(const char* format, ...)
     extern int(__cdecl *P_vsnprintf)(char *_Buffer, size_t Count, const char * const, va_list Args);
     P_vsnprintf(tmp1, sizeof(tmp1), format, va_args);
 
-    Sbie_snwprintf((WCHAR *)tmp2, sizeof(tmp2)/sizeof(WCHAR), L"%S", tmp1);
+    Asbx_snwprintf((WCHAR *)tmp2, sizeof(tmp2)/sizeof(WCHAR), L"%S", tmp1);
 
-    SbieApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, tmp2);
+    AsbxApi_MonitorPutMsg(MONITOR_OTHER | MONITOR_TRACE, tmp2);
 
     va_end(va_args);
 }

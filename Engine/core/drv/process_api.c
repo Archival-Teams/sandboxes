@@ -215,12 +215,12 @@ _FX NTSTATUS Process_Api_Query(PROCESS *proc, ULONG64 *parms)
     KIRQL irql;
 
     //
-    // this is the first SbieApi call by AsbxDll
+    // this is the first AsbxApi call by AsbxDll
     //
 
-    if (proc && !proc->sbiedll_loaded) {
+    if (proc && !proc->asbxdll_loaded) {
 
-        proc->sbiedll_loaded = TRUE;
+        proc->asbxdll_loaded = TRUE;
 
         //
         // On windows 10 it was observed that the PCA service is assigning its job 
@@ -369,48 +369,48 @@ _FX NTSTATUS Process_Api_QueryInfo(PROCESS *proc, ULONG64 *parms)
 
             if (!proc->bHostInject)
             {
-                flags = SBIE_FLAG_VALID_PROCESS;
+                flags = ASBX_FLAG_VALID_PROCESS;
 
                 if (proc->forced_process)
-                    flags |= SBIE_FLAG_FORCED_PROCESS;
+                    flags |= ASBX_FLAG_FORCED_PROCESS;
                 if (proc->is_start_exe)
-                    flags |= SBIE_FLAG_PROCESS_IS_START_EXE;
+                    flags |= ASBX_FLAG_PROCESS_IS_START_EXE;
                 if (proc->parent_was_start_exe)
-                    flags |= SBIE_FLAG_PARENT_WAS_START_EXE;
+                    flags |= ASBX_FLAG_PARENT_WAS_START_EXE;
                 if (proc->drop_rights)
-                    flags |= SBIE_FLAG_DROP_RIGHTS;
+                    flags |= ASBX_FLAG_DROP_RIGHTS;
                 if (proc->rights_dropped)
-                    flags |= SBIE_FLAG_RIGHTS_DROPPED;
+                    flags |= ASBX_FLAG_RIGHTS_DROPPED;
                 if (proc->box->fake_admin)
-                    flags |= SBIE_FLAG_FAKE_ADMIN;
+                    flags |= ASBX_FLAG_FAKE_ADMIN;
                 if (proc->untouchable)
-                    flags |= SBIE_FLAG_PROTECTED_PROCESS;
-                if (proc->image_sbie)
-                    flags |= SBIE_FLAG_IMAGE_FROM_SBIE_DIR;
+                    flags |= ASBX_FLAG_PROTECTED_PROCESS;
+                if (proc->image_asbx)
+                    flags |= ASBX_FLAG_IMAGE_FROM_ASBX_DIR;
                 if (proc->image_from_box)
-                    flags |= SBIE_FLAG_IMAGE_FROM_SANDBOX;
+                    flags |= ASBX_FLAG_IMAGE_FROM_SANDBOX;
                 if (proc->in_pca_job)
-                    flags |= SBIE_FLAG_PROCESS_IN_PCA_JOB;
+                    flags |= ASBX_FLAG_PROCESS_IN_PCA_JOB;
                 if (proc->in_app_pkg)
-                    flags |= SBIE_FLAG_PROCESS_IN_APP_PKG;
+                    flags |= ASBX_FLAG_PROCESS_IN_APP_PKG;
 
                 if (proc->create_console_flag == 'S')
-                    flags |= SBIE_FLAG_CREATE_CONSOLE_SHOW;
+                    flags |= ASBX_FLAG_CREATE_CONSOLE_SHOW;
                 else if (proc->create_console_flag == 'H')
-                    flags |= SBIE_FLAG_CREATE_CONSOLE_HIDE;
+                    flags |= ASBX_FLAG_CREATE_CONSOLE_HIDE;
 
                 if (proc->open_all_win_classes)
-                    flags |= SBIE_FLAG_OPEN_ALL_WIN_CLASS;
+                    flags |= ASBX_FLAG_OPEN_ALL_WIN_CLASS;
                 extern ULONG Syscall_MaxIndex32;
                 if (Syscall_MaxIndex32 != 0)
-                    flags |= SBIE_FLAG_WIN32K_HOOKABLE;
+                    flags |= ASBX_FLAG_WIN32K_HOOKABLE;
 
                 if (proc->bAppCompartment)
-                    flags |= SBIE_FLAG_APP_COMPARTMENT;
+                    flags |= ASBX_FLAG_APP_COMPARTMENT;
             }
             else
             {
-                flags = SBIE_FLAG_HOST_INJECT_PROCESS;
+                flags = ASBX_FLAG_HOST_INJECT_PROCESS;
             }
 
             ProbeForWrite(args->info_data.val, sizeof(ULONG64), sizeof(ULONG64));

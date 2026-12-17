@@ -251,7 +251,7 @@ ALIGNED BOOL Hook_Privilege(void)
 {
     BOOL hook_success = TRUE;
 
-#ifndef SANDBOXIECRYPTO
+#ifndef ASBXCRYPTO
     HOOK_WIN32(RtlAdjustPrivilege);
 #endif
     HOOK_WIN32(AccessCheckByType);

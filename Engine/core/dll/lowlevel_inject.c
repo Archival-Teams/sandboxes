@@ -83,21 +83,21 @@ typedef PVOID (*P_VirtualAlloc2)(
 // Functions
 //---------------------------------------------------------------------------
 
-SBIEDLL_EXPORT  HANDLE SbieDll_InjectLow_SendHandle(HANDLE hProcess);
+ASBXDLL_EXPORT  HANDLE AsbxDll_InjectLow_SendHandle(HANDLE hProcess);
 
-void *SbieDll_InjectLow_CopyCode(
+void *AsbxDll_InjectLow_CopyCode(
 	HANDLE hProcess, SIZE_T total_size, SIZE_T lowLevel_size, const void* lowLevel_ptr
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
 #endif
 );
-BOOLEAN SbieDll_InjectLow_BuildTramp(
+BOOLEAN AsbxDll_InjectLow_BuildTramp(
 	BOOLEAN long_diff, UCHAR *code, ULONG_PTR addr
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
 #endif
 );
-void *SbieDll_InjectLow_CopySyscalls(HANDLE hProcess, BOOLEAN is_wow64
+void *AsbxDll_InjectLow_CopySyscalls(HANDLE hProcess, BOOLEAN is_wow64
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
 #endif
@@ -107,13 +107,13 @@ void* InjectLow_AllocMemory(HANDLE hProcess, SIZE_T size, BOOLEAN executable
 	, BOOLEAN use_arm64ec
 #endif
 );
-BOOLEAN SbieDll_InjectLow_CopyData(
+BOOLEAN AsbxDll_InjectLow_CopyData(
 	HANDLE hProcess, void *remote_addr, void *local_data);
 #ifdef _WIN64
-BOOLEAN SbieDll_Has32BitJumpHorizon(void * target, void * detour);
-void * SbieDll_InjectLow_getPage(HANDLE hProcess, void *remote_addr);
+BOOLEAN AsbxDll_Has32BitJumpHorizon(void * target, void * detour);
+void * AsbxDll_InjectLow_getPage(HANDLE hProcess, void *remote_addr);
 #endif
-BOOLEAN SbieDll_InjectLow_WriteJump(
+BOOLEAN AsbxDll_InjectLow_WriteJump(
 	HANDLE hProcess, void *remote_addr, BOOLEAN long_diff
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
@@ -129,16 +129,16 @@ ULONG Hook_GetSysCallFunc(ULONG* aCode, void** pHandleStubHijack);
 //---------------------------------------------------------------------------
 
 
-void *m_sbielow_ptr = NULL;
-ULONG m_sbielow_len = 0;
+void *m_asbxlow_ptr = NULL;
+ULONG m_asbxlow_len = 0;
 //adding two offsets variables to replace the "head" and "tail" dependency
-ULONG m_sbielow_start_offset = 0;
-ULONG m_sbielow_data_offset = 0;
+ULONG m_asbxlow_start_offset = 0;
+ULONG m_asbxlow_data_offset = 0;
 
 #ifdef _WIN64
-void *m_sbielow32_ptr = NULL;
-ULONG m_sbielow32_len = 0;
-ULONG m_sbielow32_detour_offset = 0;
+void *m_asbxlow32_ptr = NULL;
+ULONG m_asbxlow32_len = 0;
+ULONG m_asbxlow32_detour_offset = 0;
 #endif
 
 ULONG *m_syscall_data = NULL;
@@ -157,14 +157,14 @@ P_VirtualAlloc2 __sys_VirtualAlloc2 = NULL;
 
 
 //---------------------------------------------------------------------------
-// SbieDll_InjectLow_LoadLow
+// AsbxDll_InjectLow_LoadLow
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_InjectLow_LoadLow(BOOLEAN arch_64bit, void **sbielow_ptr, ULONG *sbielow_len, ULONG *start_offset, ULONG* data_offset, ULONG* detour_offset)
+_FX ULONG AsbxDll_InjectLow_LoadLow(BOOLEAN arch_64bit, void **asbxlow_ptr, ULONG *asbxlow_len, ULONG *start_offset, ULONG* data_offset, ULONG* detour_offset)
 {
     //
-    // lock the SbieLow resource (embedded within the AsbxSvc executable,
+    // lock the AsbxLow resource (embedded within the AsbxSvc executable,
     // see lowlevel.rc) and find the offset to executable code, and length
     //
 
@@ -229,8 +229,8 @@ _FX ULONG SbieDll_InjectLow_LoadLow(BOOLEAN arch_64bit, void **sbielow_ptr, ULON
 
     section = IMAGE_FIRST_SECTION(nt_hdrs);
     if (nt_hdrs->FileHeader.NumberOfSections < 2) return errlvl;
-    if (strncmp((char *)section[0].Name, SBIELOW_INJECTION_SECTION, strlen(SBIELOW_INJECTION_SECTION)) ||
-        strncmp((char *)section[zzzzz].Name, SBIELOW_SYMBOL_SECTION, strlen(SBIELOW_SYMBOL_SECTION))) {
+    if (strncmp((char *)section[0].Name, ASBXLOW_INJECTION_SECTION, strlen(ASBXLOW_INJECTION_SECTION)) ||
+        strncmp((char *)section[zzzzz].Name, ASBXLOW_SYMBOL_SECTION, strlen(ASBXLOW_SYMBOL_SECTION))) {
 		return errlvl;
     }
 
@@ -240,8 +240,8 @@ _FX ULONG SbieDll_InjectLow_LoadLow(BOOLEAN arch_64bit, void **sbielow_ptr, ULON
     if(data_offset) *data_offset = (ULONG)(targets->data - imageBase - section[0].VirtualAddress);
 	if(detour_offset) *detour_offset = (ULONG)(targets->detour - imageBase - section[0].VirtualAddress);
 
-    *sbielow_ptr = bindata + section[0].PointerToRawData; //Old version: head;
-    *sbielow_len = section[0].SizeOfRawData; //Old version: (ULONG)(ULONG_PTR)(tail - head);
+    *asbxlow_ptr = bindata + section[0].PointerToRawData; //Old version: head;
+    *asbxlow_len = section[0].SizeOfRawData; //Old version: (ULONG)(ULONG_PTR)(tail - head);
 
 	return 0;
 }
@@ -252,14 +252,14 @@ _FX ULONG SbieDll_InjectLow_LoadLow(BOOLEAN arch_64bit, void **sbielow_ptr, ULON
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_InjectLow_InitHelper()
+_FX ULONG AsbxDll_InjectLow_InitHelper()
 {
 #ifdef _WIN64
-	ULONG errlvl = SbieDll_InjectLow_LoadLow(TRUE, &m_sbielow_ptr, &m_sbielow_len, &m_sbielow_start_offset, &m_sbielow_data_offset, NULL);
+	ULONG errlvl = AsbxDll_InjectLow_LoadLow(TRUE, &m_asbxlow_ptr, &m_asbxlow_len, &m_asbxlow_start_offset, &m_asbxlow_data_offset, NULL);
 	if(!errlvl)
-		errlvl = SbieDll_InjectLow_LoadLow(FALSE, &m_sbielow32_ptr, &m_sbielow32_len, NULL, NULL, &m_sbielow32_detour_offset);
+		errlvl = AsbxDll_InjectLow_LoadLow(FALSE, &m_asbxlow32_ptr, &m_asbxlow32_len, NULL, NULL, &m_asbxlow32_detour_offset);
 #else
-	ULONG errlvl = SbieDll_InjectLow_LoadLow(FALSE, &m_sbielow_ptr, &m_sbielow_len, &m_sbielow_start_offset, &m_sbielow_data_offset, NULL);
+	ULONG errlvl = AsbxDll_InjectLow_LoadLow(FALSE, &m_asbxlow_ptr, &m_asbxlow_len, &m_asbxlow_start_offset, &m_asbxlow_data_offset, NULL);
 #endif
 	if (errlvl)
 		return errlvl;
@@ -279,7 +279,7 @@ _FX ULONG SbieDll_InjectLow_InitHelper()
 
 	//
 	// for x64 on arm64 we need the EC version of LdrInitializeThunk as well as VirtualAlloc2, 
-	// if those are missing we will only fail SbieDll_InjectLow for x64 processes on arm64
+	// if those are missing we will only fail AsbxDll_InjectLow for x64 processes on arm64
 	//
 
 	WCHAR path[MAX_PATH];
@@ -307,11 +307,11 @@ _FX ULONG SbieDll_InjectLow_InitHelper()
 #if defined(_M_ARM64) || defined(_M_ARM64EC)
 
 //---------------------------------------------------------------------------
-// SbieDll_FindFirstSysCallFunc
+// AsbxDll_FindFirstSysCallFunc
 //---------------------------------------------------------------------------
 
 
-_FX ULONG* SbieDll_FindFirstSysCallFunc(ULONG* aCode, void** pHandleStubHijack)
+_FX ULONG* AsbxDll_FindFirstSysCallFunc(ULONG* aCode, void** pHandleStubHijack)
 {
 	//
 	// Scan the ntdll.dll/win32u.dll from its base up to 16mb max 
@@ -330,11 +330,11 @@ _FX ULONG* SbieDll_FindFirstSysCallFunc(ULONG* aCode, void** pHandleStubHijack)
 }
 
 //---------------------------------------------------------------------------
-// SbieDll_GetEcExitThunkPtr
+// AsbxDll_GetEcExitThunkPtr
 //---------------------------------------------------------------------------
 
 
-_FX void* SbieDll_GetEcExitThunkPtr(void* HandleStubHijack)
+_FX void* AsbxDll_GetEcExitThunkPtr(void* HandleStubHijack)
 {
     UCHAR* ptr = (UCHAR*)HandleStubHijack;
 
@@ -371,11 +371,11 @@ _FX void* SbieDll_GetEcExitThunkPtr(void* HandleStubHijack)
 #endif
 
 //---------------------------------------------------------------------------
-// SbieDll_GetSysCallOffset
+// AsbxDll_GetSysCallOffset
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_GetSysCallOffset(const ULONG *SyscallPtr, ULONG syscall_index)
+_FX ULONG AsbxDll_GetSysCallOffset(const ULONG *SyscallPtr, ULONG syscall_index)
 {
     ULONG SyscallNum;
 
@@ -400,13 +400,13 @@ _FX ULONG SbieDll_GetSysCallOffset(const ULONG *SyscallPtr, ULONG syscall_index)
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
+_FX ULONG AsbxDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 {
-	const WCHAR *_SbieDll = L"\\" SBIEDLL L".dll";
-	WCHAR sbie_home[512];
+	const WCHAR *_AsbxDll = L"\\" ASBXDLL L".dll";
+	WCHAR asbx_home[512];
 	ULONG status;
 	ULONG len;
-	SBIELOW_EXTRA_DATA *extra;
+	ASBXLOW_EXTRA_DATA *extra;
 	WCHAR *ptr;
 	ULONG *syscall_data;
 #ifdef _M_ARM64
@@ -418,19 +418,19 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 	//
 
 	/*if (1) {
-		GetSystemDirectory(sbie_home, 512);
+		GetSystemDirectory(asbx_home, 512);
 	}
 	else */
 	if (drv_init)
 	{
-		status = SbieApi_GetHomePath(NULL, 0, sbie_home, 512);
+		status = AsbxApi_GetHomePath(NULL, 0, asbx_home, 512);
 		if (status != 0)
 			return status;
 	}
 	else
 	{
-		GetModuleFileName(Dll_Instance, sbie_home, 512);
-		ptr = wcsrchr(sbie_home, L'\\');
+		GetModuleFileName(Dll_Instance, asbx_home, 512);
+		ptr = wcsrchr(asbx_home, L'\\');
 		if (ptr)
 			*ptr = L'\0';
 	}
@@ -456,7 +456,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 		// Get a full sys call list from the driver
 		//
 
-		status = SbieApi_Call(API_QUERY_SYSCALLS, 1, (ULONG_PTR)syscall_data);
+		status = AsbxApi_Call(API_QUERY_SYSCALLS, 1, (ULONG_PTR)syscall_data);
 		if (status != 0)
 			return status;
 
@@ -499,7 +499,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 
 		ULONG64 EcExitThunkPtr;
 
-		struct SBIELOW_EXTRA_DATA {
+		struct ASBXLOW_EXTRA_DATA {
 			// ...
 		}			extra_data; // 52 bytes
 
@@ -510,9 +510,9 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 
 		wchar_t KernelDll_str[13]		= L"kernel32.dll";
 
-		wchar_t NativeSbieDll_str[]		= L"...\\AsbxDll.dll";
-		wchar_t Arm64ecSbieDll_str[]	= L"...\\64\\AsbxDll.dll";
-		wchar_t Wow64SbieDll_str[]		= L"...\\32\\AsbxDll.dll";
+		wchar_t NativeAsbxDll_str[]		= L"...\\AsbxDll.dll";
+		wchar_t Arm64ecAsbxDll_str[]	= L"...\\64\\AsbxDll.dll";
+		wchar_t Wow64AsbxDll_str[]		= L"...\\32\\AsbxDll.dll";
 
 		struct INJECT_DATA {
 			// ...
@@ -525,7 +525,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 	// by us here on top of what the driver returned
 	//
 
-	extra = (SBIELOW_EXTRA_DATA *)((ULONG_PTR)syscall_data + len);
+	extra = (ASBXLOW_EXTRA_DATA *)((ULONG_PTR)syscall_data + len);
 
 	syscall_data[1] = len;
 
@@ -533,7 +533,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 	// write an ASCII string for LdrLoadDll (see core/low/inject.c)
 	//
 
-	ptr = (WCHAR *)((ULONG_PTR)extra + sizeof(SBIELOW_EXTRA_DATA));
+	ptr = (WCHAR *)((ULONG_PTR)extra + sizeof(ASBXLOW_EXTRA_DATA));
 
 	strcpy((char *)ptr, "LdrLoadDll");
 
@@ -613,33 +613,33 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 	// append paths for native and wow64 AsbxDll to the syscall buffer
 	//
 
-	wcscpy(ptr, sbie_home);
-	wcscat(ptr, _SbieDll);
+	wcscpy(ptr, asbx_home);
+	wcscat(ptr, _AsbxDll);
 
 	len = (ULONG)wcslen(ptr);
-	extra->NativeSbieDll_offset = ULONG_DIFF(ptr, extra);
-	extra->NativeSbieDll_length = len * sizeof(WCHAR);
+	extra->NativeAsbxDll_offset = ULONG_DIFF(ptr, extra);
+	extra->NativeAsbxDll_length = len * sizeof(WCHAR);
 	ptr += len + 1;
 
 #ifdef _M_ARM64
-	wcscpy(ptr, sbie_home);
+	wcscpy(ptr, asbx_home);
 	wcscat(ptr, L"\\64");
-	wcscat(ptr, _SbieDll);
+	wcscat(ptr, _AsbxDll);
 
 	len = (ULONG)wcslen(ptr);
-	extra->Arm64ecSbieDll_offset = ULONG_DIFF(ptr, extra);
-	extra->Arm64ecSbieDll_length = len * sizeof(WCHAR);
+	extra->Arm64ecAsbxDll_offset = ULONG_DIFF(ptr, extra);
+	extra->Arm64ecAsbxDll_length = len * sizeof(WCHAR);
 	ptr += len + 1;
 #endif
 
 #ifdef _WIN64
-	wcscpy(ptr, sbie_home);
+	wcscpy(ptr, asbx_home);
 	wcscat(ptr, L"\\32");
-	wcscat(ptr, _SbieDll);
+	wcscat(ptr, _AsbxDll);
 
 	len = (ULONG)wcslen(ptr);
-	extra->Wow64SbieDll_offset = ULONG_DIFF(ptr, extra);
-	extra->Wow64SbieDll_length = len * sizeof(WCHAR);
+	extra->Wow64AsbxDll_offset = ULONG_DIFF(ptr, extra);
+	extra->Wow64AsbxDll_length = len * sizeof(WCHAR);
 	ptr += len + 1;
 #endif _WIN64
 
@@ -686,14 +686,14 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 		//
 
 		void* HandleStubHijack = NULL;
-		ULONG* aCode = SbieDll_FindFirstSysCallFunc((ULONG*)Dll_Ntdll, &HandleStubHijack);
+		ULONG* aCode = AsbxDll_FindFirstSysCallFunc((ULONG*)Dll_Ntdll, &HandleStubHijack);
 
 		if (aCode == NULL) {
-			SbieApi_Log(2303, L"syscall, wrappers not found");
+			AsbxApi_Log(2303, L"syscall, wrappers not found");
 			return STATUS_SUCCESS; // we will fail process creation for ec processes later
 		}
 
-		void* EcExitThunkPtr = SbieDll_GetEcExitThunkPtr(HandleStubHijack);
+		void* EcExitThunkPtr = AsbxDll_GetEcExitThunkPtr(HandleStubHijack);
 
 		//
 		// create the syscall EC data from the ntdll.sll's syscall wrapper functions
@@ -708,7 +708,7 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 			if (SyscallNum == -1)
 				continue;
 
-			if (SbieDll_GetSysCallOffset(SyscallPtr, SyscallNum)) {
+			if (AsbxDll_GetSysCallOffset(SyscallPtr, SyscallNum)) {
 
 				SyscallPtrEC[0] = SyscallNum;
 				SyscallPtrEC[1] = ULONG_DIFF(aCode, Dll_Ntdll);
@@ -775,12 +775,12 @@ _FX ULONG SbieDll_InjectLow_InitSyscalls(BOOLEAN drv_init)
 //---------------------------------------------------------------------------
 
 
-_FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_handle)
+_FX ULONG AsbxDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_handle)
 {
 	//SVC_PROCESS_MSG *msg = (SVC_PROCESS_MSG *)_msg;
 	ULONG errlvl = 0;
 
-	SBIELOW_DATA lowdata;
+	ASBXLOW_DATA lowdata;
 	memset(&lowdata, 0, sizeof(lowdata));
 
 	lowdata.flags.init_flags = init_flags;
@@ -831,7 +831,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	//
 	// verify all aspects of initialization were successful
 	//
-	if ((!m_sbielow_ptr) || (!m_syscall_data)
+	if ((!m_asbxlow_ptr) || (!m_syscall_data)
 #ifdef _M_ARM64
 			|| (lowdata.flags.is_arm64ec && ((!m_LdrInitializeThunkEC) || (!__sys_VirtualAlloc2) || (!m_syscall_ec_data)))
 #endif
@@ -888,7 +888,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 
 	//
 	// on 64-bit Windows 8, there might be a difference of more than
-	// 2GB bytes between ntdll and the injected SbieLow, which requires
+	// 2GB bytes between ntdll and the injected AsbxLow, which requires
 	// use of longer jump sequences than the 5-byte 0xE9 relative jump
 	//
 	if (Dll_Windows >= 10) {
@@ -912,12 +912,12 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 #ifdef _WIN64 
 	BOOLEAN use_jump_Table = FALSE;
 	if(use_jump_Table)
-		lowLevel_size = m_sbielow_len + sizeof(SBIELOW_J_TABLE) + 0x400;
+		lowLevel_size = m_asbxlow_len + sizeof(ASBXLOW_J_TABLE) + 0x400;
 	else
 #endif
-		lowLevel_size = m_sbielow_len;
+		lowLevel_size = m_asbxlow_len;
 		
-	void *remote_addr = SbieDll_InjectLow_CopyCode(hProcess, lowLevel_size, m_sbielow_len, m_sbielow_ptr
+	void *remote_addr = AsbxDll_InjectLow_CopyCode(hProcess, lowLevel_size, m_asbxlow_len, m_asbxlow_ptr
 #ifdef _M_ARM64
 		, (BOOLEAN)lowdata.flags.is_arm64ec
 #endif
@@ -963,7 +963,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 		// when this is a 32 bit process running under WoW64, we need to inject also some 32 bit code
 		//
 
-		void* remote_addr32 = SbieDll_InjectLow_CopyCode(hProcess, m_sbielow32_len, m_sbielow32_len, m_sbielow32_ptr
+		void* remote_addr32 = AsbxDll_InjectLow_CopyCode(hProcess, m_asbxlow32_len, m_asbxlow32_len, m_asbxlow32_ptr
 #ifdef _M_ARM64
 			, FALSE
 #endif
@@ -972,10 +972,10 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 		if (remote_addr32) {
 
 			ULONG protect;
-			BOOL vm_ok = VirtualProtectEx(hProcess, remote_addr32, m_sbielow32_len,
+			BOOL vm_ok = VirtualProtectEx(hProcess, remote_addr32, m_asbxlow32_len,
 				PAGE_EXECUTE_READ, &protect);
 			if (vm_ok) {
-				lowdata.ptr_32bit_detour = (ULONG64)((UCHAR*)remote_addr32 + m_sbielow32_detour_offset);
+				lowdata.ptr_32bit_detour = (ULONG64)((UCHAR*)remote_addr32 + m_asbxlow32_detour_offset);
 			}
 		}
 
@@ -989,7 +989,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 #ifndef _M_ARM64
 #ifdef _WIN64
 	lowdata.flags.long_diff = 1;
-	if (SbieDll_Has32BitJumpHorizon((void *)m_LdrInitializeThunk, remote_addr)) {
+	if (AsbxDll_Has32BitJumpHorizon((void *)m_LdrInitializeThunk, remote_addr)) {
 		lowdata.flags.long_diff = 0;
 	}
 #else
@@ -1004,21 +1004,21 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 		//
 
 		lowdata.api_device_handle = (ULONG64)(ULONG_PTR)
-			SbieDll_InjectLow_SendHandle(hProcess);
+			AsbxDll_InjectLow_SendHandle(hProcess);
 		if (!lowdata.api_device_handle) {
 
 			errlvl = 0x22;
 			goto finish;
 		}
 
-		lowdata.api_sbiedrv_ctlcode = API_SBIEDRV_CTLCODE;
+		lowdata.api_asbxdrv_ctlcode = API_ASBXDRV_CTLCODE;
 
 		lowdata.api_invoke_syscall = API_INVOKE_SYSCALL;
 	}
 
 	//
 	// the driver sent us a copy of some functions from ntdll in the
-	// syscall_data buffer, copy that code to SbieLow through the
+	// syscall_data buffer, copy that code to AsbxLow through the
 	// lowdata area (see also core/drv/syscall.c and core/low/lowdata.h)
 	//
 
@@ -1029,23 +1029,23 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	// lowdata.NtProtectVirtualMemory_code
 
 	//
-	// allocate space for and write the lowlevel (SbieLow) code
+	// allocate space for and write the lowlevel (AsbxLow) code
 	// and copy code at LdrInitializeThunk from target process
 	//
 
 #ifdef _WIN64
 	if(use_jump_Table)
-		lowdata.Sbie64bitJumpTable = (SBIELOW_J_TABLE *)((ULONG_PTR)remote_addr + m_sbielow_len + 0x400); //(0x400 - (m_sbielow_len & 0x3ff))+ m_sbielow_len;
+		lowdata.Asbx64bitJumpTable = (ASBXLOW_J_TABLE *)((ULONG_PTR)remote_addr + m_asbxlow_len + 0x400); //(0x400 - (m_asbxlow_len & 0x3ff))+ m_asbxlow_len;
 #endif
 
 	//
 	// remove hard coded data block offset 
 	ULONG_PTR tramp_remote_addr =   // calculate address in remote process
 		(ULONG_PTR)remote_addr
-		+ m_sbielow_data_offset     // offset of args area
-		+ FIELD_OFFSET(SBIELOW_DATA, LdrInitializeThunk_tramp);
+		+ m_asbxlow_data_offset     // offset of args area
+		+ FIELD_OFFSET(ASBXLOW_DATA, LdrInitializeThunk_tramp);
 
-	if (!SbieDll_InjectLow_BuildTramp(lowdata.flags.long_diff == 1,
+	if (!AsbxDll_InjectLow_BuildTramp(lowdata.flags.long_diff == 1,
 		lowdata.LdrInitializeThunk_tramp, tramp_remote_addr
 #ifdef _M_ARM64
 			, (BOOLEAN)lowdata.flags.is_arm64ec
@@ -1053,7 +1053,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 		)) {
 
 		//UCHAR *code = lowdata.LdrInitializeThunk_tramp;
-		//SbieApi_LogEx(msg->session_id, 2335,
+		//AsbxApi_LogEx(msg->session_id, 2335,
 		//	L"%S [%02X %02X %02X %02X %02X %02X"
 		//	L" %02X %02X %02X %02X %02X %02X]",
 		//	msg->process_name,
@@ -1070,7 +1070,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	// copy the syscall data buffer (m_syscall_data) to target process
 	//
 
-	void* remote_syscall_data = SbieDll_InjectLow_CopySyscalls(hProcess, (BOOLEAN)lowdata.flags.is_wow64
+	void* remote_syscall_data = AsbxDll_InjectLow_CopySyscalls(hProcess, (BOOLEAN)lowdata.flags.is_wow64
 #ifdef _M_ARM64
 		, (BOOLEAN)lowdata.flags.is_arm64ec
 #endif
@@ -1087,7 +1087,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	// write lowdata parameter area, including the converted trampoline
 	// code, into target process, and make it execute-read
 	//
-	if (!SbieDll_InjectLow_CopyData(hProcess, remote_addr, &lowdata)) {
+	if (!AsbxDll_InjectLow_CopyData(hProcess, remote_addr, &lowdata)) {
 
 		errlvl = 0x66;
 		goto finish;
@@ -1099,7 +1099,7 @@ _FX ULONG SbieDll_InjectLow(HANDLE hProcess, ULONG init_flags, BOOLEAN dup_drv_h
 	//
 	// Removed hard coded dependency on (.HEAD.00). No longer need to add 8 to
 	// the remote_addr
-	if (!SbieDll_InjectLow_WriteJump(hProcess, (UCHAR *)remote_addr + m_sbielow_start_offset, lowdata.flags.long_diff == 1
+	if (!AsbxDll_InjectLow_WriteJump(hProcess, (UCHAR *)remote_addr + m_asbxlow_start_offset, lowdata.flags.long_diff == 1
 #ifdef _M_ARM64
 		, (BOOLEAN)lowdata.flags.is_arm64ec
 #endif
@@ -1172,7 +1172,7 @@ _FX void* InjectLow_AllocMemory(HANDLE hProcess, SIZE_T size, BOOLEAN executable
 //---------------------------------------------------------------------------
 
 
-_FX HANDLE SbieDll_InjectLow_SendHandle(HANDLE hProcess)
+_FX HANDLE AsbxDll_InjectLow_SendHandle(HANDLE hProcess)
 {
 	NTSTATUS status;
 	HANDLE HandleLocal, HandleRemote;
@@ -1219,7 +1219,7 @@ _FX HANDLE SbieDll_InjectLow_SendHandle(HANDLE hProcess)
 //---------------------------------------------------------------------------
 
 
-_FX void *SbieDll_InjectLow_CopyCode(HANDLE hProcess, SIZE_T total_size, SIZE_T lowLevel_size, const void* lowLevel_ptr
+_FX void *AsbxDll_InjectLow_CopyCode(HANDLE hProcess, SIZE_T total_size, SIZE_T lowLevel_size, const void* lowLevel_ptr
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
 #endif
@@ -1234,7 +1234,7 @@ _FX void *SbieDll_InjectLow_CopyCode(HANDLE hProcess, SIZE_T total_size, SIZE_T 
 	if (remote_addr) {
 
 		//
-		// copy SbieLow into the allocated region in the new process
+		// copy AsbxLow into the allocated region in the new process
 		//
 
 		SIZE_T len1 = lowLevel_size;
@@ -1258,7 +1258,7 @@ _FX void *SbieDll_InjectLow_CopyCode(HANDLE hProcess, SIZE_T total_size, SIZE_T 
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_InjectLow_BuildTramp(
+_FX BOOLEAN AsbxDll_InjectLow_BuildTramp(
 	BOOLEAN long_diff, UCHAR *code, ULONG_PTR addr
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
@@ -1291,7 +1291,7 @@ _FX BOOLEAN SbieDll_InjectLow_BuildTramp(
 	//
 	// a simple E9 relative JMP five byte instruction in most cases,
 	// a slightly longer seven byte version in case there is a long
-	// distance between ntdll and SbieLow, i.e. on 64-bit Windows 8
+	// distance between ntdll and AsbxLow, i.e. on 64-bit Windows 8
 	//
 
 #ifdef _WIN64
@@ -1369,7 +1369,7 @@ _FX BOOLEAN SbieDll_InjectLow_BuildTramp(
 	// LdrInitializeThunk, which jumps back to the real LdrInitializeThunk
 	//
 	// note that on Windows 8 the difference between the address of
-	// LdrInitializeThunk in the 64-bit ntdll and where SbieLow was copied
+	// LdrInitializeThunk in the 64-bit ntdll and where AsbxLow was copied
 	// may be greater than 32-bit, so we use JMP QWORD rather than the
 	// 5-byte 0xE9 relative JMP
 	//
@@ -1413,7 +1413,7 @@ _FX BOOLEAN SbieDll_InjectLow_BuildTramp(
 //---------------------------------------------------------------------------
 
 
-_FX void *SbieDll_InjectLow_CopySyscalls(HANDLE hProcess, BOOLEAN is_wow64
+_FX void *AsbxDll_InjectLow_CopySyscalls(HANDLE hProcess, BOOLEAN is_wow64
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
 #endif
@@ -1459,23 +1459,23 @@ _FX void *SbieDll_InjectLow_CopySyscalls(HANDLE hProcess, BOOLEAN is_wow64
 //---------------------------------------------------------------------------
 
 
-_FX BOOLEAN SbieDll_InjectLow_CopyData(
+_FX BOOLEAN AsbxDll_InjectLow_CopyData(
 	HANDLE hProcess, void *remote_addr, void *local_data)
 {
 	//
-	// copy SBIELOW_DATA data into the area reserved within SbieLow
-	// (i.e. at offset SBIELOW_DATA_OFFSET) in the new process
+	// copy ASBXLOW_DATA data into the area reserved within AsbxLow
+	// (i.e. at offset ASBXLOW_DATA_OFFSET) in the new process
 	//
 
-	void *data_addr = (void *)((ULONG_PTR)remote_addr + m_sbielow_data_offset);
-	SIZE_T len1 = sizeof(SBIELOW_DATA);
+	void *data_addr = (void *)((ULONG_PTR)remote_addr + m_asbxlow_data_offset);
+	SIZE_T len1 = sizeof(ASBXLOW_DATA);
 	SIZE_T len2 = 0;
 	BOOL vm_ok = WriteProcessMemory(
 		hProcess, data_addr, local_data, len1, &len2);
 	if (vm_ok && len1 == len2) {
 
 		ULONG protect;
-		vm_ok = VirtualProtectEx(hProcess, remote_addr, m_sbielow_len,
+		vm_ok = VirtualProtectEx(hProcess, remote_addr, m_asbxlow_len,
 			PAGE_EXECUTE_READ, &protect);
 		if (vm_ok) {
 			return TRUE;
@@ -1488,7 +1488,7 @@ _FX BOOLEAN SbieDll_InjectLow_CopyData(
 #ifndef _M_ARM64
 #ifdef _WIN64
 
-_FX BOOLEAN SbieDll_Has32BitJumpHorizon(void * target, void * detour)
+_FX BOOLEAN AsbxDll_Has32BitJumpHorizon(void * target, void * detour)
 {
 	ULONG_PTR diff;
 	long long delta;
@@ -1502,7 +1502,7 @@ _FX BOOLEAN SbieDll_Has32BitJumpHorizon(void * target, void * detour)
 	return FALSE;
 }
 
-_FX void * SbieDll_InjectLow_getPage(HANDLE hProcess, void *remote_addr)
+_FX void * AsbxDll_InjectLow_getPage(HANDLE hProcess, void *remote_addr)
 {
 	SIZE_T mySize;
 	ULONG_PTR tempAddr;
@@ -1542,7 +1542,7 @@ _FX void * SbieDll_InjectLow_getPage(HANDLE hProcess, void *remote_addr)
 
 	if (myTable) {
 		mySize = 0;
-		if (SbieDll_Has32BitJumpHorizon(myTable, func)) {
+		if (AsbxDll_Has32BitJumpHorizon(myTable, func)) {
 			WriteProcessMemory(hProcess, myTable, &remote_addr, 8, &mySize);
 			/*
 			sprintf(buffer,"myPage = %p, kernel32 = %p, ntdll = %p\n",myTable,myKernel32,myNtDll);
@@ -1611,13 +1611,13 @@ _FX void * SbieDll_InjectLow_getPage(HANDLE hProcess, void *remote_addr)
 //---------------------------------------------------------------------------
 // InjectLow_WriteJump
 //---------------------------------------------------------------------------
-_FX BOOLEAN SbieDll_InjectLow_WriteJump(HANDLE hProcess, void *remote_addr, BOOLEAN long_diff
+_FX BOOLEAN AsbxDll_InjectLow_WriteJump(HANDLE hProcess, void *remote_addr, BOOLEAN long_diff
 #ifdef _M_ARM64
 	, BOOLEAN use_arm64ec
 #endif
 ) {
 	//
-	// prepare a short prolog code that jumps to the injected SbieLow
+	// prepare a short prolog code that jumps to the injected AsbxLow
 	//
 	UCHAR jump_code[20];
 	void * detour = (void *)remote_addr;
@@ -1669,7 +1669,7 @@ _FX BOOLEAN SbieDll_InjectLow_WriteJump(HANDLE hProcess, void *remote_addr, BOOL
 
 			len1 = 6;
 			target = (ULONG_PTR)&func[6];
-			myTable = SbieDll_InjectLow_getPage(hProcess, remote_addr);
+			myTable = AsbxDll_InjectLow_getPage(hProcess, remote_addr);
 			if (!myTable) {
 				//OutputDebugStringA("Error: Table not set!\n");
 				return FALSE;

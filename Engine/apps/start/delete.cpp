@@ -86,7 +86,7 @@ void Error(const WCHAR *Descr, NTSTATUS Status)
 
         WCHAR text[512];
         WCHAR boxdisplay[MAX_PATH + BOXNAME_COUNT + 4];
-        WCHAR* prefix = SbieDll_FormatMessage1(MSG_3214,
+        WCHAR* prefix = AsbxDll_FormatMessage1(MSG_3214,
             GetBoxDisplayName(g_BoxName, boxdisplay, ARRAYSIZE(boxdisplay), FALSE));
         wcsncpy_s(text, ARRAYSIZE(text), prefix, _TRUNCATE);
         LocalFree(prefix);
@@ -97,7 +97,7 @@ void Error(const WCHAR *Descr, NTSTATUS Status)
             {
                 wcsncat_s(text, ARRAYSIZE(text), L"\n\n", _TRUNCATE);
                 wcsncat_s(text, ARRAYSIZE(text),
-                    SbieDll_FormatMessage0(MSG_3215), _TRUNCATE);
+                    AsbxDll_FormatMessage0(MSG_3215), _TRUNCATE);
             }
             SetLastError(RtlNtStatusToDosError(Status));
         }
@@ -123,16 +123,16 @@ void DeleteSandbox(
     g_Logoff = bLogoff ? true : false;
     g_Silent = bSilent ? true : false;
 
-    if (SbieApi_QueryProcess(NULL, NULL, NULL, NULL, NULL) == 0) {
+    if (AsbxApi_QueryProcess(NULL, NULL, NULL, NULL, NULL) == 0) {
         SetLastError(0);
-        Error(SbieDll_FormatMessage0(MSG_3221), 0);
+        Error(AsbxDll_FormatMessage0(MSG_3221), 0);
     }
 
     if ((phase <= 1) &&
-            SbieApi_QueryConfBool(g_BoxName, L"NeverDelete", FALSE)) {
+            AsbxApi_QueryConfBool(g_BoxName, L"NeverDelete", FALSE)) {
 
         SetLastError(0);
-        Error(SbieDll_FormatMessage0(MSG_3051), 0);
+        Error(AsbxDll_FormatMessage0(MSG_3051), 0);
 
     } else {
 
@@ -141,7 +141,7 @@ void DeleteSandbox(
         if (! ProcessIdToSessionId(GetCurrentProcessId(), &session_id))
             session_id = 0;
         wsprintf(evname,
-                 SANDBOXIE L"_Delete_Sandbox_Session_%d", session_id);
+                 ASBX_NAME L"_Delete_Sandbox_Session_%d", session_id);
         g_event_handle = CreateEvent(NULL, FALSE, FALSE, evname);
 
         if (phase == 2) {
@@ -189,7 +189,7 @@ void RenameSandbox(void)
 
     WCHAR *boxpath = GetBoxFilePath(g_BoxName, 128);
     if (! boxpath)
-        Error(SbieDll_FormatMessage0(MSG_3216), 0);
+        Error(AsbxDll_FormatMessage0(MSG_3216), 0);
 
     RtlMoveMemory(
         boxpath + 4, boxpath, (wcslen(boxpath) + 1) * sizeof(WCHAR));
@@ -215,7 +215,7 @@ void RenameSandbox(void)
             return;
         }
 
-        Error(SbieDll_FormatMessage0(MSG_3217), status);
+        Error(AsbxDll_FormatMessage0(MSG_3217), status);
     }
 
     //
@@ -236,7 +236,7 @@ void RenameSandbox(void)
         NULL, NULL);
 
     if (status != STATUS_SUCCESS)
-        Error(SbieDll_FormatMessage0(MSG_3218), status);
+        Error(AsbxDll_FormatMessage0(MSG_3218), status);
 
     // rename sandbox using Nt file operations
 
@@ -263,16 +263,16 @@ void RenameSandbox(void)
             status == STATUS_SHARING_VIOLATION) {
 
             ULONG pid_count = 0;
-            SbieApi_EnumProcessEx(g_BoxName, FALSE, -1, NULL, &pid_count);
+            AsbxApi_EnumProcessEx(g_BoxName, FALSE, -1, NULL, &pid_count);
             if (pid_count) {
 
                 SetLastError(0);
-                Error(SbieDll_FormatMessage0(MSG_3221), 0);
+                Error(AsbxDll_FormatMessage0(MSG_3221), 0);
             }
         }
 
         if (retries == 30)
-            Error(SbieDll_FormatMessage0(MSG_3219), status);
+            Error(AsbxDll_FormatMessage0(MSG_3219), status);
 
         ++retries;
         Sleep(200);
@@ -336,7 +336,7 @@ NOINLINE void LaunchPhase2(void)
     bool ok = LaunchProgram(cmd, FALSE);
 
     if (! ok) {
-        Error(SbieDll_FormatMessage1(MSG_3222, cmd), 0);
+        Error(AsbxDll_FormatMessage1(MSG_3222, cmd), 0);
     }
 }
 
@@ -351,7 +351,7 @@ NOINLINE void DeleteFiles(void)
     WCHAR boxname[BOXNAME_COUNT];
     int index = -1;
     while (1) {
-        index = SbieApi_EnumBoxes(index, boxname);
+        index = AsbxApi_EnumBoxes(index, boxname);
         if (index == -1)
             break;
         g_BoxName = boxname;
@@ -377,7 +377,7 @@ void DeleteFilesInBox(const WCHAR *boxname)
 
     WCHAR *boxpath = GetBoxFilePath(boxname, 128);
     if (! boxpath) {
-        // Error(SbieDll_FormatMessage0(MSG_3216), 0);
+        // Error(AsbxDll_FormatMessage0(MSG_3216), 0);
         return;
     }
     WCHAR *backslash = wcsrchr(boxpath, L'\\');
@@ -395,7 +395,7 @@ void DeleteFilesInBox(const WCHAR *boxname)
     memzero(cmd, len);
     len -= 8;
 
-    SbieApi_QueryConfAsIs(boxname, _DeleteCommand, 0, cmd, len);
+    AsbxApi_QueryConfAsIs(boxname, _DeleteCommand, 0, cmd, len);
 
     if (! cmd[0])
         wcscpy(cmd, _DefaultDeleteCommand);
@@ -447,7 +447,7 @@ void DeleteFilesInBox(const WCHAR *boxname)
             bool ok = LaunchProgram(cmd2, TRUE);
 
             if (! ok) {
-                Error(SbieDll_FormatMessage1(MSG_3222, cmd), 0);
+                Error(AsbxDll_FormatMessage1(MSG_3222, cmd), 0);
             }
         }
 
@@ -821,7 +821,7 @@ mainloop:
             bool needRename = ((wcslen(elem->path) + name_len) > 220);
 
             if ((! needRename) && (name_len <= 8)) {
-                if(SbieDll_IsReservedFileName(name))
+                if(AsbxDll_IsReservedFileName(name))
                     needRename = true;
             }
 
@@ -858,7 +858,7 @@ mainloop:
 
                 bool ok = RenameSingleFile(heap, elem->path, name, BoxPath);
                 if (! ok) {
-                    Error(SbieDll_FormatMessage0(MSG_3220), 0);
+                    Error(AsbxDll_FormatMessage0(MSG_3220), 0);
                     return;
                 }
                 anyRenames = true;
@@ -923,7 +923,7 @@ ALIGNED WCHAR *GetBoxFilePath(const WCHAR *boxname, ULONG extra)
 
     len = 0;
 
-    status = SbieApi_QueryBoxPath(
+    status = AsbxApi_QueryBoxPath(
         boxname, NULL, NULL, NULL, &len, NULL, NULL);
     if (status != 0)
         return NULL;
@@ -931,11 +931,11 @@ ALIGNED WCHAR *GetBoxFilePath(const WCHAR *boxname, ULONG extra)
     path = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, len + extra);
     if (path) {
 
-        status = SbieApi_QueryBoxPath(
+        status = AsbxApi_QueryBoxPath(
             boxname, path, NULL, NULL, &len, NULL, NULL);
 
         if (status == 0) {
-            BOOLEAN ok = SbieDll_TranslateNtToDosPath(path);
+            BOOLEAN ok = AsbxDll_TranslateNtToDosPath(path);
             if (! ok)
                 status = 1;
         }
@@ -962,7 +962,7 @@ int Delete_All_Sandboxes()
     int index = -1;
     WCHAR BoxName[BOXNAME_COUNT];
     while (1) {
-        index = SbieApi_EnumBoxes(index, BoxName);
+        index = AsbxApi_EnumBoxes(index, BoxName);
         if (index == -1)
             break;
         WCHAR* buf = GetBoxFilePath(BoxName, 0);

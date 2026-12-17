@@ -39,7 +39,7 @@
 //  Offset, 0 means not available/disabled, -1 means use dynamic resolution
 //
 
-typedef struct _SBIE_DYNCONFIG
+typedef struct _ASBX_DYNCONFIG
 {
     ULONG OsBuild_min;
     ULONG OsBuild_max;
@@ -63,11 +63,11 @@ typedef struct _SBIE_DYNCONFIG
 
     ULONG  ServiceTable_offset;
 
-} SBIE_DYNCONFIG, *PSBIE_DYNCONFIG;
+} ASBX_DYNCONFIG, *PASBX_DYNCONFIG;
 
-//const int x = sizeof(SBIE_DYNCONFIG);
+//const int x = sizeof(ASBX_DYNCONFIG);
 
-typedef struct _SBIE_DYNDATA
+typedef struct _ASBX_DYNDATA
 {
     USHORT Format;
     USHORT Version;
@@ -76,15 +76,15 @@ typedef struct _SBIE_DYNDATA
     USHORT Reserved;
     USHORT Size;        // size of one entry
     USHORT Count;
-    USHORT Configs[1];  // offsets, allows to extend SBIE_DYNCONFIG with new fields
+    USHORT Configs[1];  // offsets, allows to extend ASBX_DYNCONFIG with new fields
 
-} SBIE_DYNDATA, *PSBIE_DYNDATA;
+} ASBX_DYNDATA, *PASBX_DYNDATA;
 
-//const int x = sizeof(SBIE_DYNDATA);
-//const int y = FIELD_OFFSET(SBIE_DYNDATA, Configs);
+//const int x = sizeof(ASBX_DYNDATA);
+//const int y = FIELD_OFFSET(ASBX_DYNDATA, Configs);
 
 extern BOOLEAN Dyndata_Active;
-extern SBIE_DYNCONFIG Dyndata_Config;
+extern ASBX_DYNCONFIG Dyndata_Config;
 
 BOOLEAN Dyndata_Init();
 

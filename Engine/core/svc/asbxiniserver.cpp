@@ -44,7 +44,7 @@ extern "C" {
 }
 #include "common/ini.h"
 
-SbieIniServer* SbieIniServer::m_instance = NULL;
+AsbxIniServer* AsbxIniServer::m_instance = NULL;
 
 
 //---------------------------------------------------------------------------
@@ -52,18 +52,18 @@ SbieIniServer* SbieIniServer::m_instance = NULL;
 //---------------------------------------------------------------------------
 
 
-SbieIniServer::SbieIniServer(PipeServer *pipeServer)
+AsbxIniServer::AsbxIniServer(PipeServer *pipeServer)
 {
     InitializeCriticalSection(&m_critsec);
 
     m_instance = this;
 
-    m_pSbieIni = NULL;
+    m_pAsbxIni = NULL;
 
     m_hLockFile = INVALID_HANDLE_VALUE;
     LockConf(NULL);
 
-    pipeServer->Register(MSGID_SBIE_INI, this, Handler);
+    pipeServer->Register(MSGID_ASBX_INI, this, Handler);
 }
 
 
@@ -72,13 +72,13 @@ SbieIniServer::SbieIniServer(PipeServer *pipeServer)
 //---------------------------------------------------------------------------
 
 
-SbieIniServer::~SbieIniServer()
+AsbxIniServer::~AsbxIniServer()
 {
     m_instance = this; // fix-me: potential race condition, but this does not matter as we don't use the destructor anyways
 
     EnterCriticalSection(&m_instance->m_critsec);
     
-    delete m_pSbieIni;
+    delete m_pAsbxIni;
 
     LeaveCriticalSection(&m_instance->m_critsec);
 
@@ -92,9 +92,9 @@ SbieIniServer::~SbieIniServer()
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::Handler(void *_this, MSG_HEADER *msg)
+MSG_HEADER *AsbxIniServer::Handler(void *_this, MSG_HEADER *msg)
 {
-    SbieIniServer *pThis = (SbieIniServer *)_this;
+    AsbxIniServer *pThis = (AsbxIniServer *)_this;
     MSG_HEADER *rpl = NULL;
 
     EnterCriticalSection(&pThis->m_critsec);
@@ -117,7 +117,7 @@ MSG_HEADER *SbieIniServer::Handler(void *_this, MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
+MSG_HEADER *AsbxIniServer::Handler2(MSG_HEADER *msg)
 {
     //
     // caller must not be sandboxed, and we impersonate caller
@@ -128,7 +128,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     m_session_id = PipeServer::GetCallerSessionId();
 
     NTSTATUS status =
-                SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL);
+                AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL);
 
     if (NT_SUCCESS(status))     // if sandboxed
         return SHORT_REPLY(STATUS_NOT_SUPPORTED);
@@ -137,11 +137,11 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // Get/Set *.dat files in Archival Sandboxes' home directory
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_SET_DAT) {
+    if (msg->msgid == MSGID_ASBX_INI_SET_DAT) {
 
         return SetDatFile(msg, idProcess);
     }
-    //if (msg->msgid == MSGID_SBIE_INI_GET_DAT) {
+    //if (msg->msgid == MSGID_ASBX_INI_GET_DAT) {
     //
     //    return GetDatFile(msg, idProcess);
     //}
@@ -149,7 +149,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     if (PipeServer::ImpersonateCaller(&msg) != 0)
         return msg;
 
-    //if (msg->msgid == MSGID_SBIE_INI_TEST) {
+    //if (msg->msgid == MSGID_ASBX_INI_TEST) {
     //
     //    ULONG rpl_len = sizeof(MSG_HEADER) + sizeof(ULONG_PTR) * 8;
     //    MSG_HEADER *rpl = (MSG_HEADER*)LONG_REPLY(rpl_len);
@@ -166,7 +166,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // handle get version request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_GET_VERSION) {
+    if (msg->msgid == MSGID_ASBX_INI_GET_VERSION) {
 
         return GetVersion(msg);
     }
@@ -175,7 +175,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // handle get wait handle request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_GET_WAIT_HANDLE) {
+    if (msg->msgid == MSGID_ASBX_INI_GET_WAIT_HANDLE) {
 
         return GetWaitHandle(idProcess);
     }
@@ -184,7 +184,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // handle get user request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_GET_USER) {
+    if (msg->msgid == MSGID_ASBX_INI_GET_USER) {
 
         return GetUser(msg);
     }
@@ -193,7 +193,7 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // handle get path request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_GET_PATH) {
+    if (msg->msgid == MSGID_ASBX_INI_GET_PATH) {
 
         return GetPath(msg);
     }
@@ -203,26 +203,26 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // the below opcodes require the ini to be cached
     //
 
-    if (m_pSbieIni == NULL) {
+    if (m_pAsbxIni == NULL) {
 
         if (!NT_SUCCESS(status = CacheConfig()))
             return SHORT_REPLY(status);
     }
 
     //
-    // handle a MSGID_SBIE_INI_GET_SETTING request
+    // handle a MSGID_ASBX_INI_GET_SETTING request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_GET_SETTING) {
+    if (msg->msgid == MSGID_ASBX_INI_GET_SETTING) {
 
         return GetSetting(msg);
     }
 
     //
-    // handle a SBIE_INI_TEMPLATE_REQ request
+    // handle a ASBX_INI_TEMPLATE_REQ request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_TEMPLATE) {
+    if (msg->msgid == MSGID_ASBX_INI_TEMPLATE) {
 
         status = SetTemplate(msg);
 
@@ -230,17 +230,17 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
             status = RefreshConf();
 
         if (status == STATUS_INSUFFICIENT_RESOURCES)
-            SbieApi_LogEx(m_session_id, 2305, NULL);
+            AsbxApi_LogEx(m_session_id, 2305, NULL);
 
         return SHORT_REPLY(status);
     }
 
     //
-    // handle a SBIE_INI_PASSWORD_REQ request
+    // handle a ASBX_INI_PASSWORD_REQ request
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_SET_PASSWORD ||
-        msg->msgid == MSGID_SBIE_INI_TEST_PASSWORD) {
+    if (msg->msgid == MSGID_ASBX_INI_SET_PASSWORD ||
+        msg->msgid == MSGID_ASBX_INI_TEST_PASSWORD) {
 
         status = SetOrTestPassword(msg);
 
@@ -248,20 +248,20 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
             status = RefreshConf();
 
         if (status == STATUS_INSUFFICIENT_RESOURCES)
-            SbieApi_LogEx(m_session_id, 2305, NULL);
+            AsbxApi_LogEx(m_session_id, 2305, NULL);
 
         return SHORT_REPLY(status);
     }
 
     //
-    // make sure this is a SBIE_INI_SETTING_REQ request, and then
+    // make sure this is a ASBX_INI_SETTING_REQ request, and then
     // validate the parameters
     //
 
-    if (msg->msgid == MSGID_SBIE_INI_SET_SETTING ||
-        msg->msgid == MSGID_SBIE_INI_ADD_SETTING ||
-        msg->msgid == MSGID_SBIE_INI_INS_SETTING ||
-        msg->msgid == MSGID_SBIE_INI_DEL_SETTING) {
+    if (msg->msgid == MSGID_ASBX_INI_SET_SETTING ||
+        msg->msgid == MSGID_ASBX_INI_ADD_SETTING ||
+        msg->msgid == MSGID_ASBX_INI_INS_SETTING ||
+        msg->msgid == MSGID_ASBX_INI_DEL_SETTING) {
 
         status = CheckRequest(msg);
     } else
@@ -276,21 +276,21 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
     // handle request to alter configuration
     //
     
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
-    if (msg->msgid == MSGID_SBIE_INI_SET_SETTING)
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
+    if (msg->msgid == MSGID_ASBX_INI_SET_SETTING)
         status = SetSetting(msg);
-    else if (msg->msgid == MSGID_SBIE_INI_ADD_SETTING)
+    else if (msg->msgid == MSGID_ASBX_INI_ADD_SETTING)
         status = AddSetting(msg, false);
-    else if (msg->msgid == MSGID_SBIE_INI_INS_SETTING)
+    else if (msg->msgid == MSGID_ASBX_INI_INS_SETTING)
         status = AddSetting(msg, true);
-    else if (msg->msgid == MSGID_SBIE_INI_DEL_SETTING)
+    else if (msg->msgid == MSGID_ASBX_INI_DEL_SETTING)
         status = DelSetting(msg);
 
     if (NT_SUCCESS(status) && req->refresh)
         status = RefreshConf();
 
     if (status == STATUS_INSUFFICIENT_RESOURCES)
-        SbieApi_LogEx(m_session_id, 2305, NULL);
+        AsbxApi_LogEx(m_session_id, 2305, NULL);
 
     return SHORT_REPLY(status);
 }
@@ -301,16 +301,16 @@ MSG_HEADER *SbieIniServer::Handler2(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::GetVersion(MSG_HEADER *msg)
+MSG_HEADER *AsbxIniServer::GetVersion(MSG_HEADER *msg)
 {
     WCHAR ver_str[16];
     wsprintf(ver_str, L"%S", MY_VERSION_STRING);
 
     ULONG ver_len = wcslen(ver_str);
-    ULONG rpl_len = sizeof(SBIE_INI_GET_VERSION_RPL)
+    ULONG rpl_len = sizeof(ASBX_INI_GET_VERSION_RPL)
                   + (ver_len + 1) * sizeof(WCHAR);
-    SBIE_INI_GET_VERSION_RPL *rpl =
-        (SBIE_INI_GET_VERSION_RPL *)LONG_REPLY(rpl_len);
+    ASBX_INI_GET_VERSION_RPL *rpl =
+        (ASBX_INI_GET_VERSION_RPL *)LONG_REPLY(rpl_len);
     if (! rpl)
         return SHORT_REPLY(STATUS_INSUFFICIENT_RESOURCES);
 
@@ -326,7 +326,7 @@ MSG_HEADER *SbieIniServer::GetVersion(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::GetWaitHandle(HANDLE idProcess)
+MSG_HEADER *AsbxIniServer::GetWaitHandle(HANDLE idProcess)
 {
     ULONG LastError;
     HANDLE hCallerProcess =
@@ -341,9 +341,9 @@ MSG_HEADER *SbieIniServer::GetWaitHandle(HANDLE idProcess)
             LastError = GetLastError();
         CloseHandle(hCallerProcess);
         if (ok) {
-            ULONG rpl_len = sizeof(SBIE_INI_GET_WAIT_HANDLE_RPL);
-            SBIE_INI_GET_WAIT_HANDLE_RPL *rpl =
-                (SBIE_INI_GET_WAIT_HANDLE_RPL *)LONG_REPLY(rpl_len);
+            ULONG rpl_len = sizeof(ASBX_INI_GET_WAIT_HANDLE_RPL);
+            ASBX_INI_GET_WAIT_HANDLE_RPL *rpl =
+                (ASBX_INI_GET_WAIT_HANDLE_RPL *)LONG_REPLY(rpl_len);
             if (! rpl)
                 LastError = GetLastError();
             else {
@@ -361,7 +361,7 @@ MSG_HEADER *SbieIniServer::GetWaitHandle(HANDLE idProcess)
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::GetUser(MSG_HEADER *msg)
+MSG_HEADER *AsbxIniServer::GetUser(MSG_HEADER *msg)
 {
     HANDLE hToken;
     BOOL ok1 = OpenThreadToken(
@@ -381,10 +381,10 @@ MSG_HEADER *SbieIniServer::GetUser(MSG_HEADER *msg)
         return SHORT_REPLY(STATUS_NO_TOKEN);
 
     ULONG name_len = wcslen(m_username);
-    ULONG rpl_len  = sizeof(SBIE_INI_GET_USER_RPL)
+    ULONG rpl_len  = sizeof(ASBX_INI_GET_USER_RPL)
                    + (name_len + 1) * sizeof(WCHAR);
-    SBIE_INI_GET_USER_RPL *rpl =
-        (SBIE_INI_GET_USER_RPL *)LONG_REPLY(rpl_len);
+    ASBX_INI_GET_USER_RPL *rpl =
+        (ASBX_INI_GET_USER_RPL *)LONG_REPLY(rpl_len);
     if (! rpl)
         return SHORT_REPLY(STATUS_INSUFFICIENT_RESOURCES);
 
@@ -402,7 +402,7 @@ MSG_HEADER *SbieIniServer::GetUser(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::GetPath(MSG_HEADER *msg)
+MSG_HEADER *AsbxIniServer::GetPath(MSG_HEADER *msg)
 {
     WCHAR *IniPath;
     BOOLEAN IsHomePath = FALSE;
@@ -411,10 +411,10 @@ MSG_HEADER *SbieIniServer::GetPath(MSG_HEADER *msg)
 
     if (GetIniPath(&IniPath, &IsHomePath)) {
 
-        ULONG rpl_len = sizeof(SBIE_INI_GET_PATH_RPL)
+        ULONG rpl_len = sizeof(ASBX_INI_GET_PATH_RPL)
                       + (wcslen(IniPath) + 1) * sizeof(WCHAR);
-        SBIE_INI_GET_PATH_RPL *rpl =
-            (SBIE_INI_GET_PATH_RPL *)LONG_REPLY(rpl_len);
+        ASBX_INI_GET_PATH_RPL *rpl =
+            (ASBX_INI_GET_PATH_RPL *)LONG_REPLY(rpl_len);
 
         if (rpl) {
             rpl->is_home_path = IsHomePath;
@@ -436,10 +436,10 @@ MSG_HEADER *SbieIniServer::GetPath(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::CheckRequest(MSG_HEADER *msg)
+ULONG AsbxIniServer::CheckRequest(MSG_HEADER *msg)
 {
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
-    if (req->h.length < sizeof(SBIE_INI_SETTING_REQ))
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
+    if (req->h.length < sizeof(ASBX_INI_SETTING_REQ))
         return STATUS_INVALID_PARAMETER;
 
     //
@@ -462,7 +462,7 @@ ULONG SbieIniServer::CheckRequest(MSG_HEADER *msg)
         return STATUS_INVALID_PARAMETER;
 
     ULONG value_len = req->value_len * sizeof(WCHAR);
-    ULONG offset = FIELD_OFFSET(SBIE_INI_SETTING_REQ, value);
+    ULONG offset = FIELD_OFFSET(ASBX_INI_SETTING_REQ, value);
 
     // the + sizeof(WCHAR) proves the terminator read just below is in bounds
     if ((ULONG64)offset + (ULONG64)value_len + sizeof(WCHAR)
@@ -506,12 +506,12 @@ ULONG SbieIniServer::CheckRequest(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-bool SbieIniServer::SetUserSettingsSectionName(HANDLE hToken)
+bool AsbxIniServer::SetUserSettingsSectionName(HANDLE hToken)
 {
     return SetUserSettingsSectionName(hToken, m_username, m_sectionname);
 }
 
-bool SbieIniServer::SetUserSettingsSectionName(HANDLE hToken, WCHAR* m_username, WCHAR* m_sectionname)
+bool AsbxIniServer::SetUserSettingsSectionName(HANDLE hToken, WCHAR* m_username, WCHAR* m_sectionname)
 {
     union {
         TOKEN_USER user;
@@ -525,7 +525,7 @@ bool SbieIniServer::SetUserSettingsSectionName(HANDLE hToken, WCHAR* m_username,
 
     const WCHAR *_portable = L"UserSettings_Portable";
 
-    NTSTATUS status = SbieApi_QueryConfAsIs(
+    NTSTATUS status = AsbxApi_QueryConfAsIs(
                         _portable, NULL, 0, info.value, sizeof(info.value));
     if (status == STATUS_SUCCESS || status == STATUS_BUFFER_TOO_SMALL) {
 
@@ -591,7 +591,7 @@ bool SbieIniServer::SetUserSettingsSectionName(HANDLE hToken, WCHAR* m_username,
 //---------------------------------------------------------------------------
 
 
-bool SbieIniServer::TokenIsAdmin(HANDLE hToken, bool OnlyFull)
+bool AsbxIniServer::TokenIsAdmin(HANDLE hToken, bool OnlyFull)
 {
     //
     // check if token is member of the Administrators group
@@ -639,7 +639,7 @@ bool SbieIniServer::TokenIsAdmin(HANDLE hToken, bool OnlyFull)
 //---------------------------------------------------------------------------
 
 
-bool SbieIniServer::HashPassword(const WCHAR *Password, WCHAR *Hash41)
+bool AsbxIniServer::HashPassword(const WCHAR *Password, WCHAR *Hash41)
 {
     HCRYPTPROV hCryptProv;
     HCRYPTHASH hCryptHash;
@@ -730,7 +730,7 @@ finish:
         CryptReleaseContext(hCryptProv, 0);
 
     if (! ok) {
-        SbieApi_LogEx(
+        AsbxApi_LogEx(
             m_session_id, 2323, L"[%d / %08X]", ErrorLevel, LastError);
     }
 
@@ -743,7 +743,7 @@ finish:
 //---------------------------------------------------------------------------
 
 
-bool SbieIniServer::GenerateSalt(UCHAR Salt[16])
+bool AsbxIniServer::GenerateSalt(UCHAR Salt[16])
 {
     HCRYPTPROV hCryptProv = NULL;
     BOOL ok;
@@ -766,7 +766,7 @@ bool SbieIniServer::GenerateSalt(UCHAR Salt[16])
 //---------------------------------------------------------------------------
 
 
-bool SbieIniServer::HashPassword2(const WCHAR *Password, const UCHAR Salt[16], UCHAR Hash[32])
+bool AsbxIniServer::HashPassword2(const WCHAR *Password, const UCHAR Salt[16], UCHAR Hash[32])
 {
     HCRYPTPROV hCryptProv;
     HCRYPTHASH hCryptHash;
@@ -841,7 +841,7 @@ finish:
         CryptReleaseContext(hCryptProv, 0);
 
     if (! ok) {
-        SbieApi_LogEx(
+        AsbxApi_LogEx(
             m_session_id, 2323, L"[%d / %08X]", ErrorLevel, LastError);
     }
 
@@ -854,7 +854,7 @@ finish:
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::IsCallerAuthorized(HANDLE hToken, const WCHAR *Password, const WCHAR *Section)
+ULONG AsbxIniServer::IsCallerAuthorized(HANDLE hToken, const WCHAR *Password, const WCHAR *Section)
 {
     WCHAR buf[68], buf2[48];
 
@@ -862,7 +862,7 @@ ULONG SbieIniServer::IsCallerAuthorized(HANDLE hToken, const WCHAR *Password, co
     // check for Administrator-only access
     //
 
-    if (SbieApi_QueryConfBool(Section, L"EditAdminOnly", FALSE)) {
+    if (AsbxApi_QueryConfBool(Section, L"EditAdminOnly", FALSE)) {
 
         if (! TokenIsAdmin(hToken)) {
             CloseHandle(hToken);
@@ -877,7 +877,7 @@ ULONG SbieIniServer::IsCallerAuthorized(HANDLE hToken, const WCHAR *Password, co
     //
 
     buf[65] = L'\0';
-    SbieApi_QueryConfAsIs(
+    AsbxApi_QueryConfAsIs(
         NULL, L"EditPassword", 0, buf, sizeof(buf));
     if (! buf[0])
         return STATUS_SUCCESS;
@@ -921,7 +921,7 @@ ULONG SbieIniServer::IsCallerAuthorized(HANDLE hToken, const WCHAR *Password, co
 //---------------------------------------------------------------------------
 
 
-void SbieIniServer::NotifyConfigReloaded()
+void AsbxIniServer::NotifyConfigReloaded()
 {
     if (!m_instance)
         return;
@@ -929,9 +929,9 @@ void SbieIniServer::NotifyConfigReloaded()
     EnterCriticalSection(&m_instance->m_critsec);
     
     // purge config cache
-    if (m_instance->m_pSbieIni != NULL) {
-        delete m_instance->m_pSbieIni;
-        m_instance->m_pSbieIni = NULL;
+    if (m_instance->m_pAsbxIni != NULL) {
+        delete m_instance->m_pAsbxIni;
+        m_instance->m_pAsbxIni = NULL;
     }
 
     LeaveCriticalSection(&m_instance->m_critsec);
@@ -943,11 +943,11 @@ void SbieIniServer::NotifyConfigReloaded()
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::CacheConfig()
+ULONG AsbxIniServer::CacheConfig()
 {
-    if (m_pSbieIni != NULL) {
-        delete m_pSbieIni;
-        m_pSbieIni = NULL;
+    if (m_pAsbxIni != NULL) {
+        delete m_pAsbxIni;
+        m_pAsbxIni = NULL;
     }
 
     WCHAR *IniPath;
@@ -962,7 +962,7 @@ ULONG SbieIniServer::CacheConfig()
     if (attrs == INVALID_FILE_ATTRIBUTES) {
         ULONG LastError = GetLastError();
         if (LastError != ERROR_FILE_NOT_FOUND) {
-            SbieApi_LogEx(m_session_id, 2322, L"[21 / %d]", LastError);
+            AsbxApi_LogEx(m_session_id, 2322, L"[21 / %d]", LastError);
             goto finish;
         }
     }
@@ -975,7 +975,7 @@ ULONG SbieIniServer::CacheConfig()
             FILE_ATTRIBUTE_OFFLINE);
 
         if (attrs & CONFLICTING_ATTRS) {
-            SbieApi_LogEx(m_session_id, 2322, L"[22 / %d]", GetLastError());
+            AsbxApi_LogEx(m_session_id, 2322, L"[22 / %d]", GetLastError());
             goto finish;
         }
     }
@@ -986,10 +986,10 @@ ULONG SbieIniServer::CacheConfig()
 	// Read the file
     //
 
-	m_pSbieIni = new CIniFile();
-    status = m_pSbieIni->LoadIni(IniPath);
+	m_pAsbxIni = new CIniFile();
+    status = m_pAsbxIni->LoadIni(IniPath);
     if (!NT_SUCCESS(status)) {
-        SbieApi_LogEx(m_session_id, 2322, L"[99 / 0x%08X]", status);
+        AsbxApi_LogEx(m_session_id, 2322, L"[99 / 0x%08X]", status);
     }
 
 finish:
@@ -1006,10 +1006,10 @@ finish:
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::GetSetting(MSG_HEADER *msg)
+MSG_HEADER *AsbxIniServer::GetSetting(MSG_HEADER *msg)
 {
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
-    if (req->h.length < sizeof(SBIE_INI_SETTING_REQ))
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
+    if (req->h.length < sizeof(ASBX_INI_SETTING_REQ))
         return SHORT_REPLY(STATUS_INVALID_PARAMETER);
 
     req->section[ARRAYSIZE(req->section) - 1] = L'\0';
@@ -1022,7 +1022,7 @@ MSG_HEADER *SbieIniServer::GetSetting(MSG_HEADER *msg)
     //
 
     std::wstring iniData;
-    NTSTATUS status = m_pSbieIni->GetValue(req->section, req->setting, iniData);
+    NTSTATUS status = m_pAsbxIni->GetValue(req->section, req->setting, iniData);
     if (!NT_SUCCESS(status))
         return SHORT_REPLY(status);
 
@@ -1030,8 +1030,8 @@ MSG_HEADER *SbieIniServer::GetSetting(MSG_HEADER *msg)
     // prepare the reply
     //
 
-    ULONG rpl_len = sizeof(SBIE_INI_SETTING_RPL) + (iniData.size() + 1) * sizeof(WCHAR);
-    SBIE_INI_SETTING_RPL *rpl = (SBIE_INI_SETTING_RPL *)LONG_REPLY(rpl_len);
+    ULONG rpl_len = sizeof(ASBX_INI_SETTING_RPL) + (iniData.size() + 1) * sizeof(WCHAR);
+    ASBX_INI_SETTING_RPL *rpl = (ASBX_INI_SETTING_RPL *)LONG_REPLY(rpl_len);
     if (!rpl) 
         return SHORT_REPLY(STATUS_INSUFFICIENT_RESOURCES);
 
@@ -1047,9 +1047,9 @@ MSG_HEADER *SbieIniServer::GetSetting(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::SetSetting(MSG_HEADER* msg)
+ULONG AsbxIniServer::SetSetting(MSG_HEADER* msg)
 {
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
     BOOLEAN have_value = (req->value_len != 0);
 
     if (wcslen(req->setting) == 0 && !have_value)
@@ -1060,7 +1060,7 @@ ULONG SbieIniServer::SetSetting(MSG_HEADER* msg)
         if (wcscmp(req->setting, L"Language") == 0)
         {
             DWORD Language = _wtoi(req->value);
-            SbieDll_SetServiceRegistryValue(L"Language", REG_DWORD, &Language, sizeof(Language));
+            AsbxDll_SetServiceRegistryValue(L"Language", REG_DWORD, &Language, sizeof(Language));
         }
 
         return STATUS_SUCCESS;
@@ -1072,10 +1072,10 @@ ULONG SbieIniServer::SetSetting(MSG_HEADER* msg)
 
     if (wcscmp(req->setting, L"*") == 0 && !have_value) 
     {
-		return m_pSbieIni->RemoveSection(req->section);
+		return m_pAsbxIni->RemoveSection(req->section);
     }
 
-	return m_pSbieIni->SetValue(req->section, req->setting, req->value, req->value_len);
+	return m_pAsbxIni->SetValue(req->section, req->setting, req->value, req->value_len);
 }
 
 
@@ -1084,17 +1084,17 @@ ULONG SbieIniServer::SetSetting(MSG_HEADER* msg)
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::AddSetting(MSG_HEADER* msg, bool insert)
+ULONG AsbxIniServer::AddSetting(MSG_HEADER* msg, bool insert)
 {
     //
     // if a value was not specified, do nothing
     //
 
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
     if (! req->value_len)
         return STATUS_SUCCESS;
 
-	return m_pSbieIni->AddValue(req->section, req->setting, req->value, insert);
+	return m_pAsbxIni->AddValue(req->section, req->setting, req->value, insert);
 }
 
 
@@ -1103,18 +1103,18 @@ ULONG SbieIniServer::AddSetting(MSG_HEADER* msg, bool insert)
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::DelSetting(MSG_HEADER* msg)
+ULONG AsbxIniServer::DelSetting(MSG_HEADER* msg)
 {
     //
     // if a value was not specified, go directly to SetSetting,
     // which will discard all instances of the setting
     //
 
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
     if (! req->value_len)
         return SetSetting(msg);
 
-	return m_pSbieIni->RemoveValue(req->section, req->setting, req->value);
+	return m_pAsbxIni->RemoveValue(req->section, req->setting, req->value);
 }
 
 
@@ -1123,10 +1123,10 @@ ULONG SbieIniServer::DelSetting(MSG_HEADER* msg)
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::SetTemplate(MSG_HEADER *msg)
+ULONG AsbxIniServer::SetTemplate(MSG_HEADER *msg)
 {
-    SBIE_INI_TEMPLATE_REQ *req = (SBIE_INI_TEMPLATE_REQ *)msg;
-    if (req->h.length < sizeof(SBIE_INI_TEMPLATE_REQ))
+    ASBX_INI_TEMPLATE_REQ *req = (ASBX_INI_TEMPLATE_REQ *)msg;
+    if (req->h.length < sizeof(ASBX_INI_TEMPLATE_REQ))
         return STATUS_INVALID_PARAMETER;
 
     req->varname[ARRAYSIZE(req->varname) - 1] = L'\0';
@@ -1137,7 +1137,7 @@ ULONG SbieIniServer::SetTemplate(MSG_HEADER *msg)
         return STATUS_INVALID_PARAMETER;
 
     ULONG value_len = req->value_len * sizeof(WCHAR);
-    ULONG offset = FIELD_OFFSET(SBIE_INI_TEMPLATE_REQ, value);
+    ULONG offset = FIELD_OFFSET(ASBX_INI_TEMPLATE_REQ, value);
     if ((ULONG64)offset + (ULONG64)value_len + sizeof(WCHAR)
                                             > (ULONG64)req->h.length)
         return STATUS_INVALID_PARAMETER;
@@ -1178,15 +1178,15 @@ ULONG SbieIniServer::SetTemplate(MSG_HEADER *msg)
     //
 
     NTSTATUS status;
-    ULONG req2_len = sizeof(SBIE_INI_SETTING_REQ)
+    ULONG req2_len = sizeof(ASBX_INI_SETTING_REQ)
                    + value_len * sizeof(WCHAR);
-    SBIE_INI_SETTING_REQ *req2 =
-        (SBIE_INI_SETTING_REQ *)HeapAlloc(GetProcessHeap(), 0, req2_len);
+    ASBX_INI_SETTING_REQ *req2 =
+        (ASBX_INI_SETTING_REQ *)HeapAlloc(GetProcessHeap(), 0, req2_len);
     if (! req2)
         status = STATUS_INSUFFICIENT_RESOURCES;
     else {
 
-        req2->h.msgid = MSGID_SBIE_INI_SET_SETTING;
+        req2->h.msgid = MSGID_ASBX_INI_SET_SETTING;
         req2->h.length = req2_len;
 
         wcscpy(req2->section, L"TemplateSettings");
@@ -1215,10 +1215,10 @@ ULONG SbieIniServer::SetTemplate(MSG_HEADER *msg)
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::SetOrTestPassword(MSG_HEADER *msg)
+ULONG AsbxIniServer::SetOrTestPassword(MSG_HEADER *msg)
 {
-    SBIE_INI_PASSWORD_REQ *req = (SBIE_INI_PASSWORD_REQ *)msg;
-    if (req->h.length < sizeof(SBIE_INI_PASSWORD_REQ))
+    ASBX_INI_PASSWORD_REQ *req = (ASBX_INI_PASSWORD_REQ *)msg;
+    if (req->h.length < sizeof(ASBX_INI_PASSWORD_REQ))
         return STATUS_INVALID_PARAMETER;
 
     HANDLE hToken;
@@ -1239,17 +1239,17 @@ ULONG SbieIniServer::SetOrTestPassword(MSG_HEADER *msg)
     // (we already did everything for a test password request)
     //
 
-    if (status == 0 && msg->msgid == MSGID_SBIE_INI_SET_PASSWORD) {
+    if (status == 0 && msg->msgid == MSGID_ASBX_INI_SET_PASSWORD) {
 
-        ULONG req2_len = sizeof(SBIE_INI_SETTING_REQ)
+        ULONG req2_len = sizeof(ASBX_INI_SETTING_REQ)
                        + 128  * sizeof(WCHAR);
-        SBIE_INI_SETTING_REQ *req2 =
-            (SBIE_INI_SETTING_REQ *)HeapAlloc(GetProcessHeap(), 0, req2_len);
+        ASBX_INI_SETTING_REQ *req2 =
+            (ASBX_INI_SETTING_REQ *)HeapAlloc(GetProcessHeap(), 0, req2_len);
         if (! req2)
             status = STATUS_INSUFFICIENT_RESOURCES;
         else {
 
-            req2->h.msgid = MSGID_SBIE_INI_SET_SETTING;
+            req2->h.msgid = MSGID_ASBX_INI_SET_SETTING;
             req2->h.length = req2_len;
 
             wcscpy(req2->section, L"GlobalSettings");
@@ -1293,9 +1293,9 @@ cleanup:
 //---------------------------------------------------------------------------
 
 
-ULONG SbieIniServer::RefreshConf()
+ULONG AsbxIniServer::RefreshConf()
 {
-    if (!m_pSbieIni)
+    if (!m_pAsbxIni)
         return STATUS_UNSUCCESSFUL;
 
     WCHAR *IniPath;
@@ -1326,7 +1326,7 @@ ULONG SbieIniServer::RefreshConf()
         ULONG LastError = GetLastError();
         attrs = 0;
         if (LastError != ERROR_FILE_NOT_FOUND) {
-            SbieApi_LogEx(m_session_id, 2322, L"[11 / %d]", LastError);
+            AsbxApi_LogEx(m_session_id, 2322, L"[11 / %d]", LastError);
             goto finish;
         }
     }
@@ -1338,7 +1338,7 @@ ULONG SbieIniServer::RefreshConf()
                                         FILE_ATTRIBUTE_OFFLINE);
 
     if (attrs & CONFLICTING_ATTRS) {
-        SbieApi_LogEx(m_session_id, 2322, L"[12 / %d]", GetLastError());
+        AsbxApi_LogEx(m_session_id, 2322, L"[12 / %d]", GetLastError());
         attrs = 0;
         goto finish;
     }
@@ -1349,7 +1349,7 @@ ULONG SbieIniServer::RefreshConf()
 
     if (attrs & REMOVABLE_ATTRS) {
         if (! SetFileAttributes(IniPath, attrs & ~REMOVABLE_ATTRS)) {
-            SbieApi_LogEx(m_session_id, 2322, L"[13 / %d]", GetLastError());
+            AsbxApi_LogEx(m_session_id, 2322, L"[13 / %d]", GetLastError());
             goto finish;
         }
     }
@@ -1362,7 +1362,7 @@ ULONG SbieIniServer::RefreshConf()
         RestoreOnError = true;
     else {
         if (GetLastError() != ERROR_FILE_NOT_FOUND) {
-            SbieApi_LogEx(m_session_id, 2322, L"[14 / %d]", GetLastError());
+            AsbxApi_LogEx(m_session_id, 2322, L"[14 / %d]", GetLastError());
             goto finish;
         }
     }
@@ -1373,22 +1373,22 @@ ULONG SbieIniServer::RefreshConf()
 
     UnlockConf();
 
-    status = m_pSbieIni->SaveIni(IniPath);
+    status = m_pAsbxIni->SaveIni(IniPath);
     if (!NT_SUCCESS(status)) {
-        SbieApi_LogEx(m_session_id, 2322, L"[99 / 0x%08X]", status);
+        AsbxApi_LogEx(m_session_id, 2322, L"[99 / 0x%08X]", status);
     }
 
     //
     // apply new ArchivalSandboxes.ini into the driver
     //
 
-    status = SbieApi_ReloadConf(m_session_id, 0);
+    status = AsbxApi_ReloadConf(m_session_id, 0);
 
 finish:
 
     if ((! NT_SUCCESS(status)) && RestoreOnError) {
         if (! CopyFile(TmpPath, IniPath, FALSE))
-            SbieApi_LogEx(m_session_id, 2322, L"[18 / %d]", GetLastError());
+            AsbxApi_LogEx(m_session_id, 2322, L"[18 / %d]", GetLastError());
     }
 
     if (attrs & REMOVABLE_ATTRS)
@@ -1410,9 +1410,9 @@ finish:
 //---------------------------------------------------------------------------
 
 
-bool SbieIniServer::GetIniPath(WCHAR **IniPath, BOOLEAN *IsHomePath)
+bool AsbxIniServer::GetIniPath(WCHAR **IniPath, BOOLEAN *IsHomePath)
 {
-    static const WCHAR *_ini = SANDBOXIE_INI;
+    static const WCHAR *_ini = ASBX_INI;
     WCHAR *path = (WCHAR *)HeapAlloc(GetProcessHeap(), 0, 2048);
     if (! path)
         return false;
@@ -1421,7 +1421,7 @@ bool SbieIniServer::GetIniPath(WCHAR **IniPath, BOOLEAN *IsHomePath)
     // program home directory or from the Windows directory, and
     // we use that information to select the output path
 
-    LONG rc = SbieApi_QueryConfAsIs(NULL, L"IniLocation", 0, path, 260 * sizeof(WCHAR));
+    LONG rc = AsbxApi_QueryConfAsIs(NULL, L"IniLocation", 0, path, 260 * sizeof(WCHAR));
     if (rc == 0 && *path == L'\\') {
 
         if (wcsnicmp(path, L"\\??\\", 4) == 0)
@@ -1434,7 +1434,7 @@ bool SbieIniServer::GetIniPath(WCHAR **IniPath, BOOLEAN *IsHomePath)
         //
 
         STARTUPINFOW si;
-        if (SbieDll_RunFromHome(_ini, NULL, &si, NULL)) {
+        if (AsbxDll_RunFromHome(_ini, NULL, &si, NULL)) {
             WCHAR *path2 = (WCHAR *)si.lpReserved;
             wcscpy(path, path2);
             HeapFree(GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, path2);
@@ -1468,7 +1468,7 @@ bool SbieIniServer::GetIniPath(WCHAR **IniPath, BOOLEAN *IsHomePath)
 //---------------------------------------------------------------------------
 
 
-void SbieIniServer::LockConf(WCHAR *IniPath)
+void AsbxIniServer::LockConf(WCHAR *IniPath)
 {
     WCHAR buf[80];
     LONG rc;
@@ -1476,7 +1476,7 @@ void SbieIniServer::LockConf(WCHAR *IniPath)
     if (m_hLockFile != INVALID_HANDLE_VALUE)
         return;
 
-    rc = SbieApi_QueryConfAsIs(NULL, L"EditPassword", 0, buf, sizeof(buf));
+    rc = AsbxApi_QueryConfAsIs(NULL, L"EditPassword", 0, buf, sizeof(buf));
     if (rc != 0) {
         m_hLockFile = INVALID_HANDLE_VALUE;
         return;
@@ -1504,7 +1504,7 @@ void SbieIniServer::LockConf(WCHAR *IniPath)
 //---------------------------------------------------------------------------
 
 
-void SbieIniServer::UnlockConf()
+void AsbxIniServer::UnlockConf()
 {
     if (m_hLockFile != INVALID_HANDLE_VALUE) {
         CloseHandle(m_hLockFile);
@@ -1518,15 +1518,15 @@ void SbieIniServer::UnlockConf()
 //---------------------------------------------------------------------------
 
 
-MSG_HEADER *SbieIniServer::SetDatFile(MSG_HEADER *msg, HANDLE idProcess)
+MSG_HEADER *AsbxIniServer::SetDatFile(MSG_HEADER *msg, HANDLE idProcess)
 {
     HANDLE SessionLeaderPid;
-    SbieApi_SessionLeader(m_session_id, &SessionLeaderPid);
+    AsbxApi_SessionLeader(m_session_id, &SessionLeaderPid);
     if (SessionLeaderPid != idProcess)
         return SHORT_REPLY(STATUS_ACCESS_DENIED);
 
-    SBIE_INI_SETTING_REQ *req = (SBIE_INI_SETTING_REQ *)msg;
-    if (req->h.length < sizeof(SBIE_INI_SETTING_REQ))
+    ASBX_INI_SETTING_REQ *req = (ASBX_INI_SETTING_REQ *)msg;
+    if (req->h.length < sizeof(ASBX_INI_SETTING_REQ))
         return SHORT_REPLY(STATUS_INVALID_PARAMETER);
 
     //
@@ -1536,7 +1536,7 @@ MSG_HEADER *SbieIniServer::SetDatFile(MSG_HEADER *msg, HANDLE idProcess)
     //
     if (req->value_len > PIPE_MAX_DATA_LEN)
         return SHORT_REPLY(STATUS_INVALID_PARAMETER);
-    if ((ULONG64)FIELD_OFFSET(SBIE_INI_SETTING_REQ, value) + (ULONG64)req->value_len
+    if ((ULONG64)FIELD_OFFSET(ASBX_INI_SETTING_REQ, value) + (ULONG64)req->value_len
                                                             > (ULONG64)req->h.length)
         return SHORT_REPLY(STATUS_INVALID_PARAMETER);
 
@@ -1563,7 +1563,7 @@ MSG_HEADER *SbieIniServer::SetDatFile(MSG_HEADER *msg, HANDLE idProcess)
         return SHORT_REPLY(STATUS_INVALID_FILE_FOR_SECTION);
 
     WCHAR path[768];
-    NTSTATUS status = SbieApi_GetHomePath(path, 768, NULL, 0);
+    NTSTATUS status = AsbxApi_GetHomePath(path, 768, NULL, 0);
     if (!NT_SUCCESS(status))
         return SHORT_REPLY(status);
 
@@ -1610,7 +1610,7 @@ MSG_HEADER *SbieIniServer::SetDatFile(MSG_HEADER *msg, HANDLE idProcess)
 //---------------------------------------------------------------------------
 
 //
-//MSG_HEADER *SbieIniServer::GetDatFile(MSG_HEADER *msg, HANDLE idProcess)
+//MSG_HEADER *AsbxIniServer::GetDatFile(MSG_HEADER *msg, HANDLE idProcess)
 //{
 //    // ToDo
 //}

@@ -342,7 +342,7 @@ void Secure_InitSecurityDescriptors(void)
     // build Normal Security Descriptor used for files, keys, etc
     //
 
-    if (SbieApi_QueryConfBool(NULL, L"LockBoxToUser", FALSE)) {
+    if (AsbxApi_QueryConfBool(NULL, L"LockBoxToUser", FALSE)) {
         MyAllocAndInitACL(MyAcl, 512);
         MyAddAccessAllowedAce(MyAcl, &SystemLogonSid);
         MyAddAccessAllowedAce(MyAcl, &AdministratorsSid);
@@ -414,11 +414,11 @@ void Secure_InitSecurityDescriptors(void)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetPublicSD
+// AsbxDll_GetPublicSD
 //---------------------------------------------------------------------------
 
 
-_FX PSECURITY_DESCRIPTOR SbieDll_GetPublicSD()
+_FX PSECURITY_DESCRIPTOR AsbxDll_GetPublicSD()
 {
     if (!Secure_EveryoneSD)
         Secure_InitSecurityDescriptors();
@@ -442,39 +442,39 @@ _FX BOOLEAN Secure_Init(void)
     //
     // intercept NTDLL entry points
     //
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"NoSysCallHooks", FALSE)) {
-        SBIEDLL_HOOK(Secure_, NtOpenProcess);
-        SBIEDLL_HOOK(Secure_, NtOpenThread);
-        SBIEDLL_HOOK(Secure_, NtDuplicateObject);
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"NoSysCallHooks", FALSE)) {
+        ASBXDLL_HOOK(Secure_, NtOpenProcess);
+        ASBXDLL_HOOK(Secure_, NtOpenThread);
+        ASBXDLL_HOOK(Secure_, NtDuplicateObject);
     }
-    SBIEDLL_HOOK(Secure_,NtQuerySecurityObject);
-    SBIEDLL_HOOK(Secure_,NtSetSecurityObject);
-    SBIEDLL_HOOK(Secure_,NtSetInformationToken);
-    SBIEDLL_HOOK(Secure_,NtAdjustPrivilegesToken);
+    ASBXDLL_HOOK(Secure_,NtQuerySecurityObject);
+    ASBXDLL_HOOK(Secure_,NtSetSecurityObject);
+    ASBXDLL_HOOK(Secure_,NtSetInformationToken);
+    ASBXDLL_HOOK(Secure_,NtAdjustPrivilegesToken);
     // OriginalToken BEGIN
-    if (!Dll_CompartmentMode && !SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+    if (!Dll_CompartmentMode && !AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
     // OriginalToken END
     if (Dll_OsBuild >= 21286) {    // Windows 11
-        SBIEDLL_HOOK(Secure_, NtDuplicateToken);
-        SBIEDLL_HOOK(Secure_, NtFilterToken);
+        ASBXDLL_HOOK(Secure_, NtDuplicateToken);
+        ASBXDLL_HOOK(Secure_, NtFilterToken);
         //NtFilterTokenEx is only present in windows 8 later windoses return STATUS_NOT_SUPPORTED
     }
     //if (Dll_Windows < 10) {
-    //    SBIEDLL_HOOK(Secure_, NtQueryInformationToken);
+    //    ASBXDLL_HOOK(Secure_, NtQueryInformationToken);
     //}
 
     void* RtlEqualSid = (P_RtlEqualSid)GetProcAddress(Dll_Ntdll, "RtlEqualSid");
 
-    SBIEDLL_HOOK(Ldr_, RtlEqualSid);
+    ASBXDLL_HOOK(Ldr_, RtlEqualSid);
 
-    Secure_CopyACLs = SbieApi_QueryConfBool(NULL, L"UseOriginalACLs", FALSE);
+    Secure_CopyACLs = AsbxApi_QueryConfBool(NULL, L"UseOriginalACLs", FALSE);
 
     //
     // install hooks to fake administrator privileges
     // note: when running as the built in administrator we should always act as if we have admin rights
     //
 
-    Secure_FakeAdmin = Config_GetSettingsForImageName_bool(L"FakeAdminRights", Secure_IsBuiltInAdmin() || (Dll_ProcessFlags & SBIE_FLAG_FAKE_ADMIN) != 0);
+    Secure_FakeAdmin = Config_GetSettingsForImageName_bool(L"FakeAdminRights", Secure_IsBuiltInAdmin() || (Dll_ProcessFlags & ASBX_FLAG_FAKE_ADMIN) != 0);
 
 
     void* NtAccessCheckByType = GetProcAddress(Dll_Ntdll, "NtAccessCheckByType");
@@ -483,14 +483,14 @@ _FX BOOLEAN Secure_Init(void)
     void* NtQueryInformationToken = GetProcAddress(Dll_Ntdll, "NtQueryInformationToken");
     void* NtAccessCheckByTypeResultList = GetProcAddress(Dll_Ntdll, "NtAccessCheckByTypeResultList");
 
-    SBIEDLL_HOOK(Ldr_, NtQuerySecurityAttributesToken);
-    SBIEDLL_HOOK(Ldr_, NtAccessCheckByType);
-    SBIEDLL_HOOK(Ldr_, NtAccessCheck);
-    SBIEDLL_HOOK(Ldr_, NtAccessCheckByTypeResultList);
-    SBIEDLL_HOOK(Ldr_, NtQueryInformationToken);
+    ASBXDLL_HOOK(Ldr_, NtQuerySecurityAttributesToken);
+    ASBXDLL_HOOK(Ldr_, NtAccessCheckByType);
+    ASBXDLL_HOOK(Ldr_, NtAccessCheck);
+    ASBXDLL_HOOK(Ldr_, NtAccessCheckByTypeResultList);
+    ASBXDLL_HOOK(Ldr_, NtQueryInformationToken);
     
     if (Dll_OsBuild >= 9600) { // Windows 8.1 and later
-        SBIEDLL_HOOK(Ldr_, NtOpenThreadToken);
+        ASBXDLL_HOOK(Ldr_, NtOpenThreadToken);
     }
 
     //
@@ -511,12 +511,12 @@ _FX BOOLEAN Secure_Init(void)
 
     if (RtlQueryElevationFlags) {
 
-        SBIEDLL_HOOK(Secure_,RtlQueryElevationFlags);
+        ASBXDLL_HOOK(Secure_,RtlQueryElevationFlags);
 
         // $Workaround$ - 3rd party fix
         Secure_ShouldFakeRunningAsAdmin = 
-                    Dll_ImageType == DLL_IMAGE_SANDBOXIE_SBIESVC
-                ||  Dll_ImageType == DLL_IMAGE_SANDBOXIE_RPCSS
+                    Dll_ImageType == DLL_IMAGE_ASBX_SVC
+                ||  Dll_ImageType == DLL_IMAGE_ASBX_RPCSS
                 ||  Dll_ImageType == DLL_IMAGE_INTERNET_EXPLORER
                 ||  (_wcsicmp(Dll_ImageName, L"SynTPEnh.exe") == 0)
                 ||  (_wcsicmp(Dll_ImageName, L"SynTPHelper.exe") == 0);
@@ -547,7 +547,7 @@ _FX BOOLEAN Secure_Init(void)
 
                 if (Secure_IsInternetExplorerTabProcess ||
                         (SH_GetInternetExplorerVersion() >= 10) ||
-                        (Dll_ProcessFlags & SBIE_FLAG_RIGHTS_DROPPED)) {
+                        (Dll_ProcessFlags & ASBX_FLAG_RIGHTS_DROPPED)) {
 
                     Secure_Is_IE_NtQueryInformationToken = TRUE;
                 }
@@ -558,7 +558,7 @@ _FX BOOLEAN Secure_Init(void)
     RtlCheckTokenMembershipEx =
         GetProcAddress(Dll_Ntdll, "RtlCheckTokenMembershipEx");
     if (RtlCheckTokenMembershipEx) {
-        SBIEDLL_HOOK(Secure_, RtlCheckTokenMembershipEx);
+        ASBXDLL_HOOK(Secure_, RtlCheckTokenMembershipEx);
     }
 
     return TRUE;
@@ -566,27 +566,27 @@ _FX BOOLEAN Secure_Init(void)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_SetFakeAdmin
+// AsbxDll_SetFakeAdmin
 //---------------------------------------------------------------------------
 
 
-_FX VOID SbieDll_SetFakeAdmin(BOOLEAN FakeAdmin)
+_FX VOID AsbxDll_SetFakeAdmin(BOOLEAN FakeAdmin)
 {
     Secure_FakeAdmin = FakeAdmin;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_OpenProcess
+// AsbxDll_OpenProcess
 //---------------------------------------------------------------------------
 
 
-_FX HANDLE SbieDll_OpenProcess(ACCESS_MASK DesiredAccess, HANDLE idProcess)
+_FX HANDLE AsbxDll_OpenProcess(ACCESS_MASK DesiredAccess, HANDLE idProcess)
 {
     HANDLE hProcess = OpenProcess(DesiredAccess, FALSE, (DWORD)(UINT_PTR)idProcess);
     if (! hProcess) {
         if (!Dll_CompartmentMode) // NoDriverAssist
-        if (! NT_SUCCESS(SbieApi_OpenProcess(&hProcess, (HANDLE)idProcess)))
+        if (! NT_SUCCESS(AsbxApi_OpenProcess(&hProcess, (HANDLE)idProcess)))
             hProcess = NULL;
     }
     return hProcess;
@@ -614,7 +614,7 @@ _FX NTSTATUS Secure_NtOpenProcess(
     if (ClientId) {
 
         ULONG64 OtherProcessFlags =
-                        SbieApi_QueryProcessInfo(ClientId->UniqueProcess, 0);
+                        AsbxApi_QueryProcessInfo(ClientId->UniqueProcess, 0);
         if (OtherProcessFlags) {
             if (! Secure_IsSameBox(ClientId->UniqueProcess))
                 OtherProcessFlags = 0;
@@ -653,7 +653,7 @@ _FX NTSTATUS Secure_NtOpenProcess(
             // debug privileges
             //
 
-            return SbieApi_OpenProcess(
+            return AsbxApi_OpenProcess(
                         ProcessHandle, ClientId->UniqueProcess);
         }
 
@@ -756,7 +756,7 @@ _FX NTSTATUS Secure_NtDuplicateObject(
             HANDLE OtherProcessId =
                             (HANDLE)(ULONG_PTR)GetProcessId(SourceHandle);
             ULONG64 OtherProcessFlags =
-                            SbieApi_QueryProcessInfo(OtherProcessId, 0);
+                            AsbxApi_QueryProcessInfo(OtherProcessId, 0);
             if (OtherProcessFlags) {
                 if (! Secure_IsSameBox(OtherProcessId))
                     OtherProcessFlags = 0;
@@ -849,7 +849,7 @@ _FX NTSTATUS Secure_NtDuplicateObject(
             if (HandleAttributes & OBJ_INHERIT)
                 Options |= DUPLICATE_INHERIT;
 
-            status = SbieApi_DuplicateObject(
+            status = AsbxApi_DuplicateObject(
                 TargetHandle, OtherProcessHandle, SourceHandle,
                 DesiredAccess, Options);
         }
@@ -960,7 +960,7 @@ _FX NTSTATUS Secure_NtSetSecurityObject(
     }
 
     //WCHAR txt[256];
-    //Sbie_snwprintf(txt, 256, L"NtSetSecurityObject Open=%d Handle=%08X Type=%d Info=%08X\n", IsOpenPath, Handle, type, SecurityInformation);
+    //Asbx_snwprintf(txt, 256, L"NtSetSecurityObject Open=%d Handle=%08X Type=%d Info=%08X\n", IsOpenPath, Handle, type, SecurityInformation);
     //OutputDebugString(txt);
     //while (! IsDebuggerPresent()) Sleep(500); __debugbreak();
 
@@ -1014,7 +1014,7 @@ _FX void Ldr_TestToken(HANDLE token, PHANDLE hTokenReal, BOOLEAN bImpersonate)
         return;
 
     // OriginalToken BEGIN
-    if (Dll_CompartmentMode || SbieApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
+    if (Dll_CompartmentMode || AsbxApi_QueryConfBool(NULL, L"OriginalToken", FALSE))
         return;
     // OriginalToken END
 
@@ -1086,7 +1086,7 @@ _FX NTSTATUS Ldr_NtQueryInformationToken(
     // we also ensure that the token belongs to the current process
     //
 
-    if ((Secure_FakeAdmin || TlsData->proc_create_process_fake_admin) && (SbieApi_QueryProcessInfoEx(0, 'ippt', (LONG_PTR)(hTokenReal ? hTokenReal : TokenHandle))))
+    if ((Secure_FakeAdmin || TlsData->proc_create_process_fake_admin) && (AsbxApi_QueryProcessInfoEx(0, 'ippt', (LONG_PTR)(hTokenReal ? hTokenReal : TokenHandle))))
     {
         FakeAdmin = TRUE;
     }
@@ -1191,8 +1191,8 @@ NTSTATUS Ldr_NtAccessCheckByType(PSECURITY_DESCRIPTOR SecurityDescriptor, PSID P
 
     if (Dll_OsBuild >= 9600) {
         // todo: is that right? It seems wrong
-        if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_BITS ||
-            Dll_ImageType == DLL_IMAGE_SANDBOXIE_WUAU ||
+        if (Dll_ImageType == DLL_IMAGE_ASBX_BITS ||
+            Dll_ImageType == DLL_IMAGE_ASBX_WUAU ||
             Dll_ImageType == DLL_IMAGE_WUAUCLT) {
             *GrantedAccess = 0xFFFFFFFF;
             *AccessStatus = TRUE;
@@ -1440,7 +1440,7 @@ _FX NTSTATUS Secure_RtlQueryElevationFlags(ULONG *Flags)
             if (! TlsData->proc_create_process)
                 fake = TRUE;
 
-        } else if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_SBIESVC) {
+        } else if (Dll_ImageType == DLL_IMAGE_ASBX_SVC) {
 
             //
             // RtlQueryElevationFlags hook for AsbxSvc UAC elevation process:
@@ -1735,7 +1735,7 @@ _FX BOOLEAN Secure_IsSameBox(HANDLE idProcess)
     WCHAR boxname[BOXNAME_COUNT];
     ULONG session_id;
     NTSTATUS status =
-        SbieApi_QueryProcess(idProcess, boxname, NULL, NULL, &session_id);
+        AsbxApi_QueryProcess(idProcess, boxname, NULL, NULL, &session_id);
     if (! NT_SUCCESS(status))
         return FALSE;
     if (session_id != Dll_SessionId)
@@ -2112,7 +2112,7 @@ ALIGNED ULONG_PTR __cdecl Secure_HandleElevation(
 
     Gui_AllowSetForegroundWindow();
 
-    rpl = SbieDll_CallServer(&req.h);
+    rpl = AsbxDll_CallServer(&req.h);
 
     if ((! rpl) || (rpl->status != 0))
         SetEvent((HANDLE)pkt->hEvent);
@@ -2157,22 +2157,22 @@ ALIGNED BOOLEAN Secure_RpcAsyncCompleteCall(
 
 
 //---------------------------------------------------------------------------
-// SbieDll_DisableElevationHook
+// AsbxDll_DisableElevationHook
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDll_DisableElevationHook(void)
+_FX void AsbxDll_DisableElevationHook(void)
 {
     Secure_Elevation_HookDisabled = TRUE;
 }
 
 
 //---------------------------------------------------------------------------
-// SbieDll_GetPublicSecurityDescriptor
+// AsbxDll_GetPublicSecurityDescriptor
 //---------------------------------------------------------------------------
 
 
-/*_FX const void *SbieDll_GetPublicSecurityDescriptor(void)
+/*_FX const void *AsbxDll_GetPublicSecurityDescriptor(void)
 {
     if (! Secure_EveryoneSD)
         Secure_InitSecurityDescriptors();

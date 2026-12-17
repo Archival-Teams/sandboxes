@@ -292,15 +292,15 @@ BOOLEAN WSA_isBlockLocalLoop = FALSE;
 // Debug helpers (controlled by NetFwTrace setting)
 //---------------------------------------------------------------------------
 
-// Helper macro that uses Sbie_snwprintf to build BindIP-prefixed trace messages
-// Since Sbie_snwprintf doesn't have a va_list variant, we use a macro to inject the prefix
+// Helper macro that uses Asbx_snwprintf to build BindIP-prefixed trace messages
+// Since Asbx_snwprintf doesn't have a va_list variant, we use a macro to inject the prefix
 #define WSA_DebugBindMsg(fmt, ...) \
     do { \
         if (WSA_TraceFlag) { \
             wchar_t _msg[512]; \
-            int _res = Sbie_snwprintf(_msg, sizeof(_msg)/sizeof(_msg[0]), L"BindIP; " fmt, ##__VA_ARGS__); \
+            int _res = Asbx_snwprintf(_msg, sizeof(_msg)/sizeof(_msg[0]), L"BindIP; " fmt, ##__VA_ARGS__); \
             if (_res >= 0) \
-                SbieApi_MonitorPutMsg(MONITOR_OTHER, _msg); \
+                AsbxApi_MonitorPutMsg(MONITOR_OTHER, _msg); \
         } \
     } while (0)
 
@@ -336,7 +336,7 @@ _FX int WSA_WSAStartup(
         return 0;
     WSA_StartupDone = TRUE;
 	
-	WSA_isBlockLocalLoop = SbieApi_QueryConfBool(NULL, L"BlockLocalLoop", FALSE);
+	WSA_isBlockLocalLoop = AsbxApi_QueryConfBool(NULL, L"BlockLocalLoop", FALSE);
 
     //
     // Initialize bind
@@ -476,8 +476,8 @@ static SOCKET WSA_WSASocketW(
         // we pass NULL instead of a device name as the block is not device based
         //
 
-        BOOLEAN prompt = SbieApi_QueryConfBool(NULL, L"PromptForInternetAccess", FALSE);
-        if (SbieApi_CheckInternetAccess(0, NULL, !prompt) == STATUS_ACCESS_DENIED
+        BOOLEAN prompt = AsbxApi_QueryConfBool(NULL, L"PromptForInternetAccess", FALSE);
+        if (AsbxApi_CheckInternetAccess(0, NULL, !prompt) == STATUS_ACCESS_DENIED
             && (!prompt || !File_InternetBlockade_ManualBypass())) {
 
             //
@@ -526,7 +526,7 @@ typedef enum _AF_UNIX_OPERATION {
     AF_UNIX_CONNECT
 } AF_UNIX_OPERATION;
 
-#define SBIE_AF_UNIX_PATH_MAX 108
+#define ASBX_AF_UNIX_PATH_MAX 108
 
 _FX AF_UNIX_RESULT WSA_HandleAfUnix(
     const short** paddr, int* paddrlen, AF_UNIX_OPERATION operation)
@@ -549,10 +549,10 @@ _FX AF_UNIX_RESULT WSA_HandleAfUnix(
         return AF_UNIX_NOT_APPLICABLE;
 
     // The supplied address may include padding after the pathname.
-    ULONG search_len = addr_path_len > SBIE_AF_UNIX_PATH_MAX ? SBIE_AF_UNIX_PATH_MAX : addr_path_len;
+    ULONG search_len = addr_path_len > ASBX_AF_UNIX_PATH_MAX ? ASBX_AF_UNIX_PATH_MAX : addr_path_len;
     const char* terminator = memchr(addr_path, '\0', search_len);
     if (!terminator) {
-        __sys_WSASetLastError(addr_path_len > SBIE_AF_UNIX_PATH_MAX ? WSAENAMETOOLONG : WSAEINVAL);
+        __sys_WSASetLastError(addr_path_len > ASBX_AF_UNIX_PATH_MAX ? WSAENAMETOOLONG : WSAEINVAL);
         return AF_UNIX_TRANSLATION_FAILED;
     }
 
@@ -599,7 +599,7 @@ _FX AF_UNIX_RESULT WSA_HandleAfUnix(
 
     int path_len = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
         path, -1, NULL, 0, NULL, NULL);
-    if (path_len <= 0 || path_len > SBIE_AF_UNIX_PATH_MAX) {
+    if (path_len <= 0 || path_len > ASBX_AF_UNIX_PATH_MAX) {
         Dll_Free(path);
         __sys_WSASetLastError(path_len <= 0 ? WSAEINVAL : WSAENAMETOOLONG);
         return AF_UNIX_TRANSLATION_FAILED;
@@ -917,16 +917,16 @@ _FX void WSA_DumpIP(ADDRESS_FAMILY af, IP_ADDRESS* pIP, wchar_t* pStr)
         af = AF_INET; // print mapped ipv4 addresses natively
 
     if (af == AF_INET6) {
-		Sbie_snwprintf(pStr, 45+10, L"; IPv6: %02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x",
+		Asbx_snwprintf(pStr, 45+10, L"; IPv6: %02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x",
 			pIP->Data[0], pIP->Data[1], pIP->Data[2], pIP->Data[3], pIP->Data[4], pIP->Data[5], pIP->Data[6], pIP->Data[7],
 			pIP->Data[8], pIP->Data[9], pIP->Data[10], pIP->Data[11], pIP->Data[12], pIP->Data[13], pIP->Data[14], pIP->Data[15]);
 	}
 	else if (af == AF_INET) {
-		Sbie_snwprintf(pStr, 15+10, L"; IPv4: %d.%d.%d.%d",
+		Asbx_snwprintf(pStr, 15+10, L"; IPv4: %d.%d.%d.%d",
             pIP->Data[12], pIP->Data[13], pIP->Data[14], pIP->Data[15]);
 	}
     else
-        Sbie_snwprintf(pStr, 5 + 10, L"; %d: ???", af);
+        Asbx_snwprintf(pStr, 5 + 10, L"; %d: ???", af);
 }
 
 //---------------------------------------------------------------------------
@@ -989,9 +989,9 @@ _FX int WSA_IsBlockedTraffic(const short *addr, int addrlen, int protocol)
 
         if (WSA_TraceFlag){
             WCHAR msg[256];
-            Sbie_snwprintf(msg, 256, L"Network Traffic; Port: %u; Prot: %u", port, protocol);
+            Asbx_snwprintf(msg, 256, L"Network Traffic; Port: %u; Prot: %u", port, protocol);
             WSA_DumpIP(addr[0], &ip, msg);
-            SbieApi_MonitorPutMsg(MONITOR_NETFW | (block ? MONITOR_DENY : MONITOR_OPEN), msg);
+            AsbxApi_MonitorPutMsg(MONITOR_NETFW | (block ? MONITOR_DENY : MONITOR_OPEN), msg);
         }
 
         if (block) {
@@ -1447,7 +1447,7 @@ _FX void WSA_InitNetFwRules()
 
     for (ULONG index = 0; ; ++index) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             NULL, L"NetworkAccess", index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -1459,7 +1459,7 @@ _FX void WSA_InitNetFwRules()
 
         NETFW_RULE* rule = NetFw_AllocRule(Dll_Pool, level);
         if (!rule) {
-            SbieApi_Log(2305, NULL);
+            AsbxApi_Log(2305, NULL);
             continue;
         }
 
@@ -1674,7 +1674,7 @@ _FX BOOLEAN WSA_InitBindIP()
     
     for (ULONG index = 0; ; ++index) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             NULL, L"BindAdapter", index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -1822,7 +1822,7 @@ _FX BOOLEAN WSA_InitBindIP()
     
     for (ULONG index = 0; ; ++index) {
 
-        NTSTATUS status = SbieApi_QueryConf(
+        NTSTATUS status = AsbxApi_QueryConf(
             NULL, L"BindAdapterIP", index, conf_buf, sizeof(conf_buf) - 16 * sizeof(WCHAR));
         if (!NT_SUCCESS(status))
             break;
@@ -1912,7 +1912,7 @@ _FX BOOLEAN WSA_Init(HMODULE module)
 
     List_Init(&WSA_FwList);
 
-    WSA_WFPisEnabled = (Dll_DriverFlags & SBIE_FEATURE_FLAG_WFP) != 0;
+    WSA_WFPisEnabled = (Dll_DriverFlags & ASBX_FEATURE_FLAG_WFP) != 0;
     if(WSA_WFPisEnabled)
         WSA_WFPisBlocking = !Config_GetSettingsForImageName_bool(L"AllowNetworkAccess", TRUE);
     else // load rules only when the driver is not doing the filtering
@@ -1924,17 +1924,17 @@ _FX BOOLEAN WSA_Init(HMODULE module)
 
     WSAStartup = (P_WSAStartup)GetProcAddress(module, "WSAStartup"); 
     if (WSAStartup) {
-        SBIEDLL_HOOK(WSA_, WSAStartup);
+        ASBXDLL_HOOK(WSA_, WSAStartup);
     }
 
     WSACleanup = (P_WSACleanup)GetProcAddress(module, "WSACleanup"); 
     if (WSACleanup) {
-        SBIEDLL_HOOK(WSA_, WSACleanup);
+        ASBXDLL_HOOK(WSA_, WSACleanup);
     }
 
     WSAIoctl = (P_WSAIoctl)GetProcAddress(module, "WSAIoctl");
     if (WSAIoctl) {
-        SBIEDLL_HOOK(WSA_,WSAIoctl);
+        ASBXDLL_HOOK(WSA_,WSAIoctl);
     }
 
     __sys_WSAGetLastError = (P_WSAGetLastError)GetProcAddress(module, "WSAGetLastError");
@@ -1943,20 +1943,20 @@ _FX BOOLEAN WSA_Init(HMODULE module)
     if (!Dll_CompartmentMode) {
         WSANSPIoctl = (P_WSANSPIoctl)GetProcAddress(module, "WSANSPIoctl");
         if (WSANSPIoctl) {
-            SBIEDLL_HOOK(WSA_, WSANSPIoctl);
+            ASBXDLL_HOOK(WSA_, WSANSPIoctl);
         }
     }
 
     bind = (P_bind)GetProcAddress(module, "bind");
     if (bind) {
-        SBIEDLL_HOOK(WSA_,bind);
+        ASBXDLL_HOOK(WSA_,bind);
     }
     
     __sys_socket = (P_socket)GetProcAddress(module, "socket"); // uses WSASocketW
     
     WSASocketW = (P_WSASocketW)GetProcAddress(module, "WSASocketW");
     if (WSASocketW) {
-        SBIEDLL_HOOK(WSA_,WSASocketW);
+        ASBXDLL_HOOK(WSA_,WSASocketW);
     }
 
     // TCP
@@ -1964,62 +1964,62 @@ _FX BOOLEAN WSA_Init(HMODULE module)
    
     connect = (P_connect)GetProcAddress(module, "connect");
     if (connect) {
-        SBIEDLL_HOOK(WSA_,connect);
+        ASBXDLL_HOOK(WSA_,connect);
     }
 
     WSAConnect = (P_WSAConnect)GetProcAddress(module, "WSAConnect");
     if (WSAConnect) {
-        SBIEDLL_HOOK(WSA_,WSAConnect);
+        ASBXDLL_HOOK(WSA_,WSAConnect);
     }
 
     //}
 
     /*listen = (P_listen)GetProcAddress(module, "listen");
     if (listen) {
-        SBIEDLL_HOOK(WSA_,listen);
+        ASBXDLL_HOOK(WSA_,listen);
     }
 
     accept = (P_accept)GetProcAddress(module, "accept");
     if (accept) {
-        SBIEDLL_HOOK(WSA_,accept);
+        ASBXDLL_HOOK(WSA_,accept);
     }
 
     WSAAccept = (P_WSAAccept)GetProcAddress(module, "WSAAccept");
     if (WSAAccept) {
-        SBIEDLL_HOOK(WSA_,WSAAccept);
+        ASBXDLL_HOOK(WSA_,WSAAccept);
     }*/
     //
 
     // UDP
     sendto = (P_sendto)GetProcAddress(module, "sendto");
     if (sendto) {
-        SBIEDLL_HOOK(WSA_,sendto);
+        ASBXDLL_HOOK(WSA_,sendto);
     }
 
     WSASendTo = (P_WSASendTo)GetProcAddress(module, "WSASendTo");
     if (WSASendTo) {
-        SBIEDLL_HOOK(WSA_,WSASendTo);
+        ASBXDLL_HOOK(WSA_,WSASendTo);
     }
 
     recvfrom = (P_recvfrom)GetProcAddress(module, "recvfrom");
     if (recvfrom) {
-        SBIEDLL_HOOK(WSA_,recvfrom);
+        ASBXDLL_HOOK(WSA_,recvfrom);
     }
 
     WSARecvFrom = (P_WSARecvFrom)GetProcAddress(module, "WSARecvFrom");
     if (WSARecvFrom) {
-        SBIEDLL_HOOK(WSA_,WSARecvFrom);
+        ASBXDLL_HOOK(WSA_,WSARecvFrom);
     }
     //
         
     closesocket = (P_closesocket)GetProcAddress(module, "closesocket");
     if (closesocket) {
-        SBIEDLL_HOOK(WSA_,closesocket);
+        ASBXDLL_HOOK(WSA_,closesocket);
     }
 
     // If there are any NetFwTrace options set, then output this debug string
     WCHAR wsTraceOptions[4];
-    if (SbieApi_QueryConf(NULL, L"NetFwTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
+    if (AsbxApi_QueryConf(NULL, L"NetFwTrace", 0, wsTraceOptions, sizeof(wsTraceOptions)) == STATUS_SUCCESS && wsTraceOptions[0] != L'\0')
         WSA_TraceFlag = TRUE;
     
     return TRUE;
@@ -2235,9 +2235,9 @@ _FX HRESULT Net_Common_ImageNamePut(
     if (hFile != INVALID_HANDLE_VALUE) {
 
         BOOLEAN IsBoxedPath;
-        NTSTATUS status = SbieDll_GetHandlePath(hFile, path, &IsBoxedPath);
+        NTSTATUS status = AsbxDll_GetHandlePath(hFile, path, &IsBoxedPath);
         if (NT_SUCCESS(status) && IsBoxedPath) {
-            if (SbieDll_TranslateNtToDosPath(path)) {
+            if (AsbxDll_TranslateNtToDosPath(path)) {
 
                 ULONG len = wcslen(path);
                 wmemmove(path + 2, path, len + 1);

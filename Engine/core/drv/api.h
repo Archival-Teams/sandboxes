@@ -39,7 +39,7 @@
 //---------------------------------------------------------------------------
 
 
-typedef struct _Sbie_SeFilterTokenArg
+typedef struct _Asbx_SeFilterTokenArg
 {
     PACCESS_TOKEN       ExistingToken;
     ULONG               Flags;
@@ -48,9 +48,9 @@ typedef struct _Sbie_SeFilterTokenArg
     PTOKEN_GROUPS       RestrictedSids;
     PACCESS_TOKEN       *NewToken;
     NTSTATUS            *status;
-} Sbie_SeFilterTokenArg;
+} Asbx_SeFilterTokenArg;
 
-typedef struct _Sbie_SepFilterTokenArg
+typedef struct _Asbx_SepFilterTokenArg
 {
     void*           TokenObject;
     ULONG_PTR       SidCount;
@@ -58,7 +58,7 @@ typedef struct _Sbie_SepFilterTokenArg
     ULONG_PTR       LengthIncrease;
     void            **NewToken;
     NTSTATUS        *status;
-} Sbie_SepFilterTokenArg;
+} Asbx_SepFilterTokenArg;
 
 //---------------------------------------------------------------------------
 // Functions
@@ -132,7 +132,7 @@ void Api_CopyStringToUser(
 NTSTATUS Api_CopyStringFromUser(
     WCHAR** str, size_t* len, UNICODE_STRING64* uni);
 
-NTSTATUS Sbie_SepFilterTokenHandler(
+NTSTATUS Asbx_SepFilterTokenHandler(
     void*       TokenObject,
     ULONG_PTR   SidCount,
     ULONG_PTR   SidPtr,

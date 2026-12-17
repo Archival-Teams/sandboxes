@@ -35,7 +35,7 @@ typedef long NTSTATUS;
 //---------------------------------------------------------------------------
 
 
-const WCHAR *ServiceTitle = SANDBOXIE L" BITS";
+const WCHAR *ServiceTitle = ASBX_NAME L" BITS";
 #include "../common.h"
 
 

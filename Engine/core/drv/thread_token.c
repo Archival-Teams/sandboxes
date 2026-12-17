@@ -356,7 +356,7 @@ _FX NTSTATUS Thread_SetInformationProcess_PrimaryToken(
     PROCESS *proc2;
     NTSTATUS status;
     KIRQL irql;
-    BOOLEAN SpecialCallFromSbieDll;
+    BOOLEAN SpecialCallFromAsbxDll;
 
     //
     // syscall handler for NtSetInformationProcess with info class
@@ -373,14 +373,14 @@ _FX NTSTATUS Thread_SetInformationProcess_PrimaryToken(
     // to change after this point
     //
 
-    SpecialCallFromSbieDll = FALSE;
+    SpecialCallFromAsbxDll = FALSE;
     __try {
         status = STATUS_SUCCESS;
         if (InfoLength == sizeof(PROCESS_ACCESS_TOKEN)) {
             PROCESS_ACCESS_TOKEN *Info = (PROCESS_ACCESS_TOKEN *)InfoBuffer;
             ProbeForRead(InfoBuffer, InfoLength, sizeof(UCHAR));
             if ((! Info->Token) && (! Info->Thread))
-                SpecialCallFromSbieDll = TRUE;
+                SpecialCallFromAsbxDll = TRUE;
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         status = GetExceptionCode();
@@ -414,10 +414,10 @@ _FX NTSTATUS Thread_SetInformationProcess_PrimaryToken(
         // a process in the sandbox should only issue NtSetInformationProcess
         // with ProcessAccessToken as part of our CreateProcessInternalW hook
         // in AsbxDll, and in this case, InfoBuffer should contain zeroes,
-        // and SpecialCallFromSbieDll will be set by the code sequenece above
+        // and SpecialCallFromAsbxDll will be set by the code sequenece above
         //
 
-        if (! SpecialCallFromSbieDll) {
+        if (! SpecialCallFromAsbxDll) {
 
             status = STATUS_ACCESS_DENIED;
 
@@ -640,8 +640,8 @@ _FX void *Thread_SetInformationProcess_PrimaryToken_3(
     // without system privileges (i.e. no SeAssignPrimaryTokenPrivilege)
     //
 
-    if (proc->image_sbie &&
-            _wcsicmp(proc->image_name, SANDBOXIE L"DcomLaunch.exe") == 0) {
+    if (proc->image_asbx &&
+            _wcsicmp(proc->image_name, ASBX_NAME L"DcomLaunch.exe") == 0) {
 
         return TokenObject2;
     }

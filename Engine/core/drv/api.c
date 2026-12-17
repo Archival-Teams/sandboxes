@@ -421,11 +421,11 @@ _FX BOOLEAN Api_FastIo_DEVICE_CONTROL(
     // SeFilterToken in kernel mode
     //
 
-    if (ExGetPreviousMode() == KernelMode && IoControlCode == API_SBIEDRV_FILTERTOKEN_CTLCODE)
+    if (ExGetPreviousMode() == KernelMode && IoControlCode == API_ASBXDRV_FILTERTOKEN_CTLCODE)
     {
-        Sbie_SeFilterTokenArg* arg = (Sbie_SeFilterTokenArg *)InputBuffer;
+        Asbx_SeFilterTokenArg* arg = (Asbx_SeFilterTokenArg *)InputBuffer;
 
-        if (InputBufferLength != sizeof(Sbie_SeFilterTokenArg))
+        if (InputBufferLength != sizeof(Asbx_SeFilterTokenArg))
         {
             IoStatus->Status = STATUS_INFO_LENGTH_MISMATCH;
             *arg->status = STATUS_INFO_LENGTH_MISMATCH;
@@ -436,18 +436,18 @@ _FX BOOLEAN Api_FastIo_DEVICE_CONTROL(
 
         return TRUE;
     }
-    else if (ExGetPreviousMode() == KernelMode && IoControlCode == API_SBIEDRV_PFILTERTOKEN_CTLCODE)
+    else if (ExGetPreviousMode() == KernelMode && IoControlCode == API_ASBXDRV_PFILTERTOKEN_CTLCODE)
     {
-        Sbie_SepFilterTokenArg* arg = (Sbie_SepFilterTokenArg *)InputBuffer;
+        Asbx_SepFilterTokenArg* arg = (Asbx_SepFilterTokenArg *)InputBuffer;
 
-        if (InputBufferLength != sizeof(Sbie_SepFilterTokenArg))
+        if (InputBufferLength != sizeof(Asbx_SepFilterTokenArg))
         {
             IoStatus->Status = STATUS_INFO_LENGTH_MISMATCH;
             *arg->status = STATUS_INFO_LENGTH_MISMATCH;
             return TRUE;
         }
 
-        *arg->status = Sbie_SepFilterTokenHandler(arg->TokenObject, arg->SidCount, arg->SidPtr, arg->LengthIncrease, arg->NewToken);
+        *arg->status = Asbx_SepFilterTokenHandler(arg->TokenObject, arg->SidCount, arg->SidPtr, arg->LengthIncrease, arg->NewToken);
 
         return TRUE;
     }
@@ -472,7 +472,7 @@ _FX BOOLEAN Api_FastIo_DEVICE_CONTROL(
 
     buf = NULL;
 
-    if (IoControlCode == API_SBIEDRV_CTLCODE) {
+    if (IoControlCode == API_ASBXDRV_CTLCODE) {
 
         buf_len = InputBufferLength;
         if (buf_len >= sizeof(ULONG64)
@@ -1210,30 +1210,30 @@ _FX NTSTATUS Api_QueryDriverInfo(PROCESS* proc, ULONG64* parms)
 
             extern BOOLEAN WFP_Enabled;
             if (WFP_Enabled)
-                FeatureFlags |= SBIE_FEATURE_FLAG_WFP;
+                FeatureFlags |= ASBX_FEATURE_FLAG_WFP;
 
             extern BOOLEAN Obj_CallbackInstalled;
             if (Obj_CallbackInstalled)
-                FeatureFlags |= SBIE_FEATURE_FLAG_OB_CALLBACKS;
+                FeatureFlags |= ASBX_FEATURE_FLAG_OB_CALLBACKS;
 
-            FeatureFlags |= SBIE_FEATURE_FLAG_SBIE_LOGIN;
+            FeatureFlags |= ASBX_FEATURE_FLAG_ASBX_LOGIN;
 
 #ifdef HOOK_WIN32K
             extern ULONG Syscall_MaxIndex32;
             if (Syscall_MaxIndex32 != 0)
-                FeatureFlags |= SBIE_FEATURE_FLAG_WIN32K_HOOK;
+                FeatureFlags |= ASBX_FEATURE_FLAG_WIN32K_HOOK;
 #endif
 
             if (Dyndata_Active) {
 
-                FeatureFlags |= SBIE_FEATURE_FLAG_DYNDATA_OK;
+                FeatureFlags |= ASBX_FEATURE_FLAG_DYNDATA_OK;
 
                 if (Dyndata_Config.Flags & DYNDATA_FLAG_EXP)
-                    FeatureFlags |= SBIE_FEATURE_FLAG_DYNDATA_EXP;
+                    FeatureFlags |= ASBX_FEATURE_FLAG_DYNDATA_EXP;
             }
 
 #ifdef _M_ARM64
-            FeatureFlags |= SBIE_FEATURE_FLAG_NEW_ARCH;
+            FeatureFlags |= ASBX_FEATURE_FLAG_NEW_ARCH;
 #endif
 
             *data = FeatureFlags;

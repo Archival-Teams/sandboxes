@@ -64,13 +64,13 @@ typedef struct _MONITOR_PID {
 //---------------------------------------------------------------------------
 
 
-extern const WCHAR *_SandboxieRpcSs;
+extern const WCHAR *_AsbxRpcSs;
 extern const WCHAR *_msiexec;
 
-static const WCHAR *_SandboxieDcomLaunch = SANDBOXIE L"DcomLaunch.exe";
-static const WCHAR *_SandboxieCrypto     = SANDBOXIE L"Crypto.exe";
-static const WCHAR *_SandboxieBITS       = SANDBOXIE L"BITS.exe";
-static const WCHAR *_SandboxieWUAU       = SANDBOXIE L"WUAU.exe";
+static const WCHAR *_AsbxDcomLaunch = ASBX_NAME L"DcomLaunch.exe";
+static const WCHAR *_AsbxCrypto     = ASBX_NAME L"Crypto.exe";
+static const WCHAR *_AsbxBITS       = ASBX_NAME L"BITS.exe";
+static const WCHAR *_AsbxWUAU       = ASBX_NAME L"WUAU.exe";
 static const WCHAR *_wuauclt             = L"wuauclt.exe";
 static const WCHAR *_TrustedInstaller    = L"TrustedInstaller.exe";
 static const WCHAR *_tiworker            = L"tiworker.exe";
@@ -147,12 +147,12 @@ DWORD ProcessStartMonitor(void *arg) {
         EnterCriticalSection(&ProcessCritSec);
 
         ULONG pid_count = 0;
-        SbieApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
+        AsbxApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
         pid_count += 128;
 
         ULONG* pids = HeapAlloc(
             GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, sizeof(ULONG) * pid_count);
-        SbieApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
+        AsbxApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
 
         AddPid(pids, pid_count);
 
@@ -262,7 +262,7 @@ int DoLingerLeader(void)
 
         while (1)
         {
-            rc = SbieApi_QueryConfAsIs(
+            rc = AsbxApi_QueryConfAsIs(
                 NULL, L"LingerProcess", linger_count,
                 image, sizeof(WCHAR) * 120);
             if (rc != 0)
@@ -271,7 +271,7 @@ int DoLingerLeader(void)
             Add_LL_Entry(lingers, &linger_count, image);
         }
 
-        if (SbieApi_QueryConfBool(NULL, L"LingerLeniency", TRUE)) {
+        if (AsbxApi_QueryConfBool(NULL, L"LingerLeniency", TRUE)) {
 
             //
             // see which of the LingerProcess programs were already active
@@ -280,19 +280,19 @@ int DoLingerLeader(void)
             //
 
             ULONG pid_count = 0;
-            SbieApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
+            AsbxApi_EnumProcessEx(NULL, FALSE, -1, NULL, &pid_count); // query count
             pid_count += 128;
 
             ULONG* pids = HeapAlloc(
                 GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, sizeof(ULONG) * pid_count);
-            SbieApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
+            AsbxApi_EnumProcessEx(NULL, FALSE, -1, pids, &pid_count); // query pids
 
             AddPid(pids, pid_count);
 
             for (i = 0; i < pid_count; ++i) {
 
                 pids_i = (HANDLE)(ULONG_PTR)pids[i];
-                SbieApi_QueryProcess(pids_i, NULL, image, NULL, NULL);
+                AsbxApi_QueryProcess(pids_i, NULL, image, NULL, NULL);
 
                 for (j = 0; j < linger_count; ++j) {
                     if (_wcsicmp(lingers[j]->image, image) == 0) {
@@ -310,10 +310,10 @@ int DoLingerLeader(void)
         // the following processes was already active before we started
         //
 
-        Add_LL_Entry(lingers, &linger_count, _SandboxieDcomLaunch);
-        Add_LL_Entry(lingers, &linger_count, _SandboxieCrypto);
-        Add_LL_Entry(lingers, &linger_count, _SandboxieBITS);
-        Add_LL_Entry(lingers, &linger_count, _SandboxieWUAU);
+        Add_LL_Entry(lingers, &linger_count, _AsbxDcomLaunch);
+        Add_LL_Entry(lingers, &linger_count, _AsbxCrypto);
+        Add_LL_Entry(lingers, &linger_count, _AsbxBITS);
+        Add_LL_Entry(lingers, &linger_count, _AsbxWUAU);
         Add_LL_Entry(lingers, &linger_count, _wuauclt);
         Add_LL_Entry(lingers, &linger_count, _TrustedInstaller);
         Add_LL_Entry(lingers, &linger_count, _tiworker);
@@ -328,7 +328,7 @@ int DoLingerLeader(void)
 
         while (1) {
 
-            rc = SbieApi_QueryConfAsIs(
+            rc = AsbxApi_QueryConfAsIs(
                 NULL, L"LeaderProcess", leader_count,
                 image, sizeof(WCHAR) * 120);
             if (rc != 0)
@@ -355,12 +355,12 @@ int DoLingerLeader(void)
 
         for (i = 0; ; ++i) {
 
-            rc = SbieApi_QueryConfAsIs(
+            rc = AsbxApi_QueryConfAsIs(
                 NULL, L"StartService", i, image, sizeof(WCHAR) * 120);
             if (rc != 0)
                 break;
 
-            SbieDll_StartBoxedService(image, TRUE);
+            AsbxDll_StartBoxedService(image, TRUE);
         }
 
         ULONG buf_len = 4096 * sizeof(WCHAR);
@@ -368,12 +368,12 @@ int DoLingerLeader(void)
 
         for (i = 0; ; ++i) {
 
-            rc = SbieApi_QueryConfAsIs(
+            rc = AsbxApi_QueryConfAsIs(
                 NULL, L"StartProgram", i, buf1, buf_len - 16);
             if (rc != 0)
                 break;
 
-            SbieDll_ExpandAndRunProgram(buf1);
+            AsbxDll_ExpandAndRunProgram(buf1);
         }
 
         HeapFree(GetProcessHeap(), 0, buf1);
@@ -396,12 +396,12 @@ int DoLingerLeader(void)
         WaitForSingleObject(heventRpcSs, INFINITE);
         EnterCriticalSection(&ProcessCritSec);
 
-        SbieApi_EnumProcessEx(NULL, FALSE, -1, NULL, &process_count); // query count
+        AsbxApi_EnumProcessEx(NULL, FALSE, -1, NULL, &process_count); // query count
         process_count += 128;
 
         ULONG* pids = HeapAlloc(
             GetProcessHeap(), HEAP_GENERATE_EXCEPTIONS, sizeof(ULONG) * (process_count + 1)); // allocate one more for the -1 marker
-        SbieApi_EnumProcessEx(NULL, FALSE, -1, pids, &process_count); // query pids
+        AsbxApi_EnumProcessEx(NULL, FALSE, -1, pids, &process_count); // query pids
         pids[process_count] = -1; // set the end marker
 
         //
@@ -427,8 +427,8 @@ int DoLingerLeader(void)
             pids_i = (HANDLE)(ULONG_PTR)pids[i];
             image[0] = L'\0';
 
-            if (0 == SbieApi_QueryProcess(pids_i, NULL, image, NULL, NULL)
-                && _wcsicmp(image, _SandboxieCrypto) != 0) {
+            if (0 == AsbxApi_QueryProcess(pids_i, NULL, image, NULL, NULL)
+                && _wcsicmp(image, _AsbxCrypto) != 0) {
 
                 //
                 // check if this is a local system process 
@@ -436,15 +436,15 @@ int DoLingerLeader(void)
 
                 // Note: since we normally no longer start services as system this is pointless
 
-                //HANDLE ProcessHandle = SbieDll_OpenProcess(PROCESS_QUERY_INFORMATION, pids_i);
+                //HANDLE ProcessHandle = AsbxDll_OpenProcess(PROCESS_QUERY_INFORMATION, pids_i);
                 //if (ProcessHandle) {
-                //    if (SbieDll_CheckProcessLocalSystem(ProcessHandle))
+                //    if (AsbxDll_CheckProcessLocalSystem(ProcessHandle))
                 //        is_local_system_sid = TRUE;
                 //    CloseHandle(ProcessHandle);
                 //}
                 //
                 //if (!is_local_system_sid) 
-                if (SbieApi_QueryConfBool(NULL, L"LingerLeniency", TRUE))
+                if (AsbxApi_QueryConfBool(NULL, L"LingerLeniency", TRUE))
                 {
                     //
                     // then check if the process was started explicitly
@@ -460,11 +460,11 @@ int DoLingerLeader(void)
                     //
 
                     ULONG64 ProcessFlags =
-                                SbieApi_QueryProcessInfo(pids_i, 0);
+                                AsbxApi_QueryProcessInfo(pids_i, 0);
 
-                    if (ProcessFlags & (SBIE_FLAG_FORCED_PROCESS        |
-                                        SBIE_FLAG_PARENT_WAS_START_EXE  |
-                                        SBIE_FLAG_PROCESS_IS_START_EXE  )) {
+                    if (ProcessFlags & (ASBX_FLAG_FORCED_PROCESS        |
+                                        ASBX_FLAG_PARENT_WAS_START_EXE  |
+                                        ASBX_FLAG_PROCESS_IS_START_EXE  )) {
 
                         excluded_from_linger = TRUE;
                     }
@@ -475,7 +475,7 @@ int DoLingerLeader(void)
             // ignore our own process
             //
 
-            if (_wcsicmp(image, _SandboxieRpcSs) == 0)
+            if (_wcsicmp(image, _AsbxRpcSs) == 0)
                 continue;
 
             //
@@ -538,7 +538,7 @@ int DoLingerLeader(void)
         // don't terminate if a lingering process has an open window
         //
 
-        if (terminate_and_stop && SbieApi_QueryConfBool(NULL, L"LingerExemptWnds", TRUE)) {
+        if (terminate_and_stop && AsbxApi_QueryConfBool(NULL, L"LingerExemptWnds", TRUE)) {
 
             //
             // if a process in the PID list has a window LingerEnumWindowsProc will return FALSE
@@ -554,12 +554,12 @@ int DoLingerLeader(void)
         // don't terminate if a lingering process has just started recently
         //
 
-        if (terminate_and_stop && SbieApi_QueryConfBool(NULL, L"LingerLeniency", TRUE)) {
+        if (terminate_and_stop && AsbxApi_QueryConfBool(NULL, L"LingerLeniency", TRUE)) {
             for (i = 0; i < process_count; ++i) {
                 HANDLE hProcess = NULL;
-                ULONG64 ProcessFlags = SbieApi_QueryProcessInfo(
+                ULONG64 ProcessFlags = AsbxApi_QueryProcessInfo(
                                 (HANDLE) (ULONG_PTR) pids[i], 0);
-                if (! (ProcessFlags & SBIE_FLAG_IMAGE_FROM_SBIE_DIR)) {
+                if (! (ProcessFlags & ASBX_FLAG_IMAGE_FROM_ASBX_DIR)) {
                     hProcess = OpenProcess(
                                 PROCESS_QUERY_INFORMATION, FALSE, pids[i]);
                 }
@@ -588,7 +588,7 @@ int DoLingerLeader(void)
 
         //
         // kill all programs and quit.  kill only the processes we found
-        // above, SbieDll_KillAll would also kill a program that was
+        // above, AsbxDll_KillAll would also kill a program that was
         // started in the box after we looked
         //
 
@@ -598,7 +598,7 @@ do_kill_all:
         if (terminate_and_stop) {
             for (i = 0; i < process_count; ++i) {
                 if (pids[i] != GetCurrentProcessId())
-                    SbieDll_KillOne(pids[i]);
+                    AsbxDll_KillOne(pids[i]);
             }
         }
 

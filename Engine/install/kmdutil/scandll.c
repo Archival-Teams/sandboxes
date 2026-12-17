@@ -147,7 +147,7 @@ _FX void Kmd_ScanDll_2(ULONG *pids, PGM *pgms)
 
                 if (GetModuleBaseName(hProcess, mods[j], name, 60)) {
 
-                    if (_wcsicmp(name, SBIEDLL L".dll") == 0) {
+                    if (_wcsicmp(name, ASBXDLL L".dll") == 0) {
 
                         pgms[z].process_id = pids[i];
 
@@ -225,7 +225,7 @@ _FX ULONG Kmd_HandlePrograms(WCHAR *text, PGM *pgms, BOOLEAN silent)
 
         pgms[i].skip = TRUE;
 
-        if (_wcsicmp(pgms[i].image, SBIESVC_EXE) == 0)
+        if (_wcsicmp(pgms[i].image, ASBXSVC_EXE) == 0)
             continue;
 
         pgms[i].skip = FALSE;

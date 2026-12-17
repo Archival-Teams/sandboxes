@@ -108,7 +108,7 @@ _FX BOOLEAN MyIsCallerMyServiceProcess(void)
                     (0 == _wcsnicmp(uni->Buffer, Driver_HomePathNt,
                                     Driver_HomePathNt_Len))) {
 
-                if (_wcsicmp(nptr, SBIESVC_EXE) == 0) {
+                if (_wcsicmp(nptr, ASBXSVC_EXE) == 0) {
 
                     ok = TRUE;
                 }

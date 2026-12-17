@@ -154,7 +154,7 @@ _FX void *Dll_AllocFromPool(POOL *pool, ULONG size, BOOLEAN can_fail)
     if (! ptr) {
         if (can_fail || ! Dll_BoxName)
             return NULL;
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         ExitProcess(-1);
     }
 
@@ -162,7 +162,7 @@ _FX void *Dll_AllocFromPool(POOL *pool, ULONG size, BOOLEAN can_fail)
     memset(ptr,             0xCC, 64);
     memset(ptr + size - 64, 0xCC, 64);
     //{
-    //WCHAR txt[64]; Sbie_snwprintf(txt, 64, L"Dll_Alloc for %-6d, block at %08X (%08X)\n", size, ptr, ptr + 64);
+    //WCHAR txt[64]; Asbx_snwprintf(txt, 64, L"Dll_Alloc for %-6d, block at %08X (%08X)\n", size, ptr, ptr + 64);
     //OutputDebugString(txt);
     //}
     ptr += 64;
@@ -172,7 +172,7 @@ _FX void *Dll_AllocFromPool(POOL *pool, ULONG size, BOOLEAN can_fail)
     InterlockedExchangeAdd(&Dll_MemUsage, size);
     if (Dll_MemTrace) {
         WCHAR txt[128];
-        Sbie_snwprintf(txt, 128, L"ALLOC %d POOL %s\n", size, (pool == Dll_Pool) ? L"Main" : (pool == Dll_PoolTemp) ? L"Temp" : L"?");
+        Asbx_snwprintf(txt, 128, L"ALLOC %d POOL %s\n", size, (pool == Dll_Pool) ? L"Main" : (pool == Dll_PoolTemp) ? L"Temp" : L"?");
         OutputDebugString(txt);
     }
 
@@ -231,15 +231,15 @@ _FX void Dll_Free(void *ptr)
     for (i = 0; i < 64; ++i)
         if (pre[i] != 0xCC || post[i] != 0xCC) {
             WCHAR txt[64];
-            Sbie_snwprintf(txt, 64, L"Memory corrupted, ptr=%p\n", ptr);
+            Asbx_snwprintf(txt, 64, L"Memory corrupted, ptr=%p\n", ptr);
             OutputDebugString(txt);
-            SbieApi_Log(2316, NULL);
+            AsbxApi_Log(2316, NULL);
             while (! IsDebuggerPresent()) Sleep(500);
             __debugbreak();
         }
 
     ptr2 -= 64;
-    //Sbie_snwprintf(txt, 64, L"Dll_Free  for %-6d        at %08X\n", size, ptr2);
+    //Asbx_snwprintf(txt, 64, L"Dll_Free  for %-6d        at %08X\n", size, ptr2);
     //OutputDebugString(txt);
     }
 #endif // DEBUG_MEMORY
@@ -250,7 +250,7 @@ _FX void Dll_Free(void *ptr)
     InterlockedExchangeAdd(&Dll_MemUsage, -(LONG)size);
     if (Dll_MemTrace) {
         WCHAR txt[128];
-        Sbie_snwprintf(txt, 128, L"FREE  %d\n", size);
+        Asbx_snwprintf(txt, 128, L"FREE  %d\n", size);
         OutputDebugString(txt);
     }
 #endif // DEBUG_MEMORY
@@ -270,7 +270,7 @@ _FX void *Dll_AllocCode128(void)
 
     UCHAR *ptr = Pool_Alloc(Dll_PoolCode, 128);
     if (! ptr) {
-        SbieApi_Log(2305, NULL);
+        AsbxApi_Log(2305, NULL);
         ExitProcess(-1);
     }
     return ptr;
@@ -398,7 +398,7 @@ ALIGNED WCHAR *Dll_GetTlsNameBuffer(THREAD_DATA *data, ULONG which, ULONG size)
 #endif
 
     if (which >= NAME_BUFFER_COUNT - 2)
-        SbieApi_Log(2310, L"%d", which);
+        AsbxApi_Log(2310, L"%d", which);
     if (which >= NAME_BUFFER_COUNT) {
         ExitProcess(-1);
     }
@@ -467,7 +467,7 @@ ALIGNED void Dll_PushTlsNameBuffer(THREAD_DATA *data)
     ++data->name_buffer_depth;
     data->name_buffer_count[data->name_buffer_depth] = 0; // initialize
     if (data->name_buffer_depth > NAME_BUFFER_DEPTH - 4)
-        SbieApi_Log(2310, L"%d", data->name_buffer_depth);
+        AsbxApi_Log(2310, L"%d", data->name_buffer_depth);
     if (data->name_buffer_depth >= NAME_BUFFER_DEPTH) {
         ExitProcess(-1);
     }
@@ -511,7 +511,7 @@ _FX void Dll_PopTlsNameBuffer(THREAD_DATA *data)
     debug_area      = ((UCHAR *)(*name_buffer)) + *name_buffer_len - 64;
     for (i = 0; i < 64 && (*name_buffer); ++i)
         if (debug_area[i] != 0xCC) {
-            Sbie_snwprintf(txt, 128, L"Buffer %d corrupted.  Buffer=%08X Length=%d Corrupt=%08X\n",
+            Asbx_snwprintf(txt, 128, L"Buffer %d corrupted.  Buffer=%08X Length=%d Corrupt=%08X\n",
                 which, *name_buffer, *name_buffer_len, &debug_area[i]);
             OutputDebugString(txt);
             __debugbreak();
@@ -523,7 +523,7 @@ _FX void Dll_PopTlsNameBuffer(THREAD_DATA *data)
     debug_area      = ((UCHAR *)(*name_buffer)) + *name_buffer_len - 64;
     for (i = 0; i < 64 && (*name_buffer); ++i)
         if (debug_area[i] != 0xCC) {
-            Sbie_snwprintf(txt, 128, L"Buffer %d corrupted.  Buffer=%08X Length=%d Corrupt=%08X\n",
+            Asbx_snwprintf(txt, 128, L"Buffer %d corrupted.  Buffer=%08X Length=%d Corrupt=%08X\n",
                 which, *name_buffer, *name_buffer_len, &debug_area[i]);
             OutputDebugString(txt);
             __debugbreak();
@@ -535,6 +535,6 @@ _FX void Dll_PopTlsNameBuffer(THREAD_DATA *data)
 
     --data->name_buffer_depth;
     if (data->name_buffer_depth < 0) {
-        SbieApi_Log(2310, L"%d", data->name_buffer_depth);
+        AsbxApi_Log(2310, L"%d", data->name_buffer_depth);
     }
 }

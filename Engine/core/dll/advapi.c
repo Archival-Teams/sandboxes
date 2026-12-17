@@ -230,32 +230,32 @@ _FX BOOLEAN AdvApi_Init(HMODULE module)
     }
 
     LookupAccountNameW = __sys_LookupAccountNameW;
-    SBIEDLL_HOOK(AdvApi_,LookupAccountNameW);
+    ASBXDLL_HOOK(AdvApi_,LookupAccountNameW);
 
     RegConnectRegistryA = __sys_RegConnectRegistryA;
-    SBIEDLL_HOOK(AdvApi_,RegConnectRegistryA);
+    ASBXDLL_HOOK(AdvApi_,RegConnectRegistryA);
 
     RegConnectRegistryW = __sys_RegConnectRegistryW;
-    SBIEDLL_HOOK(AdvApi_,RegConnectRegistryW);
+    ASBXDLL_HOOK(AdvApi_,RegConnectRegistryW);
 
     CreateRestrictedToken = __sys_CreateRestrictedToken;
-    SBIEDLL_HOOK(AdvApi_, CreateRestrictedToken);
+    ASBXDLL_HOOK(AdvApi_, CreateRestrictedToken);
 
     // only hook SetSecurityInfo if this is Chrome.  Outlook 2013 uses delayed loading and will cause infinite callbacks
     // Starting with Win 10, we only want to hook ntmarta!SetSecurityInfo. Do NOT hook advapi!SetSecurityInfo. Delay loading for advapi will cause infinite recursion.
     // Note: the infinite recursion issue has been resolved int 5.43
-    if ((Config_GetSettingsForImageName_bool(L"UseSbieDeskHack", TRUE) 
+    if ((Config_GetSettingsForImageName_bool(L"UseAsbxDeskHack", TRUE) 
         || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX) || (Dll_ImageType == DLL_IMAGE_ACROBAT_READER))
-        && !SbieApi_QueryConfBool(NULL, L"OpenWndStation", FALSE)) {
+        && !AsbxApi_QueryConfBool(NULL, L"OpenWndStation", FALSE)) {
         SetSecurityInfo = __sys_SetSecurityInfo;
         GetSecurityInfo = __sys_GetSecurityInfo;
-        SBIEDLL_HOOK(AdvApi_, SetSecurityInfo);
-        SBIEDLL_HOOK(AdvApi_, GetSecurityInfo);
+        ASBXDLL_HOOK(AdvApi_, SetSecurityInfo);
+        ASBXDLL_HOOK(AdvApi_, GetSecurityInfo);
     }
 
     if (__sys_GetEffectiveRightsFromAclW) {
         void *GetEffectiveRightsFromAclW = __sys_GetEffectiveRightsFromAclW;
-        SBIEDLL_HOOK(AdvApi_,GetEffectiveRightsFromAclW);
+        ASBXDLL_HOOK(AdvApi_,GetEffectiveRightsFromAclW);
     }
 
     //
@@ -276,8 +276,8 @@ _FX BOOLEAN AdvApi_Init(HMODULE module)
     //
 
     if (Dll_Windows < 10) {
-        if (Dll_ImageType == DLL_IMAGE_SANDBOXIE_BITS ||
-            Dll_ImageType == DLL_IMAGE_SANDBOXIE_WUAU ||
+        if (Dll_ImageType == DLL_IMAGE_ASBX_BITS ||
+            Dll_ImageType == DLL_IMAGE_ASBX_WUAU ||
             Dll_ImageType == DLL_IMAGE_WUAUCLT) {
 
             void *AccessCheckByType = Ldr_GetProcAddrNew(
@@ -285,7 +285,7 @@ _FX BOOLEAN AdvApi_Init(HMODULE module)
                 L"AccessCheckByType", "AccessCheckByType");
             if (AccessCheckByType) {
                 void *__sys_AccessCheckByType;
-                SBIEDLL_HOOK(AdvApi_, AccessCheckByType);
+                ASBXDLL_HOOK(AdvApi_, AccessCheckByType);
             }
         }
     }
@@ -608,7 +608,7 @@ _FX BOOLEAN AdvApi_EnableDisableSRP(BOOLEAN Enable)
     // rules.  it passes the SAFER_TOKEN_NULL_IF_EQUAL flag and if
     // SaferComputeTokenFromLevel still returns a token, the new process
     // is aborted.  we hook SaferComputeTokenFromLevel so it can't interfere
-    // with SbieDll_RunFromHome
+    // with AsbxDll_RunFromHome
     //
 
     if (! AdvApi_Module)
@@ -619,7 +619,7 @@ _FX BOOLEAN AdvApi_EnableDisableSRP(BOOLEAN Enable)
             (P_SaferComputeTokenFromLevel)GetProcAddress(
                 module, "SaferComputeTokenFromLevel");
         if (SaferComputeTokenFromLevel) {
-            SBIEDLL_HOOK(AdvApi_,SaferComputeTokenFromLevel);
+            ASBXDLL_HOOK(AdvApi_,SaferComputeTokenFromLevel);
         }
     }
     if (! __sys_SaferComputeTokenFromLevel)
@@ -648,7 +648,7 @@ _FX ULONG AdvApi_GetEffectiveRightsFromAclW(
         __sys_GetEffectiveRightsFromAclW(pacl, pTrustee, pAccessRights);
     if (rc == 0 && pAccessRights && *pAccessRights == 0) {
         *pAccessRights = STANDARD_RIGHTS_ALL | SPECIFIC_RIGHTS_ALL;
-        SbieApi_Log(2205, L"GetEffectiveRightsFromAcl");
+        AsbxApi_Log(2205, L"GetEffectiveRightsFromAcl");
     }
     return rc;
 }
@@ -669,9 +669,9 @@ DWORD Ntmarta_GetSecurityInfo(
     PSECURITY_DESCRIPTOR *ppSecurityDescriptor);
 
 
-#define SBIEDLL_HOOK2(pfx,proc)                  \
+#define ASBXDLL_HOOK2(pfx,proc)                  \
     *(ULONG_PTR *)&__sys_##pfx##proc = (ULONG_PTR)   \
-    SbieDll_Hook(#proc, proc, pfx##proc, module);   \
+    AsbxDll_Hook(#proc, proc, pfx##proc, module);   \
     if (! __sys_##pfx##proc) return FALSE;
 
 _FX BOOLEAN Ntmarta_Init(HMODULE module)
@@ -683,9 +683,9 @@ _FX BOOLEAN Ntmarta_Init(HMODULE module)
 #define GETPROC2(x,s) __sys_Ntmarta_##x##s = (P_##x) Ldr_GetProcAddrNew(DllName_ntmarta, L#x L#s,#x #s);
 
     GETPROC2(GetSecurityInfo, );
-    if ((Config_GetSettingsForImageName_bool(L"UseSbieDeskHack", TRUE) 
+    if ((Config_GetSettingsForImageName_bool(L"UseAsbxDeskHack", TRUE) 
         || (Dll_ImageType == DLL_IMAGE_GOOGLE_CHROME) || (Dll_ImageType == DLL_IMAGE_MOZILLA_FIREFOX) || (Dll_ImageType == DLL_IMAGE_ACROBAT_READER)) 
-        && !SbieApi_QueryConfBool(NULL, L"OpenWndStation", FALSE)) {
+        && !AsbxApi_QueryConfBool(NULL, L"OpenWndStation", FALSE)) {
 
         GetSecurityInfo = __sys_Ntmarta_GetSecurityInfo;
         if (GetSecurityInfo)
@@ -699,7 +699,7 @@ _FX BOOLEAN Ntmarta_Init(HMODULE module)
 
                 //Due to the risk of the stack overflow issue limited this hook for
                 //Acrobat Reader in 32 bit only
-                SBIEDLL_HOOK2(Ntmarta_, GetSecurityInfo);
+                ASBXDLL_HOOK2(Ntmarta_, GetSecurityInfo);
             }
 #endif
             __sys_GetSecurityInfo = GetSecurityInfo;
@@ -715,7 +715,7 @@ _FX BOOLEAN Ntmarta_Init(HMODULE module)
         if (SetSecurityInfo)
         {
             // this hook conflicts with the AdvApi32 hook and causes infinite callbacks if delay loading.
-            //SBIEDLL_HOOK2(Ntmarta_,SetSecurityInfo);
+            //ASBXDLL_HOOK2(Ntmarta_,SetSecurityInfo);
             __sys_SetSecurityInfo = SetSecurityInfo;
         }
     }

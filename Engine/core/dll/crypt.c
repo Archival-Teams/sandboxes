@@ -94,7 +94,7 @@ static P_CertGetCertificateChain    __sys_CertGetCertificateChain   = NULL;
 //---------------------------------------------------------------------------
 
 
-static BOOLEAN Crypt_CallSbieSvc = FALSE;
+static BOOLEAN Crypt_CallAsbxSvc = FALSE;
 
 
 //---------------------------------------------------------------------------
@@ -161,7 +161,7 @@ _FX BOOL Crypt_CryptUnprotectData(
     // first try system procedure
     //
 
-    if (! Crypt_CallSbieSvc) {
+    if (! Crypt_CallAsbxSvc) {
 
         BOOL ok = __sys_CryptUnprotectData(
             pDataIn, ppszDataDescr, pOptionalEntropy, pvReserved,
@@ -170,7 +170,7 @@ _FX BOOL Crypt_CryptUnprotectData(
             return ok;
     }
 
-    Crypt_CallSbieSvc = TRUE;
+    Crypt_CallAsbxSvc = TRUE;
 
     //
     // otherwise call AsbxSvc decrypt service
@@ -204,7 +204,7 @@ _FX BOOL Crypt_CryptUnprotectData(
     Crypt_InitPromptData(req, pPromptStruct);
 
     rpl = (COM_CRYPT_PROTECT_DATA_RPL *)
-                                SbieDll_CallServer((MSG_HEADER *)req);
+                                AsbxDll_CallServer((MSG_HEADER *)req);
     Dll_Free(req);
 
     if (! rpl)
@@ -267,7 +267,7 @@ _FX BOOL Crypt_CryptProtectData(
     // first try system procedure
     //
 
-    if (! Crypt_CallSbieSvc) {
+    if (! Crypt_CallAsbxSvc) {
 
         BOOL ok = __sys_CryptProtectData(
             pDataIn, szDataDescr, pOptionalEntropy, pvReserved,
@@ -276,7 +276,7 @@ _FX BOOL Crypt_CryptProtectData(
             return ok;
     }
 
-    Crypt_CallSbieSvc = TRUE;
+    Crypt_CallAsbxSvc = TRUE;
 
     //
     // otherwise call AsbxSvc crypt service
@@ -318,7 +318,7 @@ _FX BOOL Crypt_CryptProtectData(
     Crypt_InitPromptData(req, pPromptStruct);
 
     rpl = (COM_CRYPT_PROTECT_DATA_RPL *)
-                                SbieDll_CallServer((MSG_HEADER *)req);
+                                AsbxDll_CallServer((MSG_HEADER *)req);
     Dll_Free(req);
 
     if (! rpl)
@@ -366,7 +366,7 @@ _FX BOOL Crypt_CertGetCertificateChain(
     HANDLE hEvent = Ipc_GetServerEvent(Scm_CryptSvc, &event_created);
     if (hEvent) {
         if (event_created)
-            if (SbieDll_StartBoxedService(Scm_CryptSvc, FALSE))
+            if (AsbxDll_StartBoxedService(Scm_CryptSvc, FALSE))
                 WaitForSingleObject(hEvent, 8 * 1000);
         CloseHandle(hEvent);
     }
@@ -418,9 +418,9 @@ _FX BOOLEAN Crypt_Init(HMODULE module)
         return TRUE;
     }
 
-    SBIEDLL_HOOK(Crypt_,CryptProtectData);
-    SBIEDLL_HOOK(Crypt_,CryptUnprotectData);
-    SBIEDLL_HOOK(Crypt_,CertGetCertificateChain);
+    ASBXDLL_HOOK(Crypt_,CryptProtectData);
+    ASBXDLL_HOOK(Crypt_,CryptUnprotectData);
+    ASBXDLL_HOOK(Crypt_,CertGetCertificateChain);
 
     return TRUE;
 }
@@ -467,7 +467,7 @@ int Crypt_GetKeyStorageInterface(void * a, void *data, void *c)
         if (__sys_CryptClassErrorHandler != ClassPtr->ErrorHandler) {
             HMODULE module = NULL; // fix-me: 
             CryptClassErrorHandler = (P_CryptClassErrorHandler)ClassPtr->ErrorHandler;
-            SBIEDLL_HOOK(Crypt_, CryptClassErrorHandler);
+            ASBXDLL_HOOK(Crypt_, CryptClassErrorHandler);
         }
     }
     return rc;
@@ -480,7 +480,7 @@ _FX BOOLEAN NcryptProv_Init(HMODULE module)
     GetKeyStorageInterface = GetProcAddress(module, "GetKeyStorageInterface");
 
     if (GetKeyStorageInterface) {
-        SBIEDLL_HOOK(Crypt_, GetKeyStorageInterface);
+        ASBXDLL_HOOK(Crypt_, GetKeyStorageInterface);
     }
     return TRUE;
 }

@@ -171,17 +171,17 @@ _FX BOOLEAN Gui_InitMsg(HMODULE module)
 
     if (! Gui_OpenAllWinClasses) {
 
-        SBIEDLL_HOOK_GUI(SendMessageA);
-        SBIEDLL_HOOK_GUI(SendMessageW);
+        ASBXDLL_HOOK_GUI(SendMessageA);
+        ASBXDLL_HOOK_GUI(SendMessageW);
 
-        SBIEDLL_HOOK_GUI(SendMessageTimeoutA);
-        SBIEDLL_HOOK_GUI(SendMessageTimeoutW);
+        ASBXDLL_HOOK_GUI(SendMessageTimeoutA);
+        ASBXDLL_HOOK_GUI(SendMessageTimeoutW);
 
-        SBIEDLL_HOOK_GUI(SendNotifyMessageA);
-        SBIEDLL_HOOK_GUI(SendNotifyMessageW);
+        ASBXDLL_HOOK_GUI(SendNotifyMessageA);
+        ASBXDLL_HOOK_GUI(SendNotifyMessageW);
 
-        SBIEDLL_HOOK_GUI(PostMessageA);
-        SBIEDLL_HOOK_GUI(PostMessageW);
+        ASBXDLL_HOOK_GUI(PostMessageA);
+        ASBXDLL_HOOK_GUI(PostMessageW);
 
         //
         // hook PostThreadMessage on Vista, see Gui_PostThreadMessage_Check
@@ -193,8 +193,8 @@ _FX BOOLEAN Gui_InitMsg(HMODULE module)
                 GetProcAddress(Dll_Kernel32, "GetProcessIdOfThread");
             if (__sys_GetProcessIdOfThread) {
 
-                SBIEDLL_HOOK_GUI(PostThreadMessageA);
-                SBIEDLL_HOOK_GUI(PostThreadMessageW);
+                ASBXDLL_HOOK_GUI(PostThreadMessageA);
+                ASBXDLL_HOOK_GUI(PostThreadMessageW);
             }
         }
     }
@@ -205,26 +205,26 @@ _FX BOOLEAN Gui_InitMsg(HMODULE module)
 
 #ifndef _WIN64
 
-    SBIEDLL_HOOK_GUI(DispatchMessageA);
-    SBIEDLL_HOOK_GUI(DispatchMessageW);
+    ASBXDLL_HOOK_GUI(DispatchMessageA);
+    ASBXDLL_HOOK_GUI(DispatchMessageW);
 
 #else _WIN64
 
     if (Dll_OsBuild >= 14942) { // Windows 10 1703 preview #7
         HMODULE hWin32u = GetModuleHandleA("win32u.dll");
         __sys_DispatchMessage8 = (P_DispatchMessage8)GetProcAddress(hWin32u, "NtUserDispatchMessage");
-        SBIEDLL_HOOK_GUI(DispatchMessage8);
+        ASBXDLL_HOOK_GUI(DispatchMessage8);
     }
     else if (Dll_OsBuild < 8400) {
-        SBIEDLL_HOOK_GUI(DispatchMessageA);
-        SBIEDLL_HOOK_GUI(DispatchMessageW);
+        ASBXDLL_HOOK_GUI(DispatchMessageA);
+        ASBXDLL_HOOK_GUI(DispatchMessageW);
     }
     else 
 #ifndef _M_ARM64
     if (!Gui_Hook_DispatchMessage8(module))
 #endif
     {
-        SbieApi_Log(2205, L"DispatchMessage8");
+        AsbxApi_Log(2205, L"DispatchMessage8");
         return FALSE;
     }
    
@@ -236,7 +236,7 @@ _FX BOOLEAN Gui_InitMsg(HMODULE module)
     //
 
     if (SH_GetInternetExplorerVersion() >= 9) {
-        SBIEDLL_HOOK_GUI(LoadStringW);
+        ASBXDLL_HOOK_GUI(LoadStringW);
     }
 
     return TRUE;
@@ -492,7 +492,7 @@ _FX LRESULT Gui_SendPostMessageCommon(
     /*if (uMsg >= WM_DDE_FIRST && uMsg <= WM_DDE_LAST) {
         WCHAR txt[128];
         UCHAR *ptr = (UCHAR *)&which;
-        Sbie_snwprintf(txt, 128, L"Doing (%c%c%c%c) MSG=%04X to HWND=%08X from WPARAM=%08X\n",
+        Asbx_snwprintf(txt, 128, L"Doing (%c%c%c%c) MSG=%04X to HWND=%08X from WPARAM=%08X\n",
                 ptr[3],ptr[2],ptr[1],ptr[0], uMsg, hWnd, wParam);
         OutputDebugString(txt);
     }*/
@@ -657,7 +657,7 @@ _FX LRESULT Gui_SendCopyData(
     if (which != 'sm w' && which != 'sm a' &&
         which != 'smtw' && which != 'smta') {
 
-        SbieApi_Log(2205, L"WM_COPYDATA (1)");
+        AsbxApi_Log(2205, L"WM_COPYDATA (1)");
         return FALSE;
     }
 
@@ -669,7 +669,7 @@ _FX LRESULT Gui_SendCopyData(
     cds_len = cds->cbData;
     if (cds_len > 1024*1024) {
 
-        SbieApi_Log(2205, L"WM_COPYDATA (2)");
+        AsbxApi_Log(2205, L"WM_COPYDATA (2)");
         SetLastError(ERROR_INVALID_PARAMETER);
         return FALSE;
     }
@@ -780,7 +780,7 @@ _FX BOOLEAN Gui_PostThreadMessage_Check(ULONG idThread, UINT uMsg)
     if (ProcessId == Dll_ProcessId)
         return TRUE;
 
-    status = SbieApi_QueryProcess((HANDLE)(ULONG_PTR)ProcessId,
+    status = AsbxApi_QueryProcess((HANDLE)(ULONG_PTR)ProcessId,
                                   boxname, NULL, NULL, &session_id);
     if (! NT_SUCCESS(status))
         goto fail;
@@ -811,8 +811,8 @@ fail:
         return TRUE;
     }
 
-    Sbie_snwprintf(temp, 48, L"$:TID=%08X:MSG=%08X", idThread, uMsg);
-    SbieApi_MonitorPut2(MONITOR_WINCLASS | MONITOR_DENY, temp, FALSE);
+    Asbx_snwprintf(temp, 48, L"$:TID=%08X:MSG=%08X", idThread, uMsg);
+    AsbxApi_MonitorPut2(MONITOR_WINCLASS | MONITOR_DENY, temp, FALSE);
 
     return FALSE;
 }
@@ -908,7 +908,7 @@ _FX BOOLEAN Gui_Hook_DispatchMessage8(HMODULE module)
 
             __sys_DispatchMessage8 = (P_DispatchMessage8)(w + w_offset);
 
-            SBIEDLL_HOOK_GUI(DispatchMessage8);
+            ASBXDLL_HOOK_GUI(DispatchMessage8);
 
             return TRUE;
         }
@@ -927,7 +927,7 @@ _FX BOOLEAN Gui_Hook_DispatchMessage8(HMODULE module)
 
 
 #ifndef PROTECTED_MODE_TEXT
-#define PROTECTED_MODE_TEXT SANDBOXIE
+#define PROTECTED_MODE_TEXT ASBX_NAME
 #endif
 
 

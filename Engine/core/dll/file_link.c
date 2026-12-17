@@ -769,7 +769,7 @@ finish:
     /*TimeSpentHere += GetTickCount() - ticks;
     if (TimeSpentHere - TimeSpentHereLastReport > 5000) {
         WCHAR txt[256];
-        Sbie_snwprintf(txt, 256, L"Time Spent On Links = %d\n", TimeSpentHere);
+        Asbx_snwprintf(txt, 256, L"Time Spent On Links = %d\n", TimeSpentHere);
         OutputDebugString(txt);
         TimeSpentHereLastReport = TimeSpentHere;
     }*/
@@ -916,7 +916,7 @@ _FX NTSTATUS File_GetFileName(HANDLE FileHandle, ULONG NameLen, WCHAR* NameBuf)
 {
     NTSTATUS status;
 
-    status = SbieApi_GetFileName(FileHandle, NameBuf, &NameLen, NULL);
+    status = AsbxApi_GetFileName(FileHandle, NameBuf, &NameLen, NULL);
 
     if (NT_SUCCESS(status) && !*NameBuf)
         status = STATUS_OBJECT_PATH_NOT_FOUND;

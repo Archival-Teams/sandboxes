@@ -121,9 +121,9 @@ extern "C" _FX BOOLEAN Ole_Init(HMODULE module)
     void *RevokeDragDrop;
 
     // DisableComProxy BEGIN
-    if (!SbieApi_QueryConfBool(NULL, L"DisableComProxy", FALSE))
+    if (!AsbxApi_QueryConfBool(NULL, L"DisableComProxy", FALSE))
     // DisableComProxy END
-    if (! SbieDll_IsOpenCOM()) {
+    if (! AsbxDll_IsOpenCOM()) {
 
         Com_Init_Ole32(module);
 
@@ -139,21 +139,21 @@ extern "C" _FX BOOLEAN Ole_Init(HMODULE module)
             // procedure hook to invoke Ole_DoDragDrop
             //
 
-            SBIEDLL_HOOK(Ole_,RegisterDragDrop);
-            SBIEDLL_HOOK(Ole_,RevokeDragDrop);
+            ASBXDLL_HOOK(Ole_,RegisterDragDrop);
+            ASBXDLL_HOOK(Ole_,RevokeDragDrop);
         }
     }
 
     ReleaseStgMedium = (P_ReleaseStgMedium)
         GetProcAddress(module, "ReleaseStgMedium");
 
-    SBIEDLL_HOOK(Ole_, ReleaseStgMedium);
+    ASBXDLL_HOOK(Ole_, ReleaseStgMedium);
 
     if (Dll_ImageType == DLL_IMAGE_SHELL_EXPLORER) {
 
         OleSetClipboard = GetProcAddress(module, "OleSetClipboard");
 
-        SBIEDLL_HOOK(Ole_,OleSetClipboard);
+        ASBXDLL_HOOK(Ole_,OleSetClipboard);
     }
 
     return TRUE;
@@ -702,11 +702,11 @@ _FX void XDataObject::PrintFormat(
 {
     const ULONG fmt = (ULONG)pFormatetc->cfFormat;
     WCHAR text[128];
-    Sbie_snwprintf(text, 128, L"%-32.32s - <", FuncName);
+    Asbx_snwprintf(text, 128, L"%-32.32s - <", FuncName);
     if (fmt >= 0xC000 && fmt <= 0xFFFF)
         __sys_GetClipboardFormatNameW(fmt, text + 36, 60);
     else
-        Sbie_snwprintf(text + 36, 128 - 36, L"%08X", fmt);
+        Asbx_snwprintf(text + 36, 128 - 36, L"%08X", fmt);
     wcscat(text, L">\n");
     OutputDebugString(text);
 }
@@ -837,9 +837,9 @@ _FX HGLOBAL XDataObject::InitFormatHDrop(HGLOBAL hData)
         if (hFile != INVALID_HANDLE_VALUE) {
 
             BOOLEAN is_copy;
-            LONG status = SbieDll_GetHandlePath(hFile, DropName, &is_copy);
+            LONG status = AsbxDll_GetHandlePath(hFile, DropName, &is_copy);
             if (status == 0 && is_copy) {
-                SbieDll_TranslateNtToDosPath(DropName);
+                AsbxDll_TranslateNtToDosPath(DropName);
                 sandboxed = true;
             } else {
                 wmemzero(DropName, 512);
@@ -941,7 +941,7 @@ _FX HGLOBAL XDataObject::InitFormatFileNameA(HGLOBAL hData)
 
         BOOLEAN is_copy;
         WCHAR *name = (WCHAR *)Dll_Alloc(8192);
-        LONG status = SbieDll_GetHandlePath(hFile, name, &is_copy);
+        LONG status = AsbxDll_GetHandlePath(hFile, name, &is_copy);
 
         if (! m_pDataObject) {
             // hData was CF_HDROP so we don't have a default CF_FILENAMEA
@@ -951,7 +951,7 @@ _FX HGLOBAL XDataObject::InitFormatFileNameA(HGLOBAL hData)
 
         if (status == 0 && is_copy) {
 
-            SbieDll_TranslateNtToDosPath(name);
+            AsbxDll_TranslateNtToDosPath(name);
 
             UNICODE_STRING uni;
             ANSI_STRING ansi;
@@ -1013,7 +1013,7 @@ _FX HGLOBAL XDataObject::InitFormatFileNameW(HGLOBAL hData)
 
         BOOLEAN is_copy;
         WCHAR *name = (WCHAR *)Dll_Alloc(8192);
-        LONG status = SbieDll_GetHandlePath(hFile, name, &is_copy);
+        LONG status = AsbxDll_GetHandlePath(hFile, name, &is_copy);
 
         if (! m_pDataObject) {
             // hData was CF_HDROP so we don't have a default CF_FILENAMEW
@@ -1023,7 +1023,7 @@ _FX HGLOBAL XDataObject::InitFormatFileNameW(HGLOBAL hData)
 
         if (status == 0 && is_copy) {
 
-            SbieDll_TranslateNtToDosPath(name);
+            AsbxDll_TranslateNtToDosPath(name);
 
             ULONG len = (wcslen(name) + 1) * sizeof(WCHAR);
             hDataRet = GlobalAlloc(GMEM_MOVEABLE, len);
@@ -1093,7 +1093,7 @@ _FX HGLOBAL XDataObject::InitFormatIdList(HGLOBAL hData)
                 if (hFile != INVALID_HANDLE_VALUE) {
 
                     BOOLEAN is_copy;
-                    LONG rc = SbieDll_GetHandlePath(hFile, path, &is_copy);
+                    LONG rc = AsbxDll_GetHandlePath(hFile, path, &is_copy);
                     if (rc == 0 && is_copy)
                         ++num_in_box;
 
@@ -1139,7 +1139,7 @@ _FX HGLOBAL XDataObject::InitFormatIdList(HGLOBAL hData)
         goto finish;
 
     BOOLEAN is_copy;
-    LONG rc = SbieDll_GetHandlePath(hFile, path, &is_copy);
+    LONG rc = AsbxDll_GetHandlePath(hFile, path, &is_copy);
 
     CloseHandle(hFile);
 
@@ -1160,7 +1160,7 @@ _FX HGLOBAL XDataObject::InitFormatIdList(HGLOBAL hData)
                     GENERIC_WRITE, FILE_SHARE_VALID_FLAGS, NULL,
                     OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
 
-                LONG rc2 = SbieDll_GetHandlePath(hFile, path, &is_copy);
+                LONG rc2 = AsbxDll_GetHandlePath(hFile, path, &is_copy);
 
                 CloseHandle(hFile);
 
@@ -1186,7 +1186,7 @@ _FX HGLOBAL XDataObject::InitFormatIdList(HGLOBAL hData)
     // create a new pidl for the parent folder path in the sandbox
     //
 
-    SbieDll_TranslateNtToDosPath(path);
+    AsbxDll_TranslateNtToDosPath(path);
 
 	HRESULT hr;
     LPITEMIDLIST pidl;
@@ -1353,14 +1353,14 @@ _FX HDROP Ole_IsVirtualFile(IDataObject *pDataObject)
 
     //
     // get temporary output folder:
-    // C:\TEMP\SbieTemp\HHHHHHHHLLLLLLLL
+    // C:\TEMP\AsbxTemp\HHHHHHHHLLLLLLLL
     //
 
     WCHAR *TempPath = (WCHAR *)Dll_Alloc((MAX_PATH + 128) * sizeof(WCHAR));
     wmemzero(TempPath, MAX_PATH + 128);
 
     GetTempPath(MAX_PATH, TempPath);
-    wcscat(TempPath, SBIE L"_Temp\\");
+    wcscat(TempPath, ASBX L"_Temp\\");
     CreateDirectory(TempPath, NULL);
     WCHAR *TempFile = TempPath + wcslen(TempPath);
     FILETIME ft;

@@ -23,11 +23,11 @@ using namespace std;
 
 HANDLE  g_hInjectedGlobalNameObj = NULL;
 
-BOOLEAN InitHook( HINSTANCE hSbieDll );
+BOOLEAN InitHook( HINSTANCE hAsbxDll );
 
-extern "C" __declspec(dllexport) void InjectDllMain(HINSTANCE hSbieDll, ULONG_PTR UnusedParameter)
+extern "C" __declspec(dllexport) void InjectDllMain(HINSTANCE hAsbxDll, ULONG_PTR UnusedParameter)
 {
-    InitHook(hSbieDll);
+    InitHook(hAsbxDll);
 }
 
 
@@ -48,7 +48,7 @@ BOOL APIENTRY DllMain( HMODULE hModule,
             if (wcsstr(wszDLLPath, L"OfficeClickToRun.exe"))
             {
                 // You can use this global name object to check if the dll loaded.
-                g_hInjectedGlobalNameObj = CreateMutex(NULL, FALSE, SBOX_HOST_DLL_LOADED);
+                g_hInjectedGlobalNameObj = CreateMutex(NULL, FALSE, ASBX_HOST_DLL_LOADED);
 
                 bRet = TRUE;
             }

@@ -108,9 +108,9 @@ _FX BOOLEAN Gui_InitWinHooks(HMODULE module)
     InitializeCriticalSection(&Gui_HooksCritSec);
     List_Init(&Gui_Hooks);
 
-    SBIEDLL_HOOK_GUI(SetWindowsHookExA);
-    SBIEDLL_HOOK_GUI(SetWindowsHookExW);
-    SBIEDLL_HOOK_GUI(UnhookWindowsHookEx);
+    ASBXDLL_HOOK_GUI(SetWindowsHookExA);
+    ASBXDLL_HOOK_GUI(SetWindowsHookExW);
+    ASBXDLL_HOOK_GUI(UnhookWindowsHookEx);
 
     Gui_HookInit = TRUE;
 
@@ -510,7 +510,7 @@ _FX BOOLEAN Gui_HookThread(GUI_HOOK *ghk, ULONG_PTR idThread)
 
 #ifdef DEBUG_HOOKS
     {   WCHAR msg[256];
-        Sbie_snwprintf(msg, 256, L"2 SetWindowsHookEx%c idHook=%d lpfn=%08X hMod=%08X dwThreadId=%d ; hhook=%08X error=%d\n",
+        Asbx_snwprintf(msg, 256, L"2 SetWindowsHookEx%c idHook=%d lpfn=%08X hMod=%08X dwThreadId=%d ; hhook=%08X error=%d\n",
         ghk->IsUnicode ? L'W' : L'A',
         ghk->idHook, ghk->lpfn, ghk->hMod, idThread, thd->hhk, GetLastError());
         OutputDebugString(msg);

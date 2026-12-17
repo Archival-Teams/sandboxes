@@ -60,7 +60,7 @@
 
 void UsageError(const WCHAR *text)
 {
-    printf("Usage:  %S %S\n", SBIEINI, text);
+    printf("Usage:  %S %S\n", ASBXINI, text);
     ExitProcess(ERRLVL_CMDLINE);
 }
 

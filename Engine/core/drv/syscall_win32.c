@@ -527,7 +527,7 @@ _FX BOOLEAN Syscall_Init_Table32(void)
 // Syscall_Invoke32
 //---------------------------------------------------------------------------
 
-NTSTATUS Sbie_InvokeSyscall_asm(void* func, ULONG count, void* args);
+NTSTATUS Asbx_InvokeSyscall_asm(void* func, ULONG count, void* args);
 
 _FX NTSTATUS Syscall_Invoke32(PROCESS* proc, SYSCALL_ENTRY *entry, ULONG_PTR *stack)
 {
@@ -536,16 +536,16 @@ _FX NTSTATUS Syscall_Invoke32(PROCESS* proc, SYSCALL_ENTRY *entry, ULONG_PTR *st
     //
     // Note: when directly calling win32k functions with "Core Isolation" (HVCI) enabled
     //  the nt!guard_dispatch_icall will cause a bugcheck!
-    //  Hence we use a call proxy Sbie_InvokeSyscall_asm instead of a direct call
+    //  Hence we use a call proxy Asbx_InvokeSyscall_asm instead of a direct call
     //  alternatively we could disable "Control Flow Guard" for this file
     //
 
     __try {
 
         if (proc->filter_win32k_syscalls && entry->ntos_func2)
-            status = Sbie_InvokeSyscall_asm(entry->ntos_func2, entry->param_count, stack);
+            status = Asbx_InvokeSyscall_asm(entry->ntos_func2, entry->param_count, stack);
         else
-            status = Sbie_InvokeSyscall_asm(entry->ntos_func, entry->param_count, stack);
+            status = Asbx_InvokeSyscall_asm(entry->ntos_func, entry->param_count, stack);
 
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         status = GetExceptionCode();

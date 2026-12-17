@@ -151,7 +151,7 @@ MSG_HEADER *IpHlpServer::Handler(void *_this, MSG_HEADER *msg)
         return NULL;
     }
 
-    if (0 != SbieApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL))
+    if (0 != AsbxApi_QueryProcess(idProcess, NULL, NULL, NULL, NULL))
         return SHORT_REPLY(ERROR_ACCESS_DENIED);
 
     if (PipeServer::ImpersonateCaller(&msg) != 0)
@@ -189,13 +189,13 @@ MSG_HEADER *IpHlpServer::CreateHandler(MSG_HEADER *msg, HANDLE idProcess)
 
     WCHAR boxname[BOXNAME_COUNT];
     WCHAR exename[99];
-    if (!NT_SUCCESS(SbieApi_QueryProcess(idProcess, boxname, exename, NULL, NULL)))
+    if (!NT_SUCCESS(AsbxApi_QueryProcess(idProcess, boxname, exename, NULL, NULL)))
         return SHORT_REPLY(E_FAIL);
 
-    if (!SbieDll_GetSettingsForName_bool(boxname, exename, L"AllowNetworkAccess", TRUE))
+    if (!AsbxDll_GetSettingsForName_bool(boxname, exename, L"AllowNetworkAccess", TRUE))
         return SHORT_REPLY(ERROR_ACCESS_DENIED);
 
-    if (0 != SbieApi_CheckInternetAccess(
+    if (0 != AsbxApi_CheckInternetAccess(
                                 idProcess, req->ip6 ? L"Ip6" : L"Ip", TRUE))
         return SHORT_REPLY(ERROR_ACCESS_DENIED);
 

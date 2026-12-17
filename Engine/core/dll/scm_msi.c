@@ -32,7 +32,7 @@
 //        SourceFunc = GetProcAddress(Dll_KernelBase, FuncName);              \
 //    }                                                                       \
 //    __sys_##func =                                                          \
-//        (ULONG_PTR)SbieDll_Hook(FuncName, SourceFunc, my_##func);           \
+//        (ULONG_PTR)AsbxDll_Hook(FuncName, SourceFunc, my_##func);           \
 //    if (! __sys_##func)                                                     \
 //        hook_success = FALSE;                                               \
 //    }
@@ -118,7 +118,7 @@ static P_GetTokenInformation        __sys_GetTokenInformation = NULL;
 static volatile BOOLEAN Scm_IsMsiServer = FALSE;
 BOOLEAN Scm_MsiServer_Systemless = FALSE;
 
-static const WCHAR *_MsiServerInUseEventName = SBIE L"_WindowsInstallerInUse";
+static const WCHAR *_MsiServerInUseEventName = ASBX L"_WindowsInstallerInUse";
 
 static HANDLE   Msi_ServerInUseEvent = NULL;
 
@@ -137,11 +137,11 @@ _FX BOOLEAN Scm_SetupMsiHooks()
     //__debugbreak();
 
     P_CreateWaitableTimerW CreateWaitableTimerW = (P_CreateWaitableTimerW)GetProcAddress(Dll_Kernel32, "CreateWaitableTimerW");
-    SBIEDLL_HOOK(Scm_, CreateWaitableTimerW);
+    ASBXDLL_HOOK(Scm_, CreateWaitableTimerW);
 
 
     // MSIServer without system - fake running as system
-    if (!SbieDll_CheckProcessLocalSystem(GetCurrentProcess()))
+    if (!AsbxDll_CheckProcessLocalSystem(GetCurrentProcess()))
     {
         Scm_MsiServer_Systemless = TRUE;
 
@@ -180,14 +180,14 @@ _FX BOOLEAN Scm_SetupMsiHooks()
         HMODULE hAdvapi32 = LoadLibrary(L"Advapi32.dll");
 
         void* OpenProcessToken = (P_OpenProcessToken)GetProcAddress(hAdvapi32, "OpenProcessToken");
-        SBIEDLL_HOOK(Scm_, OpenProcessToken);
+        ASBXDLL_HOOK(Scm_, OpenProcessToken);
 
         //void* OpenThreadToken = (P_OpenThreadToken)GetProcAddress(hAdvapi32, "OpenThreadToken");
-        //SBIEDLL_HOOK(Scm_, OpenThreadToken);
+        //ASBXDLL_HOOK(Scm_, OpenThreadToken);
 
 
         void* GetTokenInformation = (P_GetTokenInformation)GetProcAddress(hAdvapi32, "GetTokenInformation");
-        SBIEDLL_HOOK(Scm_, GetTokenInformation);
+        ASBXDLL_HOOK(Scm_, GetTokenInformation);
     }
 
     return TRUE;
@@ -370,8 +370,8 @@ _FX BOOLEAN Scm_MsiDll(HMODULE module)
     // indicate we are one more process that is using the MSI Server
     //
 
-    if (Dll_ImageType != DLL_IMAGE_SANDBOXIE_RPCSS &&
-        Dll_ImageType != DLL_IMAGE_SANDBOXIE_DCOMLAUNCH) {
+    if (Dll_ImageType != DLL_IMAGE_ASBX_RPCSS &&
+        Dll_ImageType != DLL_IMAGE_ASBX_DCOMLAUNCH) {
 
         if ((!Msi_ServerInUseEvent) && (!Scm_IsMsiServer)) {
             Msi_ServerInUseEvent = CreateEvent(

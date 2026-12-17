@@ -545,7 +545,7 @@ _FX NTSTATUS Key_MyParseProc_2(OBJ_PARSE_PROC_ARGS_2)
         // by NTDLL even before manipulating static imports.
         //
 
-        if (status == STATUS_ACCESS_DENIED && (! proc->sbiedll_loaded) &&
+        if (status == STATUS_ACCESS_DENIED && (! proc->asbxdll_loaded) &&
                 Name->Name.Length == 17 * sizeof(WCHAR) &&
                 _wcsicmp(Name->Name.Buffer, Key_Registry_Machine) == 0) {
 

@@ -91,26 +91,26 @@ NTSTATUS RemoveSidName(const WCHAR* domain, const WCHAR* user)
     return status;
 }
 
-UCHAR SandboxieSid[12] = { // S-1-5-100
+UCHAR AsbxSid[12] = { // S-1-5-100
     1,                                      // Revision
     1,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
-    SBIE_RID,0,0,0                          // SubAuthority[0]
+    ASBX_RID,0,0,0                          // SubAuthority[0]
 };
 
-UCHAR SandboxieAllSid[16] = { // S-1-5-100-0
+UCHAR AsbxAllSid[16] = { // S-1-5-100-0
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
-    SBIE_RID,0,0,0,                         // SubAuthority[0]
+    ASBX_RID,0,0,0,                         // SubAuthority[0]
     0,0,0,0                                 // SubAuthority[1]
 };
 
-UCHAR SandboxieAdminSid[16] = { // S-1-5-100-544
+UCHAR AsbxAdminSid[16] = { // S-1-5-100-544
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
-    SBIE_RID,0,0,0,                         // SubAuthority[0]
+    ASBX_RID,0,0,0,                         // SubAuthority[0]
     0x20, 0x02, 0x00, 0x00                  // SubAuthority[1] = 544 (0x220 in little endian = 0x20 0x02 0x00 0x00)
 };
 
@@ -126,37 +126,37 @@ void DriverAssist::InitSIDs()
     // add Archival Sandboxes domain "Archival Sandboxes"
     //
 
-    AddSidName(SandboxieSid, SANDBOXIE, NULL);
+    AddSidName(AsbxSid, ASBX_NAME, NULL);
 
     //
     // add Archival Sandboxes box user "Archival Sandboxes\\All Sandboxes"
     //
 
-    AddSidName(SandboxieAllSid, SANDBOXIE, L"All Sandboxes");
+    AddSidName(AsbxAllSid, ASBX_NAME, L"All Sandboxes");
 
     //
     // add Archival Sandboxes box user "Archival Sandboxes\\Sandboxed Admin"
     //
 
-    //AddSidName(SandboxieAdminSid, Archival Sandboxes, L"Sandboxed Admin");
+    //AddSidName(AsbxAdminSid, Archival Sandboxes, L"Sandboxed Admin");
 }
 
 
 //---------------------------------------------------------------------------
-// GetSandboxieSID
+// GetAsbxSID
 //---------------------------------------------------------------------------
 
 
-bool DriverAssist::GetSandboxieSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSidSize)
+bool DriverAssist::GetAsbxSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSidSize)
 {
-    if (boxname && !SbieApi_QueryConfBool(boxname, L"SandboxieLogon", FALSE))
+    if (boxname && !AsbxApi_QueryConfBool(boxname, L"AsbxLogon", FALSE))
         return false;
 
 	WCHAR szUserName[256], szDomainName[256];
 	DWORD dwDomainSize = ARRAYSIZE(szDomainName);
     SID_NAME_USE snu = SidTypeInvalid;
 
-    wcscpy(szUserName, SANDBOXIE);
+    wcscpy(szUserName, ASBX_NAME);
     if (boxname) {
         wcscat(szUserName, L"\\");
         wcscat(szUserName, boxname);
@@ -170,10 +170,10 @@ bool DriverAssist::GetSandboxieSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSi
     //
 
     UNICODE_STRING Name;
-    RtlInitUnicodeString(&Name, boxname ? boxname : SANDBOXIE);
-    RtlCreateVirtualAccountSid(&Name, SBIE_RID, pSID, &dwSidSize);
+    RtlInitUnicodeString(&Name, boxname ? boxname : ASBX_NAME);
+    RtlCreateVirtualAccountSid(&Name, ASBX_RID, pSID, &dwSidSize);
 
-    return NT_SUCCESS(AddSidName(pSID, SANDBOXIE, boxname));
+    return NT_SUCCESS(AddSidName(pSID, ASBX_NAME, boxname));
 }
 
 
@@ -184,5 +184,5 @@ bool DriverAssist::GetSandboxieSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSi
 
 void DriverAssist::CleanUpSIDs()
 {
-    RemoveSidName(SANDBOXIE, NULL);
+    RemoveSidName(ASBX_NAME, NULL);
 }

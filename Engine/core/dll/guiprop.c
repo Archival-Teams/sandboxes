@@ -155,9 +155,9 @@ _FX BOOLEAN Gui_InitProp(HMODULE module)
     //
 
     // DisableComProxy BEGIN
-    if (!SbieApi_QueryConfBool(NULL, L"DisableComProxy", FALSE))
+    if (!AsbxApi_QueryConfBool(NULL, L"DisableComProxy", FALSE))
     // DisableComProxy END
-    if (!SbieDll_IsOpenCOM()) {
+    if (!AsbxDll_IsOpenCOM()) {
 
         //
         // if there is access to the real COM epmapper, then don't
@@ -172,14 +172,14 @@ _FX BOOLEAN Gui_InitProp(HMODULE module)
     // so unless we are running in appcompartment mode by default we drop that SetProp
     //
 
-    Gui_NonRudeHWND_Hack = SbieApi_QueryConfBool(NULL, L"UseNonRudeHwndHack", !Dll_CompartmentMode);
+    Gui_NonRudeHWND_Hack = AsbxApi_QueryConfBool(NULL, L"UseNonRudeHwndHack", !Dll_CompartmentMode);
 
-    SBIEDLL_HOOK_GUI(GetPropA);
-    SBIEDLL_HOOK_GUI(GetPropW);
-    SBIEDLL_HOOK_GUI(SetPropA);
-    SBIEDLL_HOOK_GUI(SetPropW);
-    SBIEDLL_HOOK_GUI(RemovePropA);
-    SBIEDLL_HOOK_GUI(RemovePropW);
+    ASBXDLL_HOOK_GUI(GetPropA);
+    ASBXDLL_HOOK_GUI(GetPropW);
+    ASBXDLL_HOOK_GUI(SetPropA);
+    ASBXDLL_HOOK_GUI(SetPropW);
+    ASBXDLL_HOOK_GUI(RemovePropA);
+    ASBXDLL_HOOK_GUI(RemovePropW);
 
     if (! Gui_OpenAllWinClasses) {
 
@@ -187,19 +187,19 @@ _FX BOOLEAN Gui_InitProp(HMODULE module)
         // if not hooking window classes, don't install custom wndproc
         //
 
-        SBIEDLL_HOOK_GUI(GetWindowLongA);
-        SBIEDLL_HOOK_GUI(GetWindowLongW);
+        ASBXDLL_HOOK_GUI(GetWindowLongA);
+        ASBXDLL_HOOK_GUI(GetWindowLongW);
 
 #ifdef _WIN64
 
         if (Dll_OsBuild >= 14942) { // Windows 10 1703 preview #7
             HMODULE hWin32u = GetModuleHandleA("win32u.dll");
             __sys_SetWindowLong8 = (P_SetWindowLong8) GetProcAddress(hWin32u, "NtUserSetWindowLong");
-            SBIEDLL_HOOK_GUI(SetWindowLong8);
+            ASBXDLL_HOOK_GUI(SetWindowLong8);
         }
         else if (Dll_OsBuild < 9600) {
-            SBIEDLL_HOOK_GUI(SetWindowLongA);
-            SBIEDLL_HOOK_GUI(SetWindowLongW);
+            ASBXDLL_HOOK_GUI(SetWindowLongA);
+            ASBXDLL_HOOK_GUI(SetWindowLongW);
 
         } 
         else
@@ -208,34 +208,34 @@ _FX BOOLEAN Gui_InitProp(HMODULE module)
         if (! Gui_Hook_SetWindowLong8(module))
 #endif
         {
-            SbieApi_Log(2205, L"SetWindowLong8");
+            AsbxApi_Log(2205, L"SetWindowLong8");
             return FALSE;
         }
 
 #else ! _WIN64
 
         // otherwise old style hooks on SetWindowLongA and SetWindowLongW
-        SBIEDLL_HOOK_GUI(SetWindowLongA);
-        SBIEDLL_HOOK_GUI(SetWindowLongW);
+        ASBXDLL_HOOK_GUI(SetWindowLongA);
+        ASBXDLL_HOOK_GUI(SetWindowLongW);
 
 #endif _WIN64
 
-        SBIEDLL_HOOK_GUI(GetClassLongA);
-        SBIEDLL_HOOK_GUI(GetClassLongW);
+        ASBXDLL_HOOK_GUI(GetClassLongA);
+        ASBXDLL_HOOK_GUI(GetClassLongW);
 
 #ifdef _WIN64
 
-        SBIEDLL_HOOK_GUI(GetWindowLongPtrA);
-        SBIEDLL_HOOK_GUI(GetWindowLongPtrW);
+        ASBXDLL_HOOK_GUI(GetWindowLongPtrA);
+        ASBXDLL_HOOK_GUI(GetWindowLongPtrW);
 
         if (Dll_OsBuild >= 14942) { // Windows 10 1703 preview #7
             HMODULE hWin32u = GetModuleHandleA("win32u.dll");
             __sys_SetWindowLongPtr8 = (P_SetWindowLongPtr8) GetProcAddress(hWin32u,"NtUserSetWindowLongPtr");
-            SBIEDLL_HOOK_GUI(SetWindowLongPtr8);
+            ASBXDLL_HOOK_GUI(SetWindowLongPtr8);
         }
         else if (Dll_OsBuild < 8400) {
-            SBIEDLL_HOOK_GUI(SetWindowLongPtrA);
-            SBIEDLL_HOOK_GUI(SetWindowLongPtrW);
+            ASBXDLL_HOOK_GUI(SetWindowLongPtrA);
+            ASBXDLL_HOOK_GUI(SetWindowLongPtrW);
 
         } 
         else 
@@ -244,12 +244,12 @@ _FX BOOLEAN Gui_InitProp(HMODULE module)
         if (! Gui_Hook_SetWindowLongPtr8(module))
 #endif
         {
-            SbieApi_Log(2205, L"SetWindowLongPtr8");
+            AsbxApi_Log(2205, L"SetWindowLongPtr8");
             return FALSE;
         }
 
-        SBIEDLL_HOOK_GUI(GetClassLongPtrA);
-        SBIEDLL_HOOK_GUI(GetClassLongPtrW);
+        ASBXDLL_HOOK_GUI(GetClassLongPtrA);
+        ASBXDLL_HOOK_GUI(GetClassLongPtrW);
 
 #endif _WIN64
 
@@ -284,7 +284,7 @@ _FX void Gui_InitPropAtoms(void)
             GlobalAddAtomW(_OleDropTargetInterface);
 
         if (Gui_OleDropTargetInterface_Atom) {
-            Sbie_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetInterface);
+            Asbx_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetInterface);
             Gui_Sandbox_OleDropTargetInterface_Atom = GlobalAddAtomW(name);
         }
     }
@@ -295,7 +295,7 @@ _FX void Gui_InitPropAtoms(void)
             GlobalAddAtomW(_OleDropTargetMarshalHwnd);
 
         if (Gui_OleDropTargetMarshalHwnd_Atom) {
-			Sbie_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetMarshalHwnd);
+			Asbx_snwprintf(name, 128, _format, Dll_BoxName, _OleDropTargetMarshalHwnd);
             Gui_Sandbox_OleDropTargetMarshalHwnd_Atom = GlobalAddAtomW(name);
         }
     }
@@ -306,7 +306,7 @@ _FX void Gui_InitPropAtoms(void)
             GlobalAddAtomW(_OleEndPointID);
 
         if (Gui_OleEndPointID_Atom) {
-			Sbie_snwprintf(name, 128, _format, Dll_BoxName, _OleEndPointID);
+			Asbx_snwprintf(name, 128, _format, Dll_BoxName, _OleEndPointID);
             Gui_Sandbox_OleEndPointID_Atom = GlobalAddAtomW(name);
         }
     }
@@ -316,19 +316,19 @@ _FX void Gui_InitPropAtoms(void)
     //
 
     if (! Gui_DropTargetProp_Atom)
-        Gui_DropTargetProp_Atom = GlobalAddAtomW(SBIE L"_DropTarget");
+        Gui_DropTargetProp_Atom = GlobalAddAtomW(ASBX L"_DropTarget");
 
     if (! Gui_WindowProcOldW_Atom)
-        Gui_WindowProcOldW_Atom = GlobalAddAtomW(SBIE L"_WindowProcOldW");
+        Gui_WindowProcOldW_Atom = GlobalAddAtomW(ASBX L"_WindowProcOldW");
 
     if (! Gui_WindowProcOldA_Atom)
-        Gui_WindowProcOldA_Atom = GlobalAddAtomW(SBIE L"_WindowProcOldA");
+        Gui_WindowProcOldA_Atom = GlobalAddAtomW(ASBX L"_WindowProcOldA");
 
     if (! Gui_WindowProcNewW_Atom)
-        Gui_WindowProcNewW_Atom = GlobalAddAtomW(SBIE L"_WindowProcNewW");
+        Gui_WindowProcNewW_Atom = GlobalAddAtomW(ASBX L"_WindowProcNewW");
 
     if (! Gui_WindowProcNewA_Atom)
-        Gui_WindowProcNewA_Atom = GlobalAddAtomW(SBIE L"_WindowProcNewA");
+        Gui_WindowProcNewA_Atom = GlobalAddAtomW(ASBX L"_WindowProcNewA");
 }
 
 
@@ -1160,7 +1160,7 @@ _FX BOOLEAN Gui_Hook_SetWindowLong8(HMODULE module)
 
             __sys_SetWindowLong8 = (P_SetWindowLong8)(w + 8 + w_offset);
 
-            SBIEDLL_HOOK_GUI(SetWindowLong8);
+            ASBXDLL_HOOK_GUI(SetWindowLong8);
 
             return TRUE;
         }
@@ -1251,7 +1251,7 @@ _FX BOOLEAN Gui_Hook_SetWindowLongPtr8(HMODULE module)
             __sys_SetWindowLongPtr8 =
                                 (P_SetWindowLongPtr8)(w + 8 + w_offset);
 
-            SBIEDLL_HOOK_GUI(SetWindowLongPtr8);
+            ASBXDLL_HOOK_GUI(SetWindowLongPtr8);
 
             return TRUE;
         }

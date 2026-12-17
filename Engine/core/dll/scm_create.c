@@ -196,7 +196,7 @@ _FX BOOL Scm_UnlockServiceDatabase(SC_LOCK ScLock)
 
 _FX HANDLE Scm_AcquireMutex(void)
 {
-    const WCHAR *MutexName = SBIE L"_ServiceManager_Mutex";
+    const WCHAR *MutexName = ASBX L"_ServiceManager_Mutex";
 
     HANDLE hMutex = OpenMutex(MUTEX_ALL_ACCESS, FALSE, MutexName);
     if (! hMutex)
@@ -224,7 +224,7 @@ _FX void Scm_ReleaseMutex(HANDLE hMutex)
         CloseHandle(hMutex);
     }
 
-    Scm_DiscardKeyCache(SBIESVC);
+    Scm_DiscardKeyCache(ASBXSVC);
 }
 
 
@@ -262,7 +262,7 @@ _FX NTSTATUS Scm_AddBoxedService(const WCHAR *ServiceName)
     names2[len] = L'\0';
     ++len;
 
-    hkey = Scm_OpenKeyForService(SBIESVC, TRUE);
+    hkey = Scm_OpenKeyForService(ASBXSVC, TRUE);
     if (! hkey)
         status = STATUS_UNSUCCESSFUL;
     else {
@@ -772,7 +772,7 @@ _FX BOOL Scm_DeleteService(SC_HANDLE hService)
         return FALSE;
     }
 
-    hkey2 = Scm_OpenKeyForService(SBIESVC, TRUE);
+    hkey2 = Scm_OpenKeyForService(ASBXSVC, TRUE);
     if (! hkey2) {
         NtClose(hkey);
         SetLastError(ERROR_INVALID_PARAMETER);
@@ -825,11 +825,11 @@ _FX BOOL Scm_DeleteService(SC_HANDLE hService)
 
 
 //---------------------------------------------------------------------------
-// SbieDll_StartBoxedService
+// AsbxDll_StartBoxedService
 //---------------------------------------------------------------------------
 
 
-_FX BOOL SbieDll_StartBoxedService(const WCHAR *ServiceName, BOOLEAN WithAdd)
+_FX BOOL AsbxDll_StartBoxedService(const WCHAR *ServiceName, BOOLEAN WithAdd)
 {
     HANDLE hkey;
     SERVICE_STATUS ss;
@@ -837,8 +837,8 @@ _FX BOOL SbieDll_StartBoxedService(const WCHAR *ServiceName, BOOLEAN WithAdd)
     ULONG retries, error;
 
 	WCHAR text[130];
-	Sbie_snwprintf(text, 130, L"StartBoxedService; name: '%s'", ServiceName); 
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+	Asbx_snwprintf(text, 130, L"StartBoxedService; name: '%s'", ServiceName); 
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
     // when invoked from AsbxRpcSs to handle StartProcess,
@@ -866,7 +866,7 @@ _FX BOOL SbieDll_StartBoxedService(const WCHAR *ServiceName, BOOLEAN WithAdd)
 
     if (rpl->service_status.dwServiceType & SERVICE_DRIVER) {
 
-        SbieApi_Log(2103, L"%S [%S] (StartService)", ServiceName, Dll_BoxName);
+        AsbxApi_Log(2103, L"%S [%S] (StartService)", ServiceName, Dll_BoxName);
         Dll_Free(rpl);
         SetLastError(ERROR_ACCESS_DENIED);
         return FALSE;
@@ -992,28 +992,28 @@ _FX ULONG Scm_StartBoxedService2(const WCHAR *name, SERVICE_QUERY_RPL *qrpl)
         STARTUPINFO si;
 
         const WCHAR *ProcessName;
-        //BOOLEAN use_sbiesvc = TRUE;
+        //BOOLEAN use_asbxsvc = TRUE;
 
         if (_wcsicmp(name, _bits) == 0) {
-            ProcessName = SandboxieBITS;
+            ProcessName = AsbxBITS;
             Scm_DeletePermissions(L"69AD4AEE-51BE-439B-A92C-86AE490E8B30");
         } else if (_wcsicmp(name, _wuauserv) == 0) {
-            ProcessName = SandboxieWUAU;
+            ProcessName = AsbxWUAU;
             Scm_DeletePermissions(L"653C5148-4DCE-4905-9CFD-1B23662D3D9E");
         }
         else if (_wcsicmp(name, Scm_CryptSvc) == 0) {
-            ProcessName = SandboxieCrypto;
-            //use_sbiesvc = FALSE;
+            ProcessName = AsbxCrypto;
+            //use_asbxsvc = FALSE;
         } else
             ProcessName = NULL;
 
-        /*if (! use_sbiesvc) {
+        /*if (! use_asbxsvc) {
 
             memzero(&si, sizeof(STARTUPINFO));
             si.cb = sizeof(STARTUPINFO);
             si.dwFlags = STARTF_FORCEOFFFEEDBACK;
 
-            if (! SbieDll_RunFromHome(ProcessName, NULL, &si, &pi))
+            if (! AsbxDll_RunFromHome(ProcessName, NULL, &si, &pi))
                 return ERROR_SERVICE_LOGON_FAILED;
 
             CloseHandle(pi.hThread);
@@ -1023,7 +1023,7 @@ _FX ULONG Scm_StartBoxedService2(const WCHAR *name, SERVICE_QUERY_RPL *qrpl)
         }*/
 
         si.lpReserved = NULL;
-        if (SbieDll_RunFromHome(ProcessName, NULL, &si, NULL)) {
+        if (AsbxDll_RunFromHome(ProcessName, NULL, &si, NULL)) {
 
             path = (WCHAR *)si.lpReserved;
             if (path)
@@ -1069,7 +1069,7 @@ _FX ULONG Scm_StartBoxedService2(const WCHAR *name, SERVICE_QUERY_RPL *qrpl)
     req->path_len = path_len;
     memcpy(req->path, path, path_len);
 
-    rpl = (MSG_HEADER *)SbieDll_CallServer(&req->h);
+    rpl = (MSG_HEADER *)AsbxDll_CallServer(&req->h);
     if (! rpl)
         error = ERROR_NOT_ENOUGH_MEMORY;
     else {
@@ -1108,11 +1108,11 @@ _FX BOOL Scm_StartServiceWImpl(
         return FALSE;
 
     WCHAR text[130];
-	Sbie_snwprintf(text, 130, L"StartService: %s", ServiceName);
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+	Asbx_snwprintf(text, 130, L"StartService: %s", ServiceName);
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     if (Scm_IsBoxedService(ServiceName))
-        return SbieDll_StartBoxedService(ServiceName, FALSE);
+        return AsbxDll_StartBoxedService(ServiceName, FALSE);
 
     u.req.name_len = wcslen(ServiceName);
     wcscpy(u.req.name, ServiceName);
@@ -1121,7 +1121,7 @@ _FX BOOL Scm_StartServiceWImpl(
                    + (u.req.name_len + 1) * sizeof(WCHAR);
     u.req.h.msgid = MSGID_SERVICE_START;
 
-    rpl = (SERVICE_START_RPL *)SbieDll_CallServer(&u.req.h);
+    rpl = (SERVICE_START_RPL *)AsbxDll_CallServer(&u.req.h);
 
     if (rpl) {
 
@@ -1183,14 +1183,14 @@ _FX BOOL Scm_StartServiceA(
 _FX ULONG Scm_ServiceMainThread(ULONG_PTR *args)
 {
     WCHAR text[130];
-    Sbie_snwprintf(text, 130, L"ServiceMainThread; begin");
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+    Asbx_snwprintf(text, 130, L"ServiceMainThread; begin");
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     typedef void (*P_Main)(ULONG argc, void **argv);
     ((P_Main)args[0])(1, (void **)&args[1]);
 
-    Sbie_snwprintf(text, 130, L"ServiceMainThread; end");
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+    Asbx_snwprintf(text, 130, L"ServiceMainThread; end");
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
     // if this is the MSI Server, then wait for all our callers to end
@@ -1213,7 +1213,7 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
     const void *ServiceTable, BOOLEAN IsUnicode)
 {
     static const WCHAR *ServiceName_EnvVar =
-        L"00000000_" SBIE L"_SERVICE_NAME";
+        L"00000000_" ASBX L"_SERVICE_NAME";
     WCHAR *ServiceName;
     WCHAR *Buffer;
     UNICODE_STRING uni;
@@ -1278,7 +1278,7 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
 
             if (TooMany) {
 
-                SbieApi_Log(2205, L"StartServiceCtrlDispatcher");
+                AsbxApi_Log(2205, L"StartServiceCtrlDispatcher");
                 //SetLastError(ERROR_INVALID_PARAMETER);
                 //return FALSE;
             }
@@ -1291,8 +1291,8 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
     }
 
     WCHAR text[130];
-	Sbie_snwprintf(text, 130, L"StartServiceCtrlDispatcher; name: '%s'", ServiceName);
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+	Asbx_snwprintf(text, 130, L"StartServiceCtrlDispatcher; name: '%s'", ServiceName);
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     //
     // open the key for the service
@@ -1350,19 +1350,19 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
 
     hEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
     if (! hEvent) {
-        SbieApi_Log(2211, ServiceName);
+        AsbxApi_Log(2211, ServiceName);
         return FALSE;
     }
 
     Buffer = Dll_Alloc(1024);
-    RtlInitUnicodeString(&uni, SBIE L"_ControlCode");
+    RtlInitUnicodeString(&uni, ASBX L"_ControlCode");
 
     status = NtNotifyChangeKey(
         Scm_ServiceKey, hEvent, NULL, NULL, &iosb,
         REG_NOTIFY_CHANGE_LAST_SET, FALSE, Buffer, 1024, TRUE);
 
     if (!NT_SUCCESS(status)) {
-        SbieApi_Log(2211, ServiceName);
+        AsbxApi_Log(2211, ServiceName);
         return FALSE;
     }
 
@@ -1409,11 +1409,11 @@ _FX BOOL Scm_StartServiceCtrlDispatcherX(
     // if the service never started, report error
     //
 
-    Sbie_snwprintf(text, 130, L"StartServiceCtrlDispatcher; result: %s", Scm_Started ? L"success" : L"failure");
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+    Asbx_snwprintf(text, 130, L"StartServiceCtrlDispatcher; result: %s", Scm_Started ? L"success" : L"failure");
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
     if (! Scm_Started) {
-        SbieApi_Log(2211, ServiceName);
+        AsbxApi_Log(2211, ServiceName);
         return FALSE;
     }
 
@@ -1542,7 +1542,7 @@ _FX SERVICE_STATUS_HANDLE Scm_RegisterServiceCtrlHandlerHelp(
         Scm_HandlerEx = (LPHANDLER_FUNCTION_EX)HandlerProc;
         Scm_HandlerContext = Context;
     } else {
-        SbieApi_Log(2205, L"RegisterServiceCtrlHandlerHelp");
+        AsbxApi_Log(2205, L"RegisterServiceCtrlHandlerHelp");
         SetLastError(ERROR_SERVICE_NOT_IN_EXE);
         return NULL;
     }
@@ -1572,48 +1572,48 @@ _FX BOOL Scm_SetServiceStatus_Internal(
     }
 
     WCHAR text[130];
-    Sbie_snwprintf(text, 130, L"SetServiceStatus; status: <%08X>", lpServiceStatus->dwCurrentState);
-    SbieApi_MonitorPutMsg(MONITOR_SCM, text);
+    Asbx_snwprintf(text, 130, L"SetServiceStatus; status: <%08X>", lpServiceStatus->dwCurrentState);
+    AsbxApi_MonitorPutMsg(MONITOR_SCM, text);
 
 #define MySetValueKey()                         \
     NtSetValueKey(ServiceKeyHandle, &uni,       \
                   0, REG_DWORD, (BYTE *)&val, sizeof(ULONG))
 
-    RtlInitUnicodeString(&uni, SBIE L"_ProcessId");
+    RtlInitUnicodeString(&uni, ASBX L"_ProcessId");
     if (SetProcessId) {
         val = Dll_ProcessId;
         MySetValueKey();
     } else
         NtDeleteValueKey(ServiceKeyHandle, &uni);
 
-    RtlInitUnicodeString(&uni, SBIE L"_CurrentState");
+    RtlInitUnicodeString(&uni, ASBX L"_CurrentState");
     val = lpServiceStatus->dwCurrentState;
     MySetValueKey();
 
-    RtlInitUnicodeString(&uni, SBIE L"_StartTicks");
+    RtlInitUnicodeString(&uni, ASBX L"_StartTicks");
     if (lpServiceStatus->dwCurrentState == SERVICE_START_PENDING) {
         val = GetTickCount();
         MySetValueKey();
     } else
         NtDeleteValueKey(ServiceKeyHandle, &uni);
 
-    RtlInitUnicodeString(&uni, SBIE L"_ControlsAccepted");
+    RtlInitUnicodeString(&uni, ASBX L"_ControlsAccepted");
     val = lpServiceStatus->dwControlsAccepted;
     MySetValueKey();
 
-    RtlInitUnicodeString(&uni, SBIE L"_Win32ExitCode");
+    RtlInitUnicodeString(&uni, ASBX L"_Win32ExitCode");
     val = lpServiceStatus->dwWin32ExitCode;
     MySetValueKey();
 
-    RtlInitUnicodeString(&uni, SBIE L"_ServiceSpecificExitCode");
+    RtlInitUnicodeString(&uni, ASBX L"_ServiceSpecificExitCode");
     val = lpServiceStatus->dwServiceSpecificExitCode;
     MySetValueKey();
 
-    RtlInitUnicodeString(&uni, SBIE L"_CheckPoint");
+    RtlInitUnicodeString(&uni, ASBX L"_CheckPoint");
     val = lpServiceStatus->dwCheckPoint;
     MySetValueKey();
 
-    RtlInitUnicodeString(&uni, SBIE L"_WaitHint");
+    RtlInitUnicodeString(&uni, ASBX L"_WaitHint");
     val = lpServiceStatus->dwWaitHint;
     MySetValueKey();
 
@@ -1738,7 +1738,7 @@ _FX BOOL Scm_ControlServiceImpl(
         return FALSE;
     }
 
-    RtlInitUnicodeString(&uni, SBIE L"_ControlCode");
+    RtlInitUnicodeString(&uni, ASBX L"_ControlCode");
     val = dwControl;
     status = NtSetValueKey(
         hkey, &uni, 0, REG_DWORD, (BYTE *)&val, sizeof(ULONG));

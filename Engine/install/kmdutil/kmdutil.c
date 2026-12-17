@@ -75,10 +75,10 @@ SC_HANDLE ScMgr;
 static ULONG LangParm = 0;
 
 //---------------------------------------------------------------------------
-// SbieDll_GetLanguage
+// AsbxDll_GetLanguage
 //---------------------------------------------------------------------------
 
-ULONG SbieDll_GetLanguage(BOOLEAN *rtl)
+ULONG AsbxDll_GetLanguage(BOOLEAN *rtl)
 {
     if (rtl) {
         if (LangParm == 1037 || LangParm == 1025)
@@ -89,16 +89,16 @@ ULONG SbieDll_GetLanguage(BOOLEAN *rtl)
     return LangParm;
 }
 
-#define SBIEDLL_FORMATMESSAGE_ONLY
+#define ASBXDLL_FORMATMESSAGE_ONLY
 
-#define SBIEDLL_GET_SBIE_MSG_DLL                        \
+#define ASBXDLL_GET_ASBX_MSG_DLL                        \
     WCHAR path[MAX_PATH + 8], *ptr;                     \
     memzero(path, sizeof(path));                        \
     GetModuleFileName(NULL, path, MAX_PATH);            \
     ptr = wcsrchr(path, L'\\');                         \
     if (ptr) {                                          \
-        wcscpy(ptr + 1, SBIEMSG_DLL);                   \
-        SbieMsgDll = LoadLibrary(path);                 \
+        wcscpy(ptr + 1, ASBXMSG_DLL);                   \
+        AsbxMsgDll = LoadLibrary(path);                 \
     }
 
 #include "core/dll/support.c"
@@ -150,7 +150,7 @@ void Display_Error(PWSTR SubFuncName, DWORD LastError)
 
     if (LastError == ERROR_SERVICE_MARKED_FOR_DELETE) {
 
-        wcscpy(Text, SbieDll_FormatMessage1(8101, SubFuncName));
+        wcscpy(Text, AsbxDll_FormatMessage1(8101, SubFuncName));
 
     } else if (LastError) {
 
@@ -667,13 +667,13 @@ BOOL Kmd_Start_Service(
 BOOL Kmd_Stop_Service(
     const wchar_t *Driver_Name)
 {
-    extern BOOLEAN Kmd_Stop_SbieDrv(void);
+    extern BOOLEAN Kmd_Stop_AsbxDrv(void);
     SC_HANDLE service;
     SERVICE_STATUS service_status;
     ULONG retries;
     BOOLEAN is_driver;
 
-    is_driver = _wcsicmp(Driver_Name, SBIEDRV) == 0;
+    is_driver = _wcsicmp(Driver_Name, ASBXDRV) == 0;
 
     // try to open the service for the driver
 
@@ -718,7 +718,7 @@ BOOL Kmd_Stop_Service(
 
         if (is_driver) {
             // stop the driver
-            if (! Kmd_Stop_SbieDrv())
+            if (! Kmd_Stop_AsbxDrv())
                 continue;
 
             // fallback to stopping through SCM, otherwise the
@@ -759,7 +759,7 @@ BOOL Kmd_Show_Message(
     ULONG id = _wtoi(message);
     if (id == 0)
         return FALSE;
-    SbieApi_LogMsgEx(-1, id, text, wcslen(text)* sizeof(WCHAR));
+    AsbxApi_LogMsgEx(-1, id, text, wcslen(text)* sizeof(WCHAR));
     return TRUE;
 }
 

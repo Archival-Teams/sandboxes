@@ -72,7 +72,7 @@ static BOOLEAN Driver_FindMissingServices(void);
 static BOOLEAN Driver_FindKiServiceInternal(void);
 #endif
 
-static void SbieDrv_DriverUnload(DRIVER_OBJECT *DriverObject);
+static void AsbxDrv_DriverUnload(DRIVER_OBJECT *DriverObject);
 
 
 //---------------------------------------------------------------------------
@@ -288,7 +288,7 @@ _FX NTSTATUS DriverEntry(
 
     if (! ok) {
         Log_Msg1(MSG_DRIVER_ENTRY_FAILED, Driver_Version);
-        SbieDrv_DriverUnload(Driver_Object);
+        AsbxDrv_DriverUnload(Driver_Object);
         return STATUS_UNSUCCESSFUL;
     }
 
@@ -571,7 +571,7 @@ _FX BOOLEAN Driver_FindHomePath(UNICODE_STRING *RegistryPath)
 
     status = ZwOpenKey(&handle, KEY_READ, &objattrs);
     if (! NT_SUCCESS(status)) {
-        Log_Status_Ex(MSG_DRIVER_FIND_HOME_PATH, 0x11, status, SBIEDRV);
+        Log_Status_Ex(MSG_DRIVER_FIND_HOME_PATH, 0x11, status, ASBXDRV);
         return FALSE;
     }
 
@@ -767,7 +767,7 @@ _FX BOOLEAN Driver_FindMissingServices(void)
     // The Windows Kernel on ARM64 not only not exports ZwCreateToken/ZwCreateTokenEx
     // but out right lacks those functions entirely.
     // So in order to work around this limitation we implement a own system service wrapper
-    // we invoke Sbie_CallZwServiceFunction_asm with all the arguments we need
+    // we invoke Asbx_CallZwServiceFunction_asm with all the arguments we need
     // and the service number as last 20th argument, it sets IP0/X16 and invokes KiServiceInternal
     //
 
@@ -792,7 +792,7 @@ _FX BOOLEAN Driver_FindMissingServices(void)
     entry = Syscall_GetByName("DeleteFile");
     if (entry) {
         DbgPrint("Test 2\n");
-        NTSTATUS status = Sbie_CallZwServiceFunction_asm((UINT_PTR)&objattrs,
+        NTSTATUS status = Asbx_CallZwServiceFunction_asm((UINT_PTR)&objattrs,
             0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
             entry->syscall_index);
         DbgPrint("Test 3 %d\n", status);
@@ -853,7 +853,7 @@ _FX BOOLEAN Driver_FindMissingServices(void)
 //---------------------------------------------------------------------------
 
 
-_FX void SbieDrv_DriverUnload(DRIVER_OBJECT *DriverObject)
+_FX void AsbxDrv_DriverUnload(DRIVER_OBJECT *DriverObject)
 {
     Driver_Unloading = TRUE;
 
@@ -946,10 +946,10 @@ _FX NTSTATUS Driver_Api_Unload(PROCESS *proc, ULONG64 *parms)
     // begin unloading the driver
     //
 
-    SbieDrv_DriverUnload(Driver_Object);
+    AsbxDrv_DriverUnload(Driver_Object);
 
     Driver_FullUnload = TRUE;
-    Driver_Object->DriverUnload = SbieDrv_DriverUnload;
+    Driver_Object->DriverUnload = AsbxDrv_DriverUnload;
 
     return STATUS_SUCCESS;
 }
