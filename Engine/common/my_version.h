@@ -73,7 +73,7 @@
 #define ASBXINI                 L"AsbxIni"
 #define ASBXINI_EXE             L"AsbxIni.exe"
 
-#define FILTER_ALTITUDE         L"86900"
+#define FILTER_ALTITUDE         L"89713"
 
 #define OPTIONAL_VALUE(x,y)     VALUE x, y
 
