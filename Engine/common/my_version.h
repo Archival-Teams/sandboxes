@@ -48,6 +48,8 @@
 
 #define ASBX_RID                100 // must be between 80 and 111 inclusive
 
+#define ASBX_SID_DOMAIN         L"Archival Sandboxes"
+
 #define ASBX_USER			L"Asbx"
 
 #define ASBX_BOXED_             ASBX L"_BOXED_"

@@ -126,13 +126,13 @@ void DriverAssist::InitSIDs()
     // add Archival Sandboxes domain "Archival Sandboxes"
     //
 
-    AddSidName(AsbxSid, ASBX_NAME, NULL);
+    AddSidName(AsbxSid, ASBX_SID_DOMAIN, NULL);
 
     //
     // add Archival Sandboxes box user "Archival Sandboxes\\All Sandboxes"
     //
 
-    AddSidName(AsbxAllSid, ASBX_NAME, L"All Sandboxes");
+    AddSidName(AsbxAllSid, ASBX_SID_DOMAIN, L"All Sandboxes");
 
     //
     // add Archival Sandboxes box user "Archival Sandboxes\\Sandboxed Admin"
@@ -156,7 +156,7 @@ bool DriverAssist::GetAsbxSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSidSize
 	DWORD dwDomainSize = ARRAYSIZE(szDomainName);
     SID_NAME_USE snu = SidTypeInvalid;
 
-    wcscpy(szUserName, ASBX_NAME);
+    wcscpy(szUserName, ASBX_SID_DOMAIN);
     if (boxname) {
         wcscat(szUserName, L"\\");
         wcscat(szUserName, boxname);
@@ -170,10 +170,10 @@ bool DriverAssist::GetAsbxSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSidSize
     //
 
     UNICODE_STRING Name;
-    RtlInitUnicodeString(&Name, boxname ? boxname : ASBX_NAME);
+    RtlInitUnicodeString(&Name, boxname ? boxname : ASBX_SID_DOMAIN);
     RtlCreateVirtualAccountSid(&Name, ASBX_RID, pSID, &dwSidSize);
 
-    return NT_SUCCESS(AddSidName(pSID, ASBX_NAME, boxname));
+    return NT_SUCCESS(AddSidName(pSID, ASBX_SID_DOMAIN, boxname));
 }
 
 
@@ -184,5 +184,5 @@ bool DriverAssist::GetAsbxSID(const WCHAR* boxname, UCHAR* pSID, DWORD dwSidSize
 
 void DriverAssist::CleanUpSIDs()
 {
-    RemoveSidName(ASBX_NAME, NULL);
+    RemoveSidName(ASBX_SID_DOMAIN, NULL);
 }
