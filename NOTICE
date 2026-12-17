@@ -8,7 +8,7 @@ Licensed under the GNU General Public License, version 3 or later. See LICENSE.
 It is not affiliated with or endorsed by the Sandboxie project.
 
 
-Sandboxie/common/Detours is Microsoft Detours, under the MIT License:
+Engine/common/Detours is Microsoft Detours, under the MIT License:
 
 Copyright (c) Microsoft Corporation.
 
