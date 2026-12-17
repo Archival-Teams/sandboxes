@@ -651,6 +651,10 @@ Please terminate programs running in the sandbox before deleting its contents
 Delete command failed: %2
 .
 
+3223;txt;01
+Could not change forced sandboxing
+.
+
 #----------------------------------------------------------------------------
 # AsbxKmd
 #----------------------------------------------------------------------------

@@ -816,7 +816,12 @@ BOOL Parse_Command_Line(void)
         cmd += 13;
         if (_wcsnicmp(cmd, L"_off", 4) == 0)
             NewState = FALSE;
-        AsbxApi_DisableForceProcess(&NewState, NULL);
+        LONG status = AsbxApi_DisableForceProcess(&NewState, NULL);
+        if (status != 0) {
+            SetLastError(RtlNtStatusToDosError(status));
+            Show_Error(AsbxDll_FormatMessage0(MSG_3223));
+            ExitProcess(EXIT_FAILURE);
+        }
         ExitProcess(0);
     }
 
@@ -1849,7 +1854,12 @@ int __stdcall WinMainCRTStartup(
             if (disable_force_on_this_program) {
 
                 ULONG NewState = DISABLE_JUST_THIS_PROCESS;
-                AsbxApi_DisableForceProcess(&NewState, NULL);
+                LONG status = AsbxApi_DisableForceProcess(&NewState, NULL);
+                if (status != 0) {
+                    SetLastError(RtlNtStatusToDosError(status));
+                    Show_Error(AsbxDll_FormatMessage0(MSG_3223));
+                    return die(EXIT_FAILURE);
+                }
             }
             if (disable_force_on_this_program || force_children_on_this_program)
                 return die(Program_Start());
