@@ -467,8 +467,6 @@ _FX FLT_PREOP_CALLBACK_STATUS File_PreOperation(
         }   // if (nbuf)
     }
 
-check:
-
     proc = Process_Find(NULL, NULL);
     if (proc == PROCESS_TERMINATED) {
         status = STATUS_PROCESS_IS_TERMINATING;
