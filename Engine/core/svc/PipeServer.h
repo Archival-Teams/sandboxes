@@ -138,12 +138,6 @@ public:
 
     static bool IsCallerAdmin();
 
-    /*
-     * Checks if the calling process has a valid signature
-     */
-
-    static bool IsCallerSigned();
-
 protected:
 
 #ifdef USE_NEW_LPC_IMPL

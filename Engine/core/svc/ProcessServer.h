@@ -77,12 +77,6 @@ protected:
             PROCESS_INFORMATION *piInput, PROCESS_INFORMATION *piReply);
 
     //
-    // Run Updater
-    //
-
-    MSG_HEADER *RunUpdaterHandler(MSG_HEADER *msg);
-
-    //
     // Process Management
     //
 

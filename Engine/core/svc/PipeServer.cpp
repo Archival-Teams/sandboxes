@@ -1307,35 +1307,3 @@ bool PipeServer::IsCallerAdmin()
 
     return IsAdmin;
 }
-
-
-//---------------------------------------------------------------------------
-// IsCallerSigned
-//---------------------------------------------------------------------------
-
-extern "C" {
-    NTSTATUS VerifyFileSignature(const wchar_t* FilePath);
-    WINBASEAPI BOOL WINAPI QueryFullProcessImageNameW(HANDLE hProcess, DWORD dwFlags, LPWSTR lpExeName, PDWORD lpdwSize);
-}
-
-bool PipeServer::IsCallerSigned()
-{
-    CLIENT_TLS_DATA *TlsData =
-                (CLIENT_TLS_DATA *)TlsGetValue(m_instance->m_TlsIndex);
-
-    NTSTATUS status = STATUS_UNSUCCESSFUL;
-
-    ULONG processId = (ULONG)(ULONG_PTR)TlsData->PortMessage->ClientId.UniqueProcess;
-    HANDLE processHandle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, processId);
-    if (processHandle != NULL) {
-        WCHAR fileName[MAX_PATH];
-        DWORD fileNameLen = MAX_PATH;
-        if (QueryFullProcessImageNameW(processHandle, 0, fileName, &fileNameLen)) {
-
-            status = VerifyFileSignature(fileName);
-        }
-        CloseHandle(processHandle);
-    }
-
-    return NT_SUCCESS(status);
-}

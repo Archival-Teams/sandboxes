@@ -46,8 +46,6 @@ extern "C" {
 
 #include "common/str_util.c"
 
-#include "common/verify.c"
-
 #ifdef __cplusplus
 } // extern "C"
 #endif

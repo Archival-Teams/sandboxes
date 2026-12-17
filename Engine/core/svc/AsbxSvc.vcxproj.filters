@@ -54,9 +54,6 @@
     <ClCompile Include="serviceserver.cpp" />
     <ClCompile Include="serviceserver2.cpp" />
     <ClCompile Include="terminalserver.cpp" />
-    <ClCompile Include="..\..\common\verify.c">
-      <Filter>common</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\common\list.c">
       <Filter>common</Filter>
     </ClCompile>
