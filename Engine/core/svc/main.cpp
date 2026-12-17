@@ -217,7 +217,7 @@ void WINAPI ServiceMain(DWORD argc, WCHAR *argv[])
 
 DWORD InitializeEventLog(void)
 {
-    EventLog = OpenEventLog(NULL, ServiceName);
+    EventLog = RegisterEventSource(NULL, ServiceName);
     return 0;
 }
 
@@ -319,7 +319,7 @@ void LogEvent(ULONG msgid, ULONG level, ULONG detail)
     const WCHAR *ptr_extra[2];
     USHORT num_extra;
 
-    ptr_extra[0] = NULL;
+    ptr_extra[0] = L"";
     if (msgid == MSG_9234) {
         wsprintf(extra, L"level %04X status=%08X error=%d",
                     level, detail, detail);
