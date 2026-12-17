@@ -336,16 +336,16 @@ NTSTATUS SetRegValue(const WCHAR *KeyPath, const WCHAR *ValueName, const void *D
         goto finish;
 
     //
-    // Define a static SID for S-1-5-100.
+    // Define a static SID for S-1-5-109.
     // Revision = 1, SubAuthorityCount = 1,
     // IdentifierAuthority = {0,0,0,0,0,5} (SECURITY_NT_AUTHORITY),
-    // and SubAuthority[0] = 100.
+    // and SubAuthority[0] = ASBX_RID.
     //
     SID OwnerSid = { 
         1,                   // Revision
         1,                   // SubAuthorityCount
         {0, 0, 0, 0, 0, 5},  // IdentifierAuthority
-        {100}                // SubAuthority[0]
+        {ASBX_RID}           // SubAuthority[0]
     };
 
     status = RtlSetOwnerSecurityDescriptor(sd, &OwnerSid, FALSE);

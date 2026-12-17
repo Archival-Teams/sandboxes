@@ -46,7 +46,7 @@
 #define ASBX_NAME               L"Asbx"
 #define ASBX                    L"ASBX"
 
-#define ASBX_RID                100 // must be between 80 and 111 inclusive
+#define ASBX_RID                109 // must be between 80 and 111 inclusive
 
 #define ASBX_SID_DOMAIN         L"Archival Sandboxes"
 

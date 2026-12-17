@@ -160,7 +160,7 @@ static UCHAR AnonymousLogonSid[12] = {
 
 //UCHAR AsbxLogonSid[SECURITY_MAX_SID_SIZE] = { 0 }; // AsbxLogin
 
-UCHAR AsbxAllSid[16] = { // S-1-5-100-0
+UCHAR AsbxAllSid[16] = { // S-1-5-109-0
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
@@ -168,7 +168,7 @@ UCHAR AsbxAllSid[16] = { // S-1-5-100-0
     0,0,0,0                                 // SubAuthority[1] = 0
 };
 
-UCHAR AsbxAdminSid[16] = { // S-1-5-100-544
+UCHAR AsbxAdminSid[16] = { // S-1-5-109-544
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority
@@ -176,7 +176,7 @@ UCHAR AsbxAdminSid[16] = { // S-1-5-100-544
     0x20, 0x02, 0x00, 0x00                  // SubAuthority[1] = 544 (0x220 in little endian = 0x20 0x02 0x00 0x00)
 };
 
-UCHAR AsbxSystemSid[16] = { // S-1-5-100-18
+UCHAR AsbxSystemSid[16] = { // S-1-5-109-18
     1,                                      // Revision
     2,                                      // SubAuthorityCount
     0,0,0,0,0,5, // SECURITY_NT_AUTHORITY   // IdentifierAuthority

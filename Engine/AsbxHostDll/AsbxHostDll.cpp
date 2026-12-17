@@ -70,7 +70,7 @@ BOOL AsbxHostDll_OpenProcessToken(HANDLE ProcessHandle, DWORD DesiredAccess, PHA
                     // keep the 2nd option in sync with AsbxSid[12] in DriverAssistSid.cpp
                     //
 
-                    if (lstrcmpi(userSid.Sid(), _T("S-1-5-7"))==0 || _wcsnicmp(userSid.Sid(), _T("S-1-5-100-"), 10)==0)
+                    if (lstrcmpi(userSid.Sid(), _T("S-1-5-7"))==0 || _wcsnicmp(userSid.Sid(), _T("S-1-5-109-"), 10)==0)
                     {
                         if(token.GetLogonSid(&logonSid))
                         {
