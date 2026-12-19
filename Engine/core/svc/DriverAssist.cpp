@@ -37,6 +37,7 @@
 #include "asbxiniserver.h"
 #include "GuiWire.h"
 #include "GuiServer.h"
+#include "ProcessServer.h"
 
 //---------------------------------------------------------------------------
 // Variables
@@ -307,6 +308,19 @@ void DriverAssist::MsgWorkerThread(void *MyMsg)
     else if (msgid == SVC_LOG_MESSAGE) {
 
         LogMessage(data_ptr);
+
+    }
+    else if (msgid == SVC_SESSION_ORPHANED) {
+
+        if (data_len >= sizeof(SVC_SESSION_MSG)) {
+
+            SVC_SESSION_MSG *session_msg = (SVC_SESSION_MSG *)data_ptr;
+
+            NTSTATUS status = ProcessServer::KillSession(session_msg->session_id);
+
+            AsbxApi_LogEx(session_msg->session_id, 2341, L"%d [%08X]",
+                session_msg->session_id, status);
+        }
 
     }
     else if (msgid == SVC_CONFIG_UPDATED) {

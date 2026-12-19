@@ -164,6 +164,11 @@ enum {
     API_MONITOR_PUT_EX,
     API_UPDATE_CONF,
     API_VERIFY,
+    API_SET_ROUTING,
+    API_SET_CURRENT_BOX,
+    API_QUERY_ROUTING,
+    API_EXEMPT_PROCESS,
+    API_GET_PROCESS_EVENTS,
 
     API_LAST
 };
@@ -184,6 +189,7 @@ enum {
     SVC_LOG_MESSAGE,
     SVC_CONFIG_UPDATED,
     SVC_MOUNTED_HIVE,
+    SVC_SESSION_ORPHANED,
 
     SVC_LAST
 };
@@ -499,9 +505,64 @@ API_ARGS_FIELD(ULONG* ,param_size_out)
 API_ARGS_FIELD(BOOLEAN ,param_verify)
 API_ARGS_CLOSE(API_SECURE_PARAM_ARGS)
 
+//---------------------------------------------------------------------------
+//---------------------------------------------------------------------------
+
+
+#define ASBX_ROUTING_FLAG_ACTIVE        0x00000001
+#define ASBX_ROUTING_FLAG_HAS_LEADER    0x00000002
+
+#define ASBX_PROCESS_EVENT_STARTED      1
+#define ASBX_PROCESS_EVENT_EXITED       2
+
+#define ASBX_PROCESS_EVENT_QUEUE_SIZE   1024
+
+#define ASBX_ROUTING_LIST_MAX_LEN       (16 * 1024)
+
+typedef struct _ASBX_PROCESS_EVENT {
+
+    ULONG type;
+    ULONG process_id;
+    ULONG parent_id;
+    ULONG session_id;
+    ULONG64 create_time;
+    WCHAR box_name[BOXNAME_COUNT];
+
+} ASBX_PROCESS_EVENT;
+
+
+API_ARGS_BEGIN(API_SET_ROUTING_ARGS)
+API_ARGS_FIELD(UNICODE_STRING64 *,launchers)
+API_ARGS_FIELD(UNICODE_STRING64 *,never)
+API_ARGS_FIELD(HANDLE,event_handle)
+API_ARGS_CLOSE(API_SET_ROUTING_ARGS)
+
+API_ARGS_BEGIN(API_SET_CURRENT_BOX_ARGS)
+API_ARGS_FIELD(WCHAR *,box_name)
+API_ARGS_CLOSE(API_SET_CURRENT_BOX_ARGS)
+
+API_ARGS_BEGIN(API_QUERY_ROUTING_ARGS)
+API_ARGS_FIELD(ULONG,session_id)
+API_ARGS_FIELD(WCHAR *,box_name)
+API_ARGS_FIELD(ULONG *,flags)
+API_ARGS_FIELD(ULONG64 *,leader_pid)
+API_ARGS_CLOSE(API_QUERY_ROUTING_ARGS)
+
+API_ARGS_BEGIN(API_EXEMPT_PROCESS_ARGS)
+API_ARGS_FIELD(HANDLE,process_id)
+API_ARGS_CLOSE(API_EXEMPT_PROCESS_ARGS)
+
+API_ARGS_BEGIN(API_GET_PROCESS_EVENTS_ARGS)
+API_ARGS_FIELD(ASBX_PROCESS_EVENT *,events)
+API_ARGS_FIELD(ULONG *,count)
+API_ARGS_FIELD(ULONG *,lost)
+API_ARGS_CLOSE(API_GET_PROCESS_EVENTS_ARGS)
+
 #undef API_ARGS_BEGIN
 #undef API_ARGS_FIELD
 #undef API_ARGS_CLOSE
+
+
 
 
 //---------------------------------------------------------------------------
@@ -529,6 +590,13 @@ typedef struct _SVC_PROCESS_MSG {
     WCHAR process_name[64];
 
 } SVC_PROCESS_MSG;
+
+
+typedef struct _SVC_SESSION_MSG {
+
+    ULONG session_id;
+
+} SVC_SESSION_MSG;
 
 
 typedef struct _SVC_REGHIVE_MSG {

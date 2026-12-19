@@ -793,7 +793,7 @@ _FX PROCESS *Process_Create(
     // initialize box options
     //
 
-    proc->bAppCompartment = FALSE;
+    proc->bAppCompartment = Conf_Get_Boolean(proc->box->name, L"NoSecurityIsolation", 0, FALSE);
 
     //
     // by default, Close[...]=!<program>,path includes all boxed images
@@ -1404,6 +1404,9 @@ _FX BOOLEAN Process_NotifyProcess_Create(
             HANDLE pid = new_proc->pid;
             ULONG64 create_time = new_proc->create_time;
             ULONG session_id = new_proc->box->session_id;
+            WCHAR event_boxname[BOXNAME_COUNT];
+            wcsncpy(event_boxname, new_proc->box->name, BOXNAME_COUNT - 1);
+            event_boxname[BOXNAME_COUNT - 1] = L'\0';
 
             new_proc->bHostInject = bHostInject;
             new_proc->starter_id = CallerId;
@@ -1499,6 +1502,12 @@ _FX BOOLEAN Process_NotifyProcess_Create(
             ExReleaseResourceLite(Process_ListLock);
             KeLowerIrql(irql);
 
+            if (! bHostInject) {
+
+                Session_PostProcessEvent(session_id, ASBX_PROCESS_EVENT_STARTED,
+                    pid, ParentId, create_time, event_boxname);
+            }
+
             if (!Process_Low_Inject(
                 pid, session_id, create_time, nptr1, add_process_to_job, bHostInject)) {
 
@@ -1574,6 +1583,13 @@ _FX void Process_Delete(HANDLE ProcessId)
             Mem_Free(proc, sizeof(PROCESS));
 
         else {
+
+            if (! proc->bHostInject && proc->box) {
+
+                Session_PostProcessEvent(proc->box->session_id,
+                    ASBX_PROCESS_EVENT_EXITED, ProcessId, NULL,
+                    proc->create_time, proc->box->name);
+            }
 
             //
             // process was found to be sandboxed:  it was already unlinked

@@ -45,13 +45,19 @@ protected:
 
     MSG_HEADER *CheckInitCompleteHandler();
 
-    BOOL KillProcess(ULONG ProcessId);
+    static BOOL KillProcess(ULONG ProcessId);
 
     MSG_HEADER *KillOneHandler(MSG_HEADER *msg);
 
     MSG_HEADER *KillAllHandler(MSG_HEADER *msg);
 
-    NTSTATUS KillAllHelper(const WCHAR *BoxName, ULONG SessionId, BOOLEAN TerminateJob = FALSE);
+    static NTSTATUS KillAllHelper(const WCHAR *BoxName, ULONG SessionId, BOOLEAN TerminateJob = FALSE);
+
+public:
+
+    static NTSTATUS KillSession(ULONG SessionId);
+
+protected:
 
     MSG_HEADER *SetDeviceMap(MSG_HEADER *msg);
 

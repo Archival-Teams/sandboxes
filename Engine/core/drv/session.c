@@ -78,6 +78,23 @@ struct _SESSION {
 
     BOOLEAN monitor_overflow;
 
+    BOOLEAN routing_active;
+
+    WCHAR current_box[BOXNAME_COUNT];
+
+    WCHAR *launchers;
+    ULONG launchers_len;
+
+    WCHAR *never;
+    ULONG never_len;
+
+    void *event_object;
+
+    ASBX_PROCESS_EVENT *events;
+    ULONG events_head;
+    ULONG events_count;
+    ULONG events_lost;
+
 };
 
 
@@ -120,6 +137,22 @@ static NTSTATUS Session_Api_MonitorGetEx(PROCESS *proc, ULONG64 *parms);
 
 static NTSTATUS Session_Api_MonitorGet2(PROCESS *proc, ULONG64 *parms);
 
+static NTSTATUS Session_Api_SetRouting(PROCESS *proc, ULONG64 *parms);
+
+static NTSTATUS Session_Api_SetCurrentBox(PROCESS *proc, ULONG64 *parms);
+
+static NTSTATUS Session_Api_QueryRouting(PROCESS *proc, ULONG64 *parms);
+
+static NTSTATUS Session_Api_ExemptProcess(PROCESS *proc, ULONG64 *parms);
+
+static NTSTATUS Session_Api_GetProcessEvents(PROCESS *proc, ULONG64 *parms);
+
+static SESSION *Session_GetLeaderLocked(KIRQL *out_irql);
+
+static void Session_FreeRouting(SESSION *session);
+
+static BOOLEAN Session_ListContains(const WCHAR *list, const WCHAR *name);
+
 //---------------------------------------------------------------------------
 // Variables
 //---------------------------------------------------------------------------
@@ -153,6 +186,12 @@ _FX BOOLEAN Session_Init(void)
     //Api_SetFunction(API_MONITOR_GET,            Session_Api_MonitorGet);
 	Api_SetFunction(API_MONITOR_GET_EX,			Session_Api_MonitorGetEx);
     Api_SetFunction(API_MONITOR_GET2,            Session_Api_MonitorGet2);
+
+    Api_SetFunction(API_SET_ROUTING,            Session_Api_SetRouting);
+    Api_SetFunction(API_SET_CURRENT_BOX,        Session_Api_SetCurrentBox);
+    Api_SetFunction(API_QUERY_ROUTING,          Session_Api_QueryRouting);
+    Api_SetFunction(API_EXEMPT_PROCESS,         Session_Api_ExemptProcess);
+    Api_SetFunction(API_GET_PROCESS_EVENTS,     Session_Api_GetProcessEvents);
 
 
     return TRUE;
@@ -245,6 +284,8 @@ _FX void Session_Cancel(HANDLE ProcessId)
 {
     KIRQL irql;
     SESSION *session;
+    BOOLEAN orphaned = FALSE;
+    ULONG orphaned_session_id = 0;
 
     //
     // find an existing SESSION block with leader_pid == ProcessId
@@ -255,6 +296,7 @@ _FX void Session_Cancel(HANDLE ProcessId)
 
     session = List_Head(&Session_List);
     while (session) {
+        SESSION *next = List_Next(session);
         if ((session->leader_pid == ProcessId) || (! ProcessId)) {
 
             if (session->monitor_log) {
@@ -262,16 +304,56 @@ _FX void Session_Cancel(HANDLE ProcessId)
                 InterlockedDecrement(&Session_MonitorCount);
             }
 
+            if (session->routing_active && ProcessId) {
+                orphaned = TRUE;
+                orphaned_session_id = session->session_id;
+            }
+
+            Session_FreeRouting(session);
+
             List_Remove(&Session_List, session);
             Mem_Free(session, sizeof(SESSION));
 
-            break;
+            if (ProcessId)
+                break;
         }
 
-        session = List_Next(session);
+        session = next;
     }
 
     Session_Unlock(irql);
+
+    if (orphaned) {
+
+        SVC_SESSION_MSG msg;
+        msg.session_id = orphaned_session_id;
+        Api_SendServiceMessage(SVC_SESSION_ORPHANED, sizeof(msg), &msg);
+    }
+}
+
+
+//---------------------------------------------------------------------------
+// Session_FreeRouting
+//---------------------------------------------------------------------------
+
+
+_FX void Session_FreeRouting(SESSION *session)
+{
+    if (session->launchers)
+        Mem_Free(session->launchers, session->launchers_len);
+    if (session->never)
+        Mem_Free(session->never, session->never_len);
+    if (session->events)
+        Mem_Free(session->events, sizeof(ASBX_PROCESS_EVENT) * ASBX_PROCESS_EVENT_QUEUE_SIZE);
+    if (session->event_object)
+        ObDereferenceObject(session->event_object);
+
+    session->launchers = NULL;
+    session->never = NULL;
+    session->events = NULL;
+    session->event_object = NULL;
+    session->routing_active = FALSE;
+    session->current_box[0] = L'\0';
 }
 
 
@@ -1283,4 +1365,512 @@ _FX NTSTATUS Session_Api_MonitorGet2(PROCESS *proc, ULONG64 *parms)
     Session_Unlock(irql);
 
     return status;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_GetLeaderLocked
+//---------------------------------------------------------------------------
+
+
+_FX SESSION *Session_GetLeaderLocked(KIRQL *out_irql)
+{
+    SESSION *session = Session_Get(FALSE, -1, out_irql);
+    if (session && session->leader_pid != PsGetCurrentProcessId()) {
+        Session_Unlock(*out_irql);
+        session = NULL;
+    }
+    return session;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_ListContains
+//---------------------------------------------------------------------------
+
+
+_FX BOOLEAN Session_ListContains(const WCHAR *list, const WCHAR *name)
+{
+    size_t name_len;
+
+    if (! list || ! name || ! *name)
+        return FALSE;
+
+    name_len = wcslen(name);
+
+    while (*list) {
+
+        const WCHAR *end = wcschr(list, L'|');
+        size_t len = end ? (size_t)(end - list) : wcslen(list);
+
+        if (len == name_len && _wcsnicmp(list, name, len) == 0)
+            return TRUE;
+
+        if (! end)
+            break;
+        list = end + 1;
+    }
+
+    return FALSE;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_CopyListFromUser
+//---------------------------------------------------------------------------
+
+
+static NTSTATUS Session_CopyListFromUser(
+    UNICODE_STRING64 *uni, WCHAR **out_str, ULONG *out_len)
+{
+    ULONG len;
+    WCHAR *user_buf;
+    WCHAR *str;
+
+    *out_str = NULL;
+    *out_len = 0;
+
+    if (! uni)
+        return STATUS_SUCCESS;
+
+    ProbeForRead(uni, sizeof(UNICODE_STRING64), sizeof(ULONG_PTR));
+
+    len = uni->Length & ~1;
+    user_buf = (WCHAR *)uni->Buffer;
+
+    if (len > ASBX_ROUTING_LIST_MAX_LEN)
+        return STATUS_INVALID_PARAMETER;
+    if (len == 0)
+        return STATUS_SUCCESS;
+
+    ProbeForRead(user_buf, len, sizeof(WCHAR));
+
+    str = Mem_Alloc(Driver_Pool, len + sizeof(WCHAR));
+    if (! str)
+        return STATUS_INSUFFICIENT_RESOURCES;
+
+    *out_str = str;
+    *out_len = len + sizeof(WCHAR);
+
+    memcpy(str, user_buf, len);
+    str[len / sizeof(WCHAR)] = L'\0';
+
+    return STATUS_SUCCESS;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_Api_SetRouting
+//---------------------------------------------------------------------------
+
+
+_FX NTSTATUS Session_Api_SetRouting(PROCESS *proc, ULONG64 *parms)
+{
+    API_SET_ROUTING_ARGS *args = (API_SET_ROUTING_ARGS *)parms;
+    NTSTATUS status = STATUS_SUCCESS;
+    WCHAR *launchers = NULL, *never = NULL;
+    ULONG launchers_len = 0, never_len = 0;
+    void *event_object = NULL;
+    ASBX_PROCESS_EVENT *events = NULL;
+    SESSION *session;
+    KIRQL irql;
+
+    if (proc)
+        return STATUS_NOT_IMPLEMENTED;
+
+    session = Session_GetLeaderLocked(&irql);
+    if (! session)
+        return STATUS_ACCESS_DENIED;
+    Session_Unlock(irql);
+
+    __try {
+
+        status = Session_CopyListFromUser(
+                        args->launchers.val, &launchers, &launchers_len);
+
+        if (NT_SUCCESS(status))
+            status = Session_CopyListFromUser(
+                        args->never.val, &never, &never_len);
+
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        status = GetExceptionCode();
+    }
+
+    if (NT_SUCCESS(status) && args->event_handle.val) {
+
+        status = ObReferenceObjectByHandle(
+                    args->event_handle.val, EVENT_MODIFY_STATE,
+                    *ExEventObjectType, UserMode, &event_object, NULL);
+    }
+
+    if (NT_SUCCESS(status)) {
+
+        events = Mem_Alloc(Driver_Pool,
+                    sizeof(ASBX_PROCESS_EVENT) * ASBX_PROCESS_EVENT_QUEUE_SIZE);
+        if (! events)
+            status = STATUS_INSUFFICIENT_RESOURCES;
+    }
+
+    if (NT_SUCCESS(status)) {
+
+        session = Session_GetLeaderLocked(&irql);
+        if (! session)
+            status = STATUS_ACCESS_DENIED;
+        else {
+
+            WCHAR *old_launchers = session->launchers;
+            ULONG old_launchers_len = session->launchers_len;
+            WCHAR *old_never = session->never;
+            ULONG old_never_len = session->never_len;
+            void *old_event = session->event_object;
+
+            session->launchers = launchers;
+            session->launchers_len = launchers_len;
+            session->never = never;
+            session->never_len = never_len;
+            session->event_object = event_object;
+
+            if (! session->events) {
+                session->events = events;
+                session->events_head = 0;
+                session->events_count = 0;
+                session->events_lost = 0;
+                events = NULL;
+            }
+
+            session->routing_active = TRUE;
+
+            Session_Unlock(irql);
+
+            launchers = old_launchers;
+            launchers_len = old_launchers_len;
+            never = old_never;
+            never_len = old_never_len;
+            event_object = old_event;
+        }
+    }
+
+    if (launchers)
+        Mem_Free(launchers, launchers_len);
+    if (never)
+        Mem_Free(never, never_len);
+    if (event_object)
+        ObDereferenceObject(event_object);
+    if (events)
+        Mem_Free(events, sizeof(ASBX_PROCESS_EVENT) * ASBX_PROCESS_EVENT_QUEUE_SIZE);
+
+    return status;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_Api_SetCurrentBox
+//---------------------------------------------------------------------------
+
+
+_FX NTSTATUS Session_Api_SetCurrentBox(PROCESS *proc, ULONG64 *parms)
+{
+    API_SET_CURRENT_BOX_ARGS *args = (API_SET_CURRENT_BOX_ARGS *)parms;
+    WCHAR boxname[BOXNAME_COUNT];
+    SESSION *session;
+    KIRQL irql;
+    NTSTATUS status;
+
+    if (proc)
+        return STATUS_NOT_IMPLEMENTED;
+
+    wmemzero(boxname, BOXNAME_COUNT);
+
+    if (args->box_name.val) {
+
+        ProbeForRead(args->box_name.val,
+                     sizeof(WCHAR) * (BOXNAME_COUNT - 2), sizeof(UCHAR));
+
+        if (args->box_name.val[0]) {
+
+            if (! Api_CopyBoxNameFromUser(boxname, args->box_name.val))
+                return STATUS_INVALID_PARAMETER;
+        }
+    }
+
+    session = Session_GetLeaderLocked(&irql);
+    if (! session)
+        return STATUS_ACCESS_DENIED;
+
+    if (! session->routing_active)
+        status = STATUS_INVALID_DEVICE_STATE;
+    else {
+        wmemcpy(session->current_box, boxname, BOXNAME_COUNT);
+        status = STATUS_SUCCESS;
+    }
+
+    Session_Unlock(irql);
+
+    return status;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_Api_QueryRouting
+//---------------------------------------------------------------------------
+
+
+_FX NTSTATUS Session_Api_QueryRouting(PROCESS *proc, ULONG64 *parms)
+{
+    API_QUERY_ROUTING_ARGS *args = (API_QUERY_ROUTING_ARGS *)parms;
+    WCHAR boxname[BOXNAME_COUNT];
+    ULONG flags = 0;
+    ULONG64 leader_pid = 0;
+    SESSION *session;
+    KIRQL irql;
+
+    if (proc)
+        return STATUS_NOT_IMPLEMENTED;
+
+    wmemzero(boxname, BOXNAME_COUNT);
+
+    session = Session_Get(FALSE, args->session_id.val, &irql);
+    if (session) {
+
+        if (session->routing_active)
+            flags |= ASBX_ROUTING_FLAG_ACTIVE;
+        if (session->leader_pid) {
+            flags |= ASBX_ROUTING_FLAG_HAS_LEADER;
+            leader_pid = (ULONG64)(ULONG_PTR)session->leader_pid;
+        }
+        wmemcpy(boxname, session->current_box, BOXNAME_COUNT);
+
+        Session_Unlock(irql);
+    }
+
+    if (args->box_name.val) {
+        ProbeForWrite(args->box_name.val, sizeof(WCHAR) * BOXNAME_COUNT, sizeof(WCHAR));
+        wmemcpy(args->box_name.val, boxname, BOXNAME_COUNT);
+    }
+    if (args->flags.val) {
+        ProbeForWrite(args->flags.val, sizeof(ULONG), sizeof(ULONG));
+        *args->flags.val = flags;
+    }
+    if (args->leader_pid.val) {
+        ProbeForWrite(args->leader_pid.val, sizeof(ULONG64), sizeof(ULONG64));
+        *args->leader_pid.val = leader_pid;
+    }
+
+    return session ? STATUS_SUCCESS : STATUS_NOT_FOUND;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_Api_ExemptProcess
+//---------------------------------------------------------------------------
+
+
+_FX NTSTATUS Session_Api_ExemptProcess(PROCESS *proc, ULONG64 *parms)
+{
+    API_EXEMPT_PROCESS_ARGS *args = (API_EXEMPT_PROCESS_ARGS *)parms;
+    HANDLE ProcessId = args->process_id.val;
+    PEPROCESS ProcessObject;
+    ULONG leader_session_id;
+    ULONG target_session_id;
+    BOOLEAN boxed;
+    SESSION *session;
+    KIRQL irql;
+    NTSTATUS status;
+
+    if (proc)
+        return STATUS_NOT_IMPLEMENTED;
+
+    if (! ProcessId || ProcessId == (HANDLE)-1)
+        return STATUS_INVALID_PARAMETER;
+
+    session = Session_GetLeaderLocked(&irql);
+    if (! session)
+        return STATUS_ACCESS_DENIED;
+    leader_session_id = session->session_id;
+    Session_Unlock(irql);
+
+    status = PsLookupProcessByProcessId(ProcessId, &ProcessObject);
+    if (! NT_SUCCESS(status))
+        return status;
+    target_session_id = PsGetProcessSessionId(ProcessObject);
+    ObDereferenceObject(ProcessObject);
+
+    if (target_session_id != leader_session_id)
+        return STATUS_ACCESS_DENIED;
+
+    boxed = (Process_FindLockedShared(ProcessId) != NULL);
+    Process_UnlockShared();
+
+    if (boxed)
+        return STATUS_INVALID_PARAMETER;
+
+    Process_DfpInsert(PROCESS_TERMINATED, ProcessId);
+
+    return STATUS_SUCCESS;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_Api_GetProcessEvents
+//---------------------------------------------------------------------------
+
+
+_FX NTSTATUS Session_Api_GetProcessEvents(PROCESS *proc, ULONG64 *parms)
+{
+    API_GET_PROCESS_EVENTS_ARGS *args = (API_GET_PROCESS_EVENTS_ARGS *)parms;
+    ASBX_PROCESS_EVENT *user_events = args->events.val;
+    ULONG *user_count = args->count.val;
+    ULONG *user_lost = args->lost.val;
+    ASBX_PROCESS_EVENT *temp;
+    ULONG capacity, num, lost, i;
+    SESSION *session;
+    KIRQL irql;
+
+    if (proc)
+        return STATUS_NOT_IMPLEMENTED;
+
+    if (! user_events || ! user_count)
+        return STATUS_INVALID_PARAMETER;
+
+    ProbeForRead(user_count, sizeof(ULONG), sizeof(ULONG));
+    ProbeForWrite(user_count, sizeof(ULONG), sizeof(ULONG));
+    capacity = *user_count;
+    if (capacity > ASBX_PROCESS_EVENT_QUEUE_SIZE)
+        capacity = ASBX_PROCESS_EVENT_QUEUE_SIZE;
+    if (capacity == 0)
+        return STATUS_INVALID_PARAMETER;
+
+    ProbeForWrite(user_events, sizeof(ASBX_PROCESS_EVENT) * capacity, sizeof(ULONG));
+    if (user_lost)
+        ProbeForWrite(user_lost, sizeof(ULONG), sizeof(ULONG));
+
+    temp = Mem_Alloc(Driver_Pool, sizeof(ASBX_PROCESS_EVENT) * capacity);
+    if (! temp)
+        return STATUS_INSUFFICIENT_RESOURCES;
+
+    session = Session_GetLeaderLocked(&irql);
+    if (! session) {
+        Mem_Free(temp, sizeof(ASBX_PROCESS_EVENT) * capacity);
+        return STATUS_ACCESS_DENIED;
+    }
+
+    num = 0;
+    lost = 0;
+
+    if (session->events) {
+
+        while (num < capacity && session->events_count) {
+
+            temp[num++] = session->events[session->events_head];
+            session->events_head =
+                (session->events_head + 1) % ASBX_PROCESS_EVENT_QUEUE_SIZE;
+            --session->events_count;
+        }
+
+        lost = session->events_lost;
+        session->events_lost = 0;
+    }
+
+    Session_Unlock(irql);
+
+    __try {
+
+        for (i = 0; i < num; ++i)
+            user_events[i] = temp[i];
+        *user_count = num;
+        if (user_lost)
+            *user_lost = lost;
+
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+
+        Mem_Free(temp, sizeof(ASBX_PROCESS_EVENT) * capacity);
+        return GetExceptionCode();
+    }
+
+    Mem_Free(temp, sizeof(ASBX_PROCESS_EVENT) * capacity);
+
+    return STATUS_SUCCESS;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_GetRoutedBox
+//---------------------------------------------------------------------------
+
+
+_FX BOOLEAN Session_GetRoutedBox(
+    ULONG SessionId, const WCHAR *ParentName, const WCHAR *ImageName,
+    WCHAR *out_boxname)
+{
+    SESSION *session;
+    KIRQL irql;
+    BOOLEAN routed = FALSE;
+
+    if (! ParentName || ! ImageName)
+        return FALSE;
+
+    session = Session_Get(FALSE, SessionId, &irql);
+    if (! session)
+        return FALSE;
+
+    if (session->routing_active
+            && session->current_box[0]
+            && Session_ListContains(session->launchers, ParentName)
+            && ! Session_ListContains(session->never, ImageName)) {
+
+        wmemcpy(out_boxname, session->current_box, BOXNAME_COUNT);
+        routed = TRUE;
+    }
+
+    Session_Unlock(irql);
+
+    return routed;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_PostProcessEvent
+//---------------------------------------------------------------------------
+
+
+_FX void Session_PostProcessEvent(
+    ULONG SessionId, ULONG Type, HANDLE ProcessId, HANDLE ParentId,
+    ULONG64 CreateTime, const WCHAR *BoxName)
+{
+    SESSION *session;
+    ASBX_PROCESS_EVENT *ev;
+    KIRQL irql;
+
+    session = Session_Get(FALSE, SessionId, &irql);
+    if (! session)
+        return;
+
+    if (session->routing_active && session->events) {
+
+        if (session->events_count == ASBX_PROCESS_EVENT_QUEUE_SIZE) {
+
+            session->events_head =
+                (session->events_head + 1) % ASBX_PROCESS_EVENT_QUEUE_SIZE;
+            --session->events_count;
+            ++session->events_lost;
+        }
+
+        ev = &session->events[(session->events_head + session->events_count)
+                                            % ASBX_PROCESS_EVENT_QUEUE_SIZE];
+        ++session->events_count;
+
+        memzero(ev, sizeof(ASBX_PROCESS_EVENT));
+        ev->type = Type;
+        ev->process_id = (ULONG)(ULONG_PTR)ProcessId;
+        ev->parent_id = (ULONG)(ULONG_PTR)ParentId;
+        ev->session_id = SessionId;
+        ev->create_time = CreateTime;
+        if (BoxName)
+            wcsncpy(ev->box_name, BoxName, BOXNAME_COUNT - 1);
+
+        if (session->event_object)
+            KeSetEvent((PKEVENT)session->event_object, 0, FALSE);
+    }
+
+    Session_Unlock(irql);
 }

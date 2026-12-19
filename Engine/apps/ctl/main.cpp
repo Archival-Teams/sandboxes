@@ -1,0 +1,126 @@
+/*
+ * Copyright 2026 Archival, Inc.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ *   it under the terms of the GNU General Public License as published by
+ *   the Free Software Foundation, either version 3 of the License, or
+ *   (at your option) any later version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ *   but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *   GNU General Public License for more details.
+ *
+ *   You should have received a copy of the GNU General Public License
+ *   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include "stdafx.h"
+#include "ctl.h"
+
+#include <shellapi.h>
+#include <thread>
+
+HANDLE Ctl_ShutdownEvent = NULL;
+
+void Ctl_Shutdown(const wchar_t *reason)
+{
+    Log(L"Shutting down: %s", reason);
+    SetEvent(Ctl_ShutdownEvent);
+}
+
+static void Ctl_HealthThread()
+{
+    bool last_healthy = true;
+    std::string last_reasons;
+
+    while (WaitForSingleObject(Ctl_ShutdownEvent, 2000) == WAIT_TIMEOUT) {
+        Engine::Health h = Engine::GetHealth();
+
+        std::string reasons;
+        Json list = Json::MakeArray();
+        if (! h.driver)          { list.Push(Json("driver_not_running")); reasons += "d"; }
+        else if (! h.abi_ok)     { list.Push(Json("driver_version"));     reasons += "v"; }
+        if (! h.service)         { list.Push(Json("service_not_running")); reasons += "s"; }
+        if (h.driver && ! h.dyndata_ok) { list.Push(Json("kernel_offsets_missing")); reasons += "o"; }
+
+        bool healthy = h.driver && h.abi_ok && h.service;
+
+        if (reasons != last_reasons || healthy != last_healthy) {
+            Json ev = Json::MakeObject();
+            ev["healthy"] = healthy;
+            ev["reasons"] = list;
+            Server::SendEvent(healthy ? "engine.healthy" : "engine.degraded", ev);
+
+            Log(L"Health: %s (%S)", healthy ? L"healthy" : L"degraded", reasons.c_str());
+
+            last_reasons = reasons;
+            last_healthy = healthy;
+        }
+    }
+}
+
+static void Ctl_OwnerWaitThread(ULONG wait_ms)
+{
+    if (WaitForSingleObject(Ctl_ShutdownEvent, wait_ms) == WAIT_TIMEOUT && ! Owner::IsRegistered())
+        Ctl_Shutdown(L"no owner registered in time");
+}
+
+int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow)
+{
+    UNREFERENCED_PARAMETER(hInstance);
+    UNREFERENCED_PARAMETER(hPrevInstance);
+    UNREFERENCED_PARAMETER(lpCmdLine);
+    UNREFERENCED_PARAMETER(nCmdShow);
+
+    bool console = false;
+    int argc = 0;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    for (int i = 1; argv && i < argc; ++i) {
+        if (_wcsicmp(argv[i], L"--console") == 0)
+            console = true;
+    }
+    if (argv)
+        LocalFree(argv);
+
+    Log_Init(console);
+    Log(L"AsbxCtl %S starting in session %u, pid %u",
+        MY_VERSION_STRING, Ctl_SessionId(), GetCurrentProcessId());
+
+    Ctl_ShutdownEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (! Ctl_ShutdownEvent)
+        return 6;
+
+    Engine::Health health = Engine::GetHealth();
+    if (! health.driver) {
+        Log(L"The driver isn't running");
+        return 2;
+    }
+    if (! health.abi_ok) {
+        Log(L"The driver's API is %X; this AsbxCtl needs %X", health.abi, MY_ABI_VERSION);
+        return 3;
+    }
+    if (! health.service)
+        Log(L"Warning: AsbxSvc isn't running; programs can't start in sandboxes");
+
+    if (! Journal::Init() || ! Server::Init())
+        return 5;
+
+    NTSTATUS status = Engine::BecomeLeader();
+    if (! NT_SUCCESS(status)) {
+        Log(L"Can't become the session leader: %S", Status_Name(status).c_str());
+        return 4;
+    }
+    Log(L"Session leader for session %u", Ctl_SessionId());
+
+    Journal::Start();
+    std::thread(Ctl_HealthThread).detach();
+
+    ULONG wait_ms = Engine::QueryConfNumber(L"GlobalSettings", L"CtlOwnerWaitMs", CTL_OWNER_WAIT_DEFAULT_MS);
+    std::thread(Ctl_OwnerWaitThread, wait_ms).detach();
+
+    Server::Run(Ctl_ShutdownEvent);
+
+    Log(L"AsbxCtl exiting");
+    ExitProcess(0);
+}

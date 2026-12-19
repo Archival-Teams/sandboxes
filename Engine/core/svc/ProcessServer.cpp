@@ -287,7 +287,7 @@ MSG_HEADER *ProcessServer::KillAllHandler(MSG_HEADER *msg)
 
     if (status != STATUS_INVALID_CID) // if this is true the caller is boxed, should be rpcss
         TerminateJob = FALSE; // if rpcss requests box termination, don't use the job method, fix-me: we get some stuck request in the queue
-    else if (!AsbxApi_QueryConfBool(TargetBoxName, L"NoAddProcessToJob", FALSE))
+    else if (!AsbxApi_QueryConfBool(TargetBoxName, L"NoAddProcessToJob", FALSE) && !AsbxApi_QueryConfBool(TargetBoxName, L"NoSecurityIsolation", FALSE))
         TerminateJob = AsbxApi_QueryConfBool(TargetBoxName, L"TerminateJobObject", FALSE);
 
     //
@@ -369,6 +369,17 @@ NTSTATUS ProcessServer::KillAllHelper(const WCHAR *BoxName, ULONG SessionId, BOO
     }
 
     return status;
+}
+
+
+//---------------------------------------------------------------------------
+// KillSession
+//---------------------------------------------------------------------------
+
+
+NTSTATUS ProcessServer::KillSession(ULONG SessionId)
+{
+    return KillAllHelper(L"", SessionId, FALSE);
 }
 
 
