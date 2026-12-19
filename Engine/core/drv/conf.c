@@ -2208,14 +2208,25 @@ _FX NTSTATUS Conf_Api_Update(PROCESS *proc, ULONG64 *parms)
             return status;
     }
 
-    KIRQL irql;
-    KeRaiseIrql(APC_LEVEL, &irql);
-    ExAcquireResourceExclusiveLite(Conf_Lock, TRUE);
+    BOOLEAN done = FALSE;
+    while (! done) {
 
-	status = Conf_Update(&Conf_Data, section_name, setting_name, value_ptr, uMode);
+        KIRQL irql;
+        KeRaiseIrql(APC_LEVEL, &irql);
+        ExAcquireResourceExclusiveLite(Conf_Lock, TRUE);
 
-    ExReleaseResourceLite(Conf_Lock);
-    KeLowerIrql(irql);
+        if (Conf_Data.use_count == 0) {
+
+            status = Conf_Update(&Conf_Data, section_name, setting_name, value_ptr, uMode);
+            done = TRUE;
+        }
+
+        ExReleaseResourceLite(Conf_Lock);
+        KeLowerIrql(irql);
+
+        if (! done)
+            ZwYieldExecution();
+    }
 
     if(value_ptr)
         Mem_Free(value_ptr, value_len);

@@ -558,6 +558,10 @@ ASBX2337 Failed to start program:  %2
 ASBX2338 Encountered unsupported architecture in process:  %2
 .
 
+2341;pop;inf;01
+ASBX2341 Sandboxed programs closed after their owner exited:  %2
+.
+
 #----------------------------------------------------------------------------
 # AsbxSvc
 #----------------------------------------------------------------------------

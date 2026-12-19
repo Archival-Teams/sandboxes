@@ -162,6 +162,7 @@ _FX BOX *Process_GetForcedStartBox(
     BOOLEAN force_alert;
     BOOLEAN dfp_already_added;
     BOOLEAN same_image_name;
+    BOOLEAN routed_box_owned = FALSE;
 
 	void* nbuf = NULL;
 	ULONG nlen = 0;
@@ -329,6 +330,53 @@ _FX BOX *Process_GetForcedStartBox(
             }
         }
 
+        if (!box && (alert != 1) && !dfp_already_added && !image_asbx
+                && _wcsicmp(ImageName, L"conhost.exe") != 0) {
+
+            WCHAR boxname[BOXNAME_COUNT];
+
+            if (Session_GetRoutedBox(SessionId, ParentName, ImageName, boxname)) {
+
+                ULONG boxname_len = (wcslen(boxname) + 1) * sizeof(WCHAR);
+                for (FORCE_BOX* cur_box = List_Head(&boxes); cur_box; cur_box = List_Next(cur_box)) {
+                    if (cur_box->box->name_len == boxname_len
+                        && _wcsicmp(cur_box->box->name, boxname) == 0) {
+                        box = cur_box->box;
+                        break;
+                    }
+                }
+
+                if (! box) {
+
+                    BOOLEAN enabled;
+
+                    Conf_AdjustUseCount(TRUE);
+                    enabled = Conf_IsBoxEnabled(boxname, pSidString, SessionId);
+                    Conf_AdjustUseCount(FALSE);
+
+                    if (enabled) {
+                        box = Box_CreateEx(
+                                    Driver_Pool, boxname, pSidString, SessionId, TRUE);
+                        if (box)
+                            routed_box_owned = TRUE;
+                    }
+                }
+
+                if (box && (! Conf_Get_Boolean(NULL, L"AllowForceImmersive", 0, FALSE)) &&
+                            Process_IsImmersiveProcess(
+                                            ProcessObject, ParentId, SessionId)) {
+                    if (routed_box_owned) {
+                        Box_Free(box);
+                        routed_box_owned = FALSE;
+                    }
+                    box = NULL;
+                    alert = 1;
+                    same_image_name = TRUE;
+                    Process_DfpInsert(PROCESS_TERMINATED, ProcessId);
+                }
+            }
+        }
+
 		if (alert != 1)
 			force_alert = FALSE;
 
@@ -394,7 +442,7 @@ _FX BOX *Process_GetForcedStartBox(
     // complete evaluation
     //
 
-    if (box && box != (BOX *)-1) {
+    if (box && box != (BOX *)-1 && ! routed_box_owned) {
 
         box = Box_Clone(Driver_Pool, box);
         if (!box)

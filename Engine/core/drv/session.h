@@ -50,6 +50,14 @@ void Session_MonitorPut(ULONG type, const WCHAR *name, HANDLE pid);
 
 void Session_MonitorPutEx(ULONG type, const WCHAR** strings, ULONG* lengths, HANDLE pid, HANDLE tid);
 
+BOOLEAN Session_GetRoutedBox(
+    ULONG SessionId, const WCHAR *ParentName, const WCHAR *ImageName,
+    WCHAR *out_boxname);
+
+void Session_PostProcessEvent(
+    ULONG SessionId, ULONG Type, HANDLE ProcessId, HANDLE ParentId,
+    ULONG64 CreateTime, const WCHAR *BoxName);
+
 
 //---------------------------------------------------------------------------
 // Variables
