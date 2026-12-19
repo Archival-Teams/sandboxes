@@ -176,7 +176,7 @@ NTSTATUS GetProcessEvents(std::vector<ASBX_PROCESS_EVENT> &events, ULONG &lost)
     return status;
 }
 
-NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time)
+NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time, ULONG *out_session_id)
 {
     WCHAR boxname[BOXNAME_COUNT] = { 0 };
     ULONG session_id = 0;
@@ -189,6 +189,8 @@ NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time)
         boxname[BOXNAME_COUNT - 1] = L'\0';
         box = boxname;
         create_time = time;
+        if (out_session_id)
+            *out_session_id = session_id;
     } else {
         box.clear();
         create_time = 0;

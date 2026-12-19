@@ -424,7 +424,6 @@ static bool Templates_Exists(const std::wstring &tmpl)
 
 static void Templates_Detect()
 {
-    ULONG64 start = Ctl_NowMs();
     Templates_Scan scan = Templates_ScanMachine();
 
     Templates_Detected.clear();
@@ -435,11 +434,6 @@ static void Templates_Detect()
 
     Templates_Cached = true;
     Templates_CachedAt = Ctl_NowMs();
-
-    Log(L"Templates: %u of %u detected in %u ms (%u services, %u products, %u objects, %u windows)",
-        (ULONG)Templates_Detected.size(), (ULONG)Templates_PolicyList(L"Detect").size(),
-        (ULONG)(Templates_CachedAt - start), (ULONG)scan.services.size(),
-        (ULONG)scan.products.size(), (ULONG)scan.objects.size(), (ULONG)scan.classes.size());
 }
 
 bool IsDenied(const std::wstring &name)

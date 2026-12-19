@@ -232,7 +232,12 @@ static Json Op_SandboxEnsure(const Json &params)
         if (_wcsnicmp(lines[i].c_str(), L"AsbxCtlSession=", 15) == 0)
             lines.erase(lines.begin() + i);
     }
-    lines.push_back(L"AsbxCtlSession=" + std::to_wstring(Ctl_SessionId()));
+    std::wstring own_session = std::to_wstring(Ctl_SessionId());
+    for (const std::wstring &tag : Engine::QueryConfList(box, L"AsbxCtlSession", false, CONF_GET_NO_GLOBAL)) {
+        if (tag != own_session)
+            lines.push_back(L"AsbxCtlSession=" + tag);
+    }
+    lines.push_back(L"AsbxCtlSession=" + own_session);
 
     bool exists = Engine::SectionExists(box);
     std::wstring is_virtual;
@@ -259,7 +264,6 @@ static Json Op_SandboxEnsure(const Json &params)
 
         Check(Engine::UpdateConf(CONF_UPDATE_TEMPLATES, box, L"", NULL), "merging templates");
 
-        Log(L"Sandbox %s: %s with %u settings", box.c_str(), exists ? L"replaced" : L"created", (ULONG)lines.size());
     }
 
     Json j = Json::MakeObject();
@@ -421,7 +425,6 @@ static Json Op_RoutingConfigure(const Json &params)
 
     Check(Engine::SetRouting(launchers, never, Journal::EventHandle()), "setting up routing");
 
-    Log(L"Routing: %u launchers, %u never-sandboxed programs", (ULONG)launchers.size(), (ULONG)never.size());
 
     Json j = Json::MakeObject();
     j["launchers"] = (ULONG)launchers.size();
@@ -504,7 +507,6 @@ static Json Op_ProcessRun(const Json &params)
     if (pi.hProcess)
         CloseHandle(pi.hProcess);
 
-    Log(L"Run: pid %u in %s: %s", pi.dwProcessId, box.c_str(), cmdline.c_str());
 
     Json j = Json::MakeObject();
     j["pid"] = pi.dwProcessId;
@@ -513,11 +515,122 @@ static Json Op_ProcessRun(const Json &params)
     return j;
 }
 
+static std::wstring Quote_Arg(const std::wstring &s)
+{
+    std::wstring r = L"\"";
+    size_t slashes = 0;
+    for (WCHAR ch : s) {
+        if (ch == L'\\') {
+            ++slashes;
+            continue;
+        }
+        if (ch == L'"')
+            r.append(slashes * 2 + 1, L'\\');
+        else
+            r.append(slashes, L'\\');
+        slashes = 0;
+        r += ch;
+    }
+    r.append(slashes * 2, L'\\');
+    r += L'"';
+    return r;
+}
+
+static Json Op_ProcessOpen(const Json &params)
+{
+    std::wstring box = Param_Box(params, "sandbox");
+    std::wstring target = Param_String(params, "target", true);
+    std::wstring args = Param_String(params, "args", false);
+    std::wstring verb = Param_String(params, "verb", false);
+
+    if (target.empty())
+        FAIL("bad_request", "\"target\" is a file, folder, shortcut or URL");
+    if (! Engine::IsBoxEnabled(box))
+        FAIL("sandbox_not_enabled", "the sandbox doesn't exist or isn't enabled");
+
+    WCHAR self[MAX_PATH];
+    DWORD len = GetModuleFileNameW(NULL, self, MAX_PATH);
+    if (! len || len >= MAX_PATH)
+        FAIL("open_failed", "AsbxCtl can't find its own path");
+
+    std::wstring cmdline = Quote_Arg(self) + L" --shell-open " + Quote_Arg(verb) + L" " + Quote_Arg(target) + L" " + Quote_Arg(args);
+
+    std::wstring cwd;
+    size_t slash = target.find_last_of(L'\\');
+    if (target.size() > 2 && target[1] == L':' && slash != std::wstring::npos)
+        cwd = target.substr(0, slash ? slash : 1);
+    if (cwd.size() == 2)
+        cwd += L'\\';
+    if (cwd.empty() || GetFileAttributesW(cwd.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        WCHAR profile[MAX_PATH];
+        DWORD n = GetEnvironmentVariableW(L"USERPROFILE", profile, MAX_PATH);
+        cwd = (n && n < MAX_PATH) ? profile : L"C:\\";
+    }
+
+    PROCESS_INFORMATION pi;
+    DWORD error = 0;
+    if (! Engine::RunSandboxed(box, cmdline, cwd, pi, error))
+        FAIL("open_failed", "starting the opener in the sandbox failed with error " + std::to_string(error));
+    if (pi.hThread)
+        CloseHandle(pi.hThread);
+
+    DWORD wait = WaitForSingleObject(pi.hProcess, 15000);
+    DWORD code = 0;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    if (wait != WAIT_OBJECT_0) {
+        Json p = Json::MakeObject();
+        p["sandbox"] = box;
+        p["result"] = "pending";
+        p["openerPid"] = pi.dwProcessId;
+        return p;
+    }
+    if (code & 0x80000000) {
+        DWORD shell_error = code & 0xFFFF;
+        if (shell_error == ERROR_NO_ASSOCIATION)
+            FAIL("no_association", "nothing is registered to open that target");
+        if (shell_error == ERROR_FILE_NOT_FOUND || shell_error == ERROR_PATH_NOT_FOUND)
+            FAIL("not_found", "the target doesn't exist");
+        FAIL("open_failed", "opening the target failed with error " + std::to_string(shell_error));
+    }
+
+    Json j = Json::MakeObject();
+    j["sandbox"] = box;
+    if (code) {
+        j["result"] = "started";
+        j["pid"] = code;
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, code);
+        j["createTime"] = h ? Process_CreateTime(h) : 0;
+        if (h)
+            CloseHandle(h);
+        std::wstring where;
+        ULONG64 t = 0;
+        if (Engine::QueryProcess(code, where, t) == STATUS_SUCCESS)
+            j["processSandbox"] = where;
+        else
+            j["processSandbox"] = Json();
+    } else
+        j["result"] = "handedOff";
+
+    return j;
+}
+
 static Json Op_ProcessWho(const Json &params)
 {
     ULONG pid = Param_Number(params, "pid", 0, 0xFFFFFFFF);
     if (! pid)
         FAIL("bad_request", "\"pid\" is required");
+
+    DWORD process_session = 0;
+    std::wstring session_box;
+    ULONG64 session_time = 0;
+    ULONG boxed_session = 0;
+    if (Engine::QueryProcess(pid, session_box, session_time, &boxed_session) == STATUS_SUCCESS)
+        process_session = boxed_session;
+    else if (! ProcessIdToSessionId(pid, &process_session))
+        process_session = Ctl_SessionId();
+    if (process_session != Ctl_SessionId())
+        FAIL("not_found", "no process with that id in this session");
 
     Json j = Json::MakeObject();
     j["pid"] = pid;
@@ -580,19 +693,32 @@ void RemoveOwnedSandboxes()
         if (! Box_IsValidName(name) || Box_IsReservedName(name))
             continue;
 
-        std::wstring is_virtual, owner;
+        std::wstring is_virtual;
         Engine::QueryConf(name, L"IsVirtual", CONF_GET_PROPERTY, is_virtual, false);
         if (is_virtual.empty() || (is_virtual[0] != L'y' && is_virtual[0] != L'Y'))
             continue;
-        if (! Engine::QueryConf(name, L"AsbxCtlSession", CONF_GET_NO_GLOBAL, owner, false) || owner != session)
+
+        std::vector<std::wstring> tags = Engine::QueryConfList(name, L"AsbxCtlSession", false, CONF_GET_NO_GLOBAL);
+        bool ours = false, others = false;
+        for (const std::wstring &tag : tags) {
+            if (tag == session)
+                ours = true;
+            else
+                others = true;
+        }
+        if (! ours)
             continue;
+
+        if (others) {
+            Engine::UpdateConf(CONF_REMOVE_VALUE, name, L"AsbxCtlSession", &session);
+            continue;
+        }
 
         std::vector<ULONG> pids;
         if (! NT_SUCCESS(Engine::EnumProcessesAllSessions(name, pids)) || ! pids.empty())
             continue;
 
-        if (NT_SUCCESS(Engine::UpdateConf(CONF_REMOVE_SECTION, name, L"", NULL)))
-            Log(L"Sandbox %s: removed", name.c_str());
+        Engine::UpdateConf(CONF_REMOVE_SECTION, name, L"", NULL);
     }
 }
 
@@ -612,6 +738,7 @@ Json Dispatch(
         if (op == "routing.setCurrent")     return Op_RoutingSetCurrent(params);
         if (op == "routing.get")            return Op_RoutingGet(params);
         if (op == "process.run")            return Op_ProcessRun(params);
+        if (op == "process.open")           return Op_ProcessOpen(params);
         if (op == "process.who")            return Op_ProcessWho(params);
         if (op == "process.list")           return Op_ProcessList(params);
         if (op == "templates.describe")     return Op_TemplatesDescribe(params);
@@ -621,7 +748,6 @@ Json Dispatch(
     } catch (const Error &e) {
         error_code = e.code;
         error_message = e.message;
-        Log(L"Request %.64S failed: %S: %.256S", op.c_str(), e.code.c_str(), e.message.c_str());
         return Json();
     }
 }

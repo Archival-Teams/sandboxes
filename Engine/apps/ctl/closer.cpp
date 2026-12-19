@@ -142,9 +142,6 @@ static void Closer_RestartManager(const std::vector<Closer_Process> &procs, ULON
         TerminateProcess(pi.hProcess, ERROR_CANCELLED);
         WaitForSingleObject(pi.hProcess, 500);
     }
-    DWORD rc = 0;
-    if (GetExitCodeProcess(pi.hProcess, &rc) && rc != ERROR_SUCCESS && rc != ERROR_CANCELLED)
-        Log(L"Closer: Restart Manager returned %u", rc);
     CloseHandle(pi.hProcess);
 }
 
@@ -157,8 +154,6 @@ CloseResult CloseBox(const std::wstring &box, ULONG grace_ms, bool force)
 
     std::vector<Closer_Process> initial = Closer_Snapshot(box);
 
-    Log(L"Closer: closing box %s: %u programs, grace %u ms, force %d",
-        box.c_str(), (ULONG)Closer_CountPrograms(initial), grace_ms, force ? 1 : 0);
 
     std::set<ULONG> with_window = Closer_CloseWindows(initial);
 
@@ -234,9 +229,6 @@ CloseResult CloseBox(const std::wstring &box, ULONG grace_ms, bool force)
         }
     }
 
-    Log(L"Closer: box %s: %u closed, %u remaining, %u force-closed",
-        box.c_str(), (ULONG)result.closed.size(), (ULONG)result.remaining.size(),
-        (ULONG)result.killed.size());
 
     return result;
 }

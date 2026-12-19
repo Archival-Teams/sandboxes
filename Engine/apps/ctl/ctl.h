@@ -34,7 +34,7 @@
 #define CTL_GRACE_DEFAULT_MS        10000
 #define CTL_GRACE_MAX_MS            600000
 
-void Log_Init(bool console);
+void Log_Init();
 void Log(const wchar_t *format, ...);
 
 ULONG Ctl_SessionId();
@@ -81,7 +81,7 @@ namespace Engine {
     NTSTATUS ExemptProcess(ULONG pid);
     NTSTATUS GetProcessEvents(std::vector<ASBX_PROCESS_EVENT> &events, ULONG &lost);
 
-    NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time);
+    NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time, ULONG *session_id = NULL);
 
     NTSTATUS EnumProcesses(const std::wstring &box, std::vector<ULONG> &pids);
     NTSTATUS EnumProcessesAllSessions(const std::wstring &box, std::vector<ULONG> &pids);

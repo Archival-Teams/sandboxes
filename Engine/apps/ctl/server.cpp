@@ -345,7 +345,6 @@ bool Init(const std::wstring &pipe_name)
     if (Server_NextPipe == INVALID_HANDLE_VALUE)
         return false;
 
-    Log(L"Server: listening on %s", Server_Name.c_str());
     return true;
 }
 
@@ -426,15 +425,11 @@ static void Server_ServeClient(std::shared_ptr<Connection> conn, HANDLE shutdown
 
 static void Server_Session(std::shared_ptr<Connection> conn, HANDLE shutdown_event)
 {
-    Log(L"Server: client pid %u connected", conn->client_pid);
-
     Server_ServeClient(conn, shutdown_event);
 
     conn->Close(true);
     CloseHandle(conn->pipe);
     conn->pipe = INVALID_HANDLE_VALUE;
-
-    Log(L"Server: client pid %u disconnected", conn->client_pid);
 
     --Server_Active;
 }

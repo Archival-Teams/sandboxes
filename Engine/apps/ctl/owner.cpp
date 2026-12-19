@@ -148,11 +148,7 @@ bool Verify(ULONG pid, std::string &reason)
 
     bool ok = false;
 
-    if (Owner_MatchPackage(h)) {
-        Log(L"Owner: pid %u matches CtlOwnerPackage", pid);
-        ok = true;
-    } else if (Owner_MatchPublisher(h)) {
-        Log(L"Owner: pid %u matches CtlOwnerPublisher", pid);
+    if (Owner_MatchPackage(h) || Owner_MatchPublisher(h)) {
         ok = true;
     } else if (Engine::QueryConfBool(L"GlobalSettings", L"CtlAllowAnyOwner", false)) {
         Log(L"Owner: pid %u accepted because CtlAllowAnyOwner=y. Use this only for development", pid);
@@ -178,11 +174,7 @@ static void Owner_Teardown()
 
     Engine::SetCurrentBox(L"");
 
-    std::map<std::wstring, CloseResult> results = Closer::CloseAll(grace_ms, true);
-    for (const auto &entry : results) {
-        Log(L"Owner: box %s: %u closed, %u force-closed",
-            entry.first.c_str(), (ULONG)entry.second.closed.size(), (ULONG)entry.second.killed.size());
-    }
+    Closer::CloseAll(grace_ms, true);
 
     Handlers::RemoveOwnedSandboxes();
 

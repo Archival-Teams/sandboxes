@@ -18,6 +18,7 @@
 #include "stdafx.h"
 #include "ctl.h"
 
+#include <objbase.h>
 #include <shellapi.h>
 #include <RestartManager.h>
 #include <thread>
@@ -74,11 +75,33 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     UNREFERENCED_PARAMETER(lpCmdLine);
     UNREFERENCED_PARAMETER(nCmdShow);
 
-    bool console = false;
     bool bad_args = false;
     std::wstring pipe_name;
     int argc = 0;
     LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+
+    if (argv && argc >= 4 && _wcsicmp(argv[1], L"--shell-open") == 0) {
+        CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        SHELLEXECUTEINFOW sei;
+        memset(&sei, 0, sizeof(sei));
+        sei.cbSize = sizeof(sei);
+        sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+        sei.lpVerb = *argv[2] ? argv[2] : NULL;
+        sei.lpFile = argv[3];
+        sei.lpParameters = (argc >= 5 && *argv[4]) ? argv[4] : NULL;
+        sei.nShow = SW_SHOWNORMAL;
+        DWORD rc;
+        if (! ShellExecuteExW(&sei))
+            rc = 0x80000000 | (GetLastError() & 0xFFFF);
+        else if (sei.hProcess) {
+            rc = GetProcessId(sei.hProcess) & 0x7FFFFFFF;
+            CloseHandle(sei.hProcess);
+        } else
+            rc = 0;
+        LocalFree(argv);
+        CoUninitialize();
+        return (int)rc;
+    }
 
     if (argv && argc >= 3 && _wcsicmp(argv[1], L"--rm-shutdown") == 0) {
         std::vector<RM_UNIQUE_PROCESS> apps;
@@ -110,9 +133,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     }
 
     for (int i = 1; argv && i < argc; ++i) {
-        if (_wcsicmp(argv[i], L"--console") == 0)
-            console = true;
-        else if (_wcsicmp(argv[i], L"--pipe") == 0 && i + 1 < argc) {
+        if (_wcsicmp(argv[i], L"--pipe") == 0 && i + 1 < argc) {
             pipe_name = argv[++i];
             if (pipe_name.empty())
                 bad_args = true;
@@ -132,13 +153,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
             bad_args = true;
     }
 
-    Log_Init(console);
+    Log_Init();
 
     Log(L"AsbxCtl %S starting in session %u, pid %u",
         MY_VERSION_STRING, Ctl_SessionId(), GetCurrentProcessId());
 
     if (bad_args) {
-        Log(L"Usage: AsbxCtl.exe [--console] [--pipe <name>]");
+        Log(L"Usage: AsbxCtl.exe [--pipe <name>]");
         return 6;
     }
 
@@ -166,7 +187,6 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
         Log(L"Can't become the session leader: %S", Status_Name(status).c_str());
         return 4;
     }
-    Log(L"Session leader for session %u", Ctl_SessionId());
 
     Handlers::RemoveOwnedSandboxes();
 

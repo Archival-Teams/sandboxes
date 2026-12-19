@@ -24,17 +24,11 @@
 
 static std::mutex Log_Mutex;
 static std::wstring Log_Path;
-static bool Log_Console = false;
 
 static const ULONG64 Log_MaxSize = 4 * 1024 * 1024;
 
-void Log_Init(bool console)
+void Log_Init()
 {
-    Log_Console = console;
-    if (console) {
-        AllocConsole();
-    }
-
     PWSTR local = NULL;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, NULL, &local)) && local) {
         std::wstring dir = std::wstring(local) + L"\\ArchivalSandboxes";
@@ -61,14 +55,7 @@ void Log(const wchar_t *format, ...)
         st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond,
         st.wMilliseconds, GetCurrentThreadId(), text);
 
-    OutputDebugStringW(line);
-
     std::lock_guard<std::mutex> lock(Log_Mutex);
-
-    if (Log_Console) {
-        DWORD written;
-        WriteConsoleW(GetStdHandle(STD_OUTPUT_HANDLE), line, (DWORD)wcslen(line), &written, NULL);
-    }
 
     if (Log_Path.empty())
         return;
