@@ -184,6 +184,8 @@ static void Owner_Teardown()
             entry.first.c_str(), (ULONG)entry.second.closed.size(), (ULONG)entry.second.killed.size());
     }
 
+    Handlers::RemoveOwnedSandboxes();
+
     Ctl_Shutdown(L"the owner exited");
 }
 

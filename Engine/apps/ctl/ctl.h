@@ -84,6 +84,7 @@ namespace Engine {
     NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time);
 
     NTSTATUS EnumProcesses(const std::wstring &box, std::vector<ULONG> &pids);
+    NTSTATUS EnumProcessesAllSessions(const std::wstring &box, std::vector<ULONG> &pids);
 
     NTSTATUS UpdateConf(
         ULONG op, const std::wstring &section,
@@ -189,6 +190,8 @@ namespace Handlers {
     Json Dispatch(
         const std::string &op, const Json &params, ULONG client_pid,
         std::string &error_code, std::string &error_message);
+
+    void RemoveOwnedSandboxes();
 }
 
 void Ctl_Shutdown(const wchar_t *reason);

@@ -1596,6 +1596,9 @@ _FX NTSTATUS Session_Api_SetCurrentBox(PROCESS *proc, ULONG64 *parms)
 
             if (! Api_CopyBoxNameFromUser(boxname, args->box_name.val))
                 return STATUS_INVALID_PARAMETER;
+
+            if (Conf_IsValidBox(boxname) != STATUS_SUCCESS)
+                return STATUS_OBJECT_NAME_NOT_FOUND;
         }
     }
 

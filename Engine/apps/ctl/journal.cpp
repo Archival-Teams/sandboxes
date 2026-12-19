@@ -63,7 +63,9 @@ static void Journal_Enrich(ProcessRecord &rec)
 static void Journal_Classify(ProcessRecord &rec)
 {
     const std::wstring &home = Engine::HomeDosPath();
-    rec.engine = ! home.empty() && Path_StartsWith(rec.image, home);
+    size_t slash = rec.image.find_last_of(L'\\');
+    std::wstring name = slash == std::wstring::npos ? rec.image : rec.image.substr(slash + 1);
+    rec.engine = (! home.empty() && Path_StartsWith(rec.image, home)) || Str_IEquals(name, L"conhost.exe");
 
     rec.root = ! rec.engine;
     if (rec.root && rec.parent_pid) {

@@ -1522,6 +1522,7 @@ _FX void *File_AllocAndInitEnvironment(
     ULONG len, len1, i;
     WCHAR *env, *optr, *iptrW;
     UCHAR *iptrA;
+    WCHAR *DefaultEnvironment = NULL;
 
     //
     // get the default environment strings if necessary
@@ -1529,7 +1530,9 @@ _FX void *File_AllocAndInitEnvironment(
 
     if (! Environment) {
 
-        Environment = GetEnvironmentStrings();
+        static const WCHAR EmptyEnvironment[2] = { L'\0', L'\0' };
+        DefaultEnvironment = GetEnvironmentStringsW();
+        Environment = DefaultEnvironment ? DefaultEnvironment : (void *)EmptyEnvironment;
         IsUnicode = TRUE;
     }
 
@@ -1600,6 +1603,9 @@ _FX void *File_AllocAndInitEnvironment(
 
     if (OutLengthInBytes)
         *OutLengthInBytes = (ULONG)((ULONG_PTR)optr - (ULONG_PTR)env);
+
+    if (DefaultEnvironment)
+        FreeEnvironmentStringsW(DefaultEnvironment);
 
     return env;
 }

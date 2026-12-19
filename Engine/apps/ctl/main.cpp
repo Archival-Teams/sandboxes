@@ -19,6 +19,7 @@
 #include "ctl.h"
 
 #include <shellapi.h>
+#include <RestartManager.h>
 #include <thread>
 
 HANDLE Ctl_ShutdownEvent = NULL;
@@ -78,11 +79,44 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     std::wstring pipe_name;
     int argc = 0;
     LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+
+    if (argv && argc >= 3 && _wcsicmp(argv[1], L"--rm-shutdown") == 0) {
+        std::vector<RM_UNIQUE_PROCESS> apps;
+        for (int i = 2; i < argc && apps.size() < 64; ++i) {
+            WCHAR *colon = wcschr(argv[i], L':');
+            if (! colon)
+                continue;
+            ULONG64 create_time = _wcstoui64(colon + 1, NULL, 10);
+            RM_UNIQUE_PROCESS app;
+            app.dwProcessId = (DWORD)wcstoul(argv[i], NULL, 10);
+            app.ProcessStartTime.dwLowDateTime = (DWORD)(create_time & 0xFFFFFFFF);
+            app.ProcessStartTime.dwHighDateTime = (DWORD)(create_time >> 32);
+            apps.push_back(app);
+        }
+        LocalFree(argv);
+        if (apps.empty())
+            return ERROR_BAD_ARGUMENTS;
+
+        DWORD session = 0;
+        WCHAR key[CCH_RM_SESSION_KEY + 1] = { 0 };
+        DWORD rc = RmStartSession(&session, 0, key);
+        if (rc != ERROR_SUCCESS)
+            return (int)rc;
+        rc = RmRegisterResources(session, 0, NULL, (UINT)apps.size(), apps.data(), 0, NULL);
+        if (rc == ERROR_SUCCESS)
+            rc = RmShutdown(session, 0, NULL);
+        RmEndSession(session);
+        return (int)rc;
+    }
+
     for (int i = 1; argv && i < argc; ++i) {
         if (_wcsicmp(argv[i], L"--console") == 0)
             console = true;
-        else if (_wcsicmp(argv[i], L"--pipe") == 0 && i + 1 < argc)
+        else if (_wcsicmp(argv[i], L"--pipe") == 0 && i + 1 < argc) {
             pipe_name = argv[++i];
+            if (pipe_name.empty())
+                bad_args = true;
+        }
         else
             bad_args = true;
     }
@@ -99,6 +133,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     }
 
     Log_Init(console);
+
     Log(L"AsbxCtl %S starting in session %u, pid %u",
         MY_VERSION_STRING, Ctl_SessionId(), GetCurrentProcessId());
 
@@ -132,6 +167,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
         return 4;
     }
     Log(L"Session leader for session %u", Ctl_SessionId());
+
+    Handlers::RemoveOwnedSandboxes();
 
     Journal::Start();
     std::thread(Ctl_HealthThread).detach();

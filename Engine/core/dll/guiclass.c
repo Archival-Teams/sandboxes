@@ -687,7 +687,7 @@ _FX int Gui_GetClassNameW(
     err = GetLastError();
 
     if (n > 5 && wcsncmp(clsnm, L"Asbx:", 5) == 0) {
-        clsnm_ptr = wcschr(clsnm + 8, L':');
+        clsnm_ptr = wcschr(clsnm + 5, L':');
         if (! clsnm_ptr)
             n = -1;
         else if (nMaxCount) {
@@ -745,7 +745,7 @@ _FX int Gui_GetClassNameA(
     err = GetLastError();
 
     if (n > 5 && strncmp(clsnm, "Asbx:", 5) == 0) {
-        clsnm_ptr = strchr(clsnm + 8, ':');
+        clsnm_ptr = strchr(clsnm + 5, ':');
         if (! clsnm_ptr)
             n = -1;
         else if (nMaxCount) {

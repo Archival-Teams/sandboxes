@@ -674,6 +674,8 @@ void PipeServer::PortDisconnectHelper(CLIENT_PROCESS *clientProcess, CLIENT_THRE
 
         map_remove(&m_client_map, clientProcess->idProcess);
 
+        map_clear(&clientProcess->thread_map);
+
         Pool_Free(clientProcess, sizeof(CLIENT_PROCESS));
     }
 }
@@ -1123,6 +1125,8 @@ void PipeServer::NotifyTargets(HANDLE idProcess)
     MSG_HEADER msg;
     msg.length = sizeof(MSG_HEADER);
 
+    MSG_HEADER *rpl;
+
 #ifdef USE_NEW_LPC_IMPL
     for (auto& pair : m_Targets) 
     {
@@ -1130,7 +1134,9 @@ void PipeServer::NotifyTargets(HANDLE idProcess)
         
         msg.msgid = target.serverId | 0xFF;
 
-        (*target.handler)(target.context, &msg);
+        rpl = (*target.handler)(target.context, &msg);
+        if (rpl && rpl != &msg)
+            FreeMsg(rpl);
 	}
 #else
     TARGET *target = (TARGET *)List_Head(&m_targets);
@@ -1138,7 +1144,9 @@ void PipeServer::NotifyTargets(HANDLE idProcess)
 
         msg.msgid = target->serverId | 0xFF;
 
-        (*target->handler)(target->context, &msg);
+        rpl = (*target->handler)(target->context, &msg);
+        if (rpl && rpl != &msg)
+            FreeMsg(rpl);
 
         target = (TARGET *)List_Next(target);
     }

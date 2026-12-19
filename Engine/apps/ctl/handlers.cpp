@@ -228,6 +228,12 @@ static Json Op_SandboxEnsure(const Json &params)
         lines.push_back(L"DisableForceRules=y");
     }
 
+    for (size_t i = lines.size(); i--; ) {
+        if (_wcsnicmp(lines[i].c_str(), L"AsbxCtlSession=", 15) == 0)
+            lines.erase(lines.begin() + i);
+    }
+    lines.push_back(L"AsbxCtlSession=" + std::to_wstring(Ctl_SessionId()));
+
     bool exists = Engine::SectionExists(box);
     std::wstring is_virtual;
     if (exists) {
@@ -291,6 +297,11 @@ static bool Delete_Tree(const std::wstring &path)
         } while (FindNextFileW(find, &fd));
         FindClose(find);
     }
+
+    DWORD attrs = GetFileAttributesW(path.c_str());
+    if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_READONLY))
+        SetFileAttributesW(path.c_str(), attrs & ~FILE_ATTRIBUTE_READONLY);
+
     return RemoveDirectoryW(path.c_str()) || GetLastError() == ERROR_FILE_NOT_FOUND
         || GetLastError() == ERROR_PATH_NOT_FOUND;
 }
@@ -559,6 +570,30 @@ static Json Op_ProcessList(const Json &params)
 static Json Op_TemplatesDescribe(const Json &params)
 {
     return Templates::Describe(Param_Bool(params, "refresh", false));
+}
+
+void RemoveOwnedSandboxes()
+{
+    std::wstring session = std::to_wstring(Ctl_SessionId());
+
+    for (const std::wstring &name : Engine::EnumSections()) {
+        if (! Box_IsValidName(name) || Box_IsReservedName(name))
+            continue;
+
+        std::wstring is_virtual, owner;
+        Engine::QueryConf(name, L"IsVirtual", CONF_GET_PROPERTY, is_virtual, false);
+        if (is_virtual.empty() || (is_virtual[0] != L'y' && is_virtual[0] != L'Y'))
+            continue;
+        if (! Engine::QueryConf(name, L"AsbxCtlSession", CONF_GET_NO_GLOBAL, owner, false) || owner != session)
+            continue;
+
+        std::vector<ULONG> pids;
+        if (! NT_SUCCESS(Engine::EnumProcessesAllSessions(name, pids)) || ! pids.empty())
+            continue;
+
+        if (NT_SUCCESS(Engine::UpdateConf(CONF_REMOVE_SECTION, name, L"", NULL)))
+            Log(L"Sandbox %s: removed", name.c_str());
+    }
 }
 
 Json Dispatch(

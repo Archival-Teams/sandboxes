@@ -196,7 +196,7 @@ NTSTATUS QueryProcess(ULONG pid, std::wstring &box, ULONG64 &create_time)
     return status;
 }
 
-NTSTATUS EnumProcesses(const std::wstring &box, std::vector<ULONG> &pids)
+static NTSTATUS Engine_EnumProcesses(const std::wstring &box, BOOLEAN all_sessions, std::vector<ULONG> &pids)
 {
     WCHAR boxname[BOXNAME_COUNT] = { 0 };
     if (! box.empty())
@@ -207,7 +207,7 @@ NTSTATUS EnumProcesses(const std::wstring &box, std::vector<ULONG> &pids)
         pids.resize(capacity);
         ULONG count = capacity;
         NTSTATUS status = AsbxApi_EnumProcessEx(
-            boxname, FALSE, (ULONG)-1, pids.data(), &count);
+            boxname, all_sessions, (ULONG)-1, pids.data(), &count);
         if (! NT_SUCCESS(status)) {
             pids.clear();
             return status;
@@ -219,6 +219,16 @@ NTSTATUS EnumProcesses(const std::wstring &box, std::vector<ULONG> &pids)
         capacity *= 4;
     }
     return STATUS_SUCCESS;
+}
+
+NTSTATUS EnumProcesses(const std::wstring &box, std::vector<ULONG> &pids)
+{
+    return Engine_EnumProcesses(box, FALSE, pids);
+}
+
+NTSTATUS EnumProcessesAllSessions(const std::wstring &box, std::vector<ULONG> &pids)
+{
+    return Engine_EnumProcesses(box, TRUE, pids);
 }
 
 NTSTATUS UpdateConf(

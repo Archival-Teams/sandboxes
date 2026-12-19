@@ -601,6 +601,8 @@ _FX NTSTATUS Api_LogMessage(PROCESS *proc, ULONG64 *parms)
         msgid = msgid - 2101 + MSG_2101;
     else if (msgid >= 2201 && msgid <= 2299)
         msgid = msgid - 2201 + MSG_2201;
+    else if (msgid == 2341)
+        msgid = MSG_2341;
     else if (msgid >= 2301 && msgid <= 2399)
         msgid = msgid - 2301 + MSG_2301;
     else if (msgid == 1314)
@@ -647,7 +649,10 @@ _FX NTSTATUS Api_LogMessage(PROCESS *proc, ULONG64 *parms)
 
     if (status == STATUS_SUCCESS) {
         text[msgtext_length / sizeof(WCHAR)] = L'\0';
-		Log_Popup_MsgEx(msgid, text, msgtext_length / sizeof(WCHAR), NULL, 0, args->session_id.val, pid);
+        if (((msgid >> 16) & 0x0F) & MSG_FACILITY_EVENT)
+            Log_Msg_Process(msgid, text, NULL, args->session_id.val, pid);
+        else
+            Log_Popup_MsgEx(msgid, text, msgtext_length / sizeof(WCHAR), NULL, 0, args->session_id.val, pid);
     }
 
     Mem_Free(text, msgtext_length + 8);

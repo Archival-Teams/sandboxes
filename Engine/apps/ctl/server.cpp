@@ -46,6 +46,7 @@ struct Connection {
     size_t queued_events = 0;
     ULONG dropped = 0;
     bool closing = false;
+    bool writing = false;
     HANDLE close_event = NULL;
     std::thread writer;
 
@@ -93,7 +94,7 @@ void Connection::Close(bool drain)
     {
         std::unique_lock<std::mutex> lock(mutex);
         if (drain)
-            cv.wait_for(lock, std::chrono::milliseconds(Server_DrainMs), [this]() { return queue.empty(); });
+            cv.wait_for(lock, std::chrono::milliseconds(Server_DrainMs), [this]() { return queue.empty() && ! writing; });
         closing = true;
     }
     SetEvent(close_event);
@@ -129,6 +130,7 @@ void Connection::WriterLoop()
                     --queued_events;
                 queue.pop_front();
             }
+            writing = true;
             cv.notify_all();
         }
         data += "\n";
@@ -152,11 +154,23 @@ void Connection::WriterLoop()
         if (! ok || written != data.size()) {
             std::lock_guard<std::mutex> lock(mutex);
             closing = true;
+            writing = false;
             reject = true;
+            cv.notify_all();
             break;
         }
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            writing = false;
+        }
+        cv.notify_all();
     }
 
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        writing = false;
+    }
+    cv.notify_all();
     CloseHandle(write_event);
 }
 
@@ -214,7 +228,7 @@ static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std
         return;
     }
 
-    if (! request.Find("id")) {
+    if (! request.Find("id") || request.Get("id").IsNull()) {
         Server_Reply(conn, Json(), false, Json(), "bad_request", "a request needs an \"id\"");
         return;
     }
@@ -262,13 +276,12 @@ static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std
             code = "internal_error";
             message = e.what();
         }
-        if (op == "owner.register") {
-            if (code.empty())
-                Server_SetOwnerConnection(conn);
-            else if (Owner::IsRegistered())
-                conn->reject = true;
-        }
+        if (op == "owner.register" && code.empty())
+            Server_SetOwnerConnection(conn);
         Server_Reply(conn, id, code.empty(), result, code, message);
+        if (op == "owner.register" && ! code.empty() && Owner::IsRegistered()
+                && ! Owner::IsOwner(conn->client_pid, conn->client_create_time))
+            conn->reject = true;
     }).detach();
 }
 
@@ -418,7 +431,6 @@ static void Server_Session(std::shared_ptr<Connection> conn, HANDLE shutdown_eve
     Server_ServeClient(conn, shutdown_event);
 
     conn->Close(true);
-    DisconnectNamedPipe(conn->pipe);
     CloseHandle(conn->pipe);
     conn->pipe = INVALID_HANDLE_VALUE;
 

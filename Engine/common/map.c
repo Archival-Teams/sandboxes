@@ -54,9 +54,9 @@ VOID map_free(void* pool, void* ptr)
     size_t* base = (size_t*)ptr;
     size_t size = *--base;
 #ifdef KERNEL_MODE
-    Mem_Free(base, size);
+    Mem_Free(base, (ULONG)(sizeof(size_t) + size));
 #else
-	Pool_Free(base, size);
+	Pool_Free(base, (ULONG)(sizeof(size_t) + size));
 #endif
 }
 #endif

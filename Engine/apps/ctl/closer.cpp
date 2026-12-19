@@ -106,66 +106,46 @@ static std::set<ULONG> Closer_CloseWindows(const std::vector<Closer_Process> &pr
     return scan.with_window;
 }
 
-struct Closer_RmTask {
-    DWORD session;
-    DWORD result;
-};
 
-static DWORD WINAPI Closer_RmThread(LPVOID param)
-{
-    Closer_RmTask *task = (Closer_RmTask *)param;
-    task->result = RmShutdown(task->session, 0, NULL);
-    return 0;
-}
+static const size_t Closer_RmMaxApps = 64;
 
 static void Closer_RestartManager(const std::vector<Closer_Process> &procs, ULONG64 deadline)
 {
-    std::vector<RM_UNIQUE_PROCESS> apps;
+    if (procs.empty())
+        return;
+
+    WCHAR self[MAX_PATH];
+    DWORD len = GetModuleFileNameW(NULL, self, MAX_PATH);
+    if (! len || len >= MAX_PATH)
+        return;
+
+    std::wstring cmd = L"\"" + std::wstring(self) + L"\" --rm-shutdown";
+    size_t count = 0;
     for (const Closer_Process &p : procs) {
-        RM_UNIQUE_PROCESS app;
-        app.dwProcessId = p.pid;
-        app.ProcessStartTime.dwLowDateTime = (DWORD)(p.create_time & 0xFFFFFFFF);
-        app.ProcessStartTime.dwHighDateTime = (DWORD)(p.create_time >> 32);
-        apps.push_back(app);
-    }
-    if (apps.empty())
-        return;
-
-    DWORD session = 0;
-    WCHAR key[CCH_RM_SESSION_KEY + 1] = { 0 };
-    if (RmStartSession(&session, 0, key) != ERROR_SUCCESS)
-        return;
-
-    if (RmRegisterResources(session, 0, NULL, (UINT)apps.size(), apps.data(), 0, NULL) == ERROR_SUCCESS) {
-        Closer_RmTask *task = new Closer_RmTask;
-        task->session = session;
-        task->result = ERROR_SUCCESS;
-
-        HANDLE thread = CreateThread(NULL, 0, Closer_RmThread, task, 0, NULL);
-        if (! thread)
-            delete task;
-        else {
-            ULONG64 now = Ctl_NowMs();
-            DWORD wait = deadline > now ? (DWORD)(deadline - now) : 0;
-            bool finished = WaitForSingleObject(thread, wait) == WAIT_OBJECT_0;
-            if (! finished) {
-                RmCancelCurrentTask(session);
-                finished = WaitForSingleObject(thread, 500) == WAIT_OBJECT_0;
-            }
-            CloseHandle(thread);
-
-            if (! finished) {
-                Log(L"Closer: Restart Manager did not return after cancelling");
-                return;
-            }
-
-            if (task->result != ERROR_SUCCESS)
-                Log(L"Closer: Restart Manager returned %u", task->result);
-            delete task;
-        }
+        if (count++ == Closer_RmMaxApps)
+            break;
+        cmd += L" " + std::to_wstring(p.pid) + L":" + std::to_wstring(p.create_time);
     }
 
-    RmEndSession(session);
+    STARTUPINFOW si = { sizeof(si) };
+    PROCESS_INFORMATION pi = { 0 };
+    if (! CreateProcessW(self, &cmd[0], NULL, NULL, FALSE,
+            CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL, NULL, &si, &pi)) {
+        Log(L"Closer: can't start the Restart Manager helper (%u)", GetLastError());
+        return;
+    }
+    CloseHandle(pi.hThread);
+
+    ULONG64 now = Ctl_NowMs();
+    DWORD wait = deadline > now ? (DWORD)(deadline - now) : 0;
+    if (WaitForSingleObject(pi.hProcess, wait) != WAIT_OBJECT_0) {
+        TerminateProcess(pi.hProcess, ERROR_CANCELLED);
+        WaitForSingleObject(pi.hProcess, 500);
+    }
+    DWORD rc = 0;
+    if (GetExitCodeProcess(pi.hProcess, &rc) && rc != ERROR_SUCCESS && rc != ERROR_CANCELLED)
+        Log(L"Closer: Restart Manager returned %u", rc);
+    CloseHandle(pi.hProcess);
 }
 
 CloseResult CloseBox(const std::wstring &box, ULONG grace_ms, bool force)

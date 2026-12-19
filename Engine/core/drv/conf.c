@@ -1996,6 +1996,8 @@ _FX NTSTATUS Conf_Drop_Section(CONF_DATA *data, CONF_SECTION *section)
         setting = next_setting;
     }
 
+    map_clear(&section->settings_map);
+
     if(section->include_path)
         Mem_FreeString(section->include_path);
     if(section->name)
