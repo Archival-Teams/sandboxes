@@ -74,18 +74,38 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     UNREFERENCED_PARAMETER(nCmdShow);
 
     bool console = false;
+    bool bad_args = false;
+    std::wstring pipe_name;
     int argc = 0;
     LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     for (int i = 1; argv && i < argc; ++i) {
         if (_wcsicmp(argv[i], L"--console") == 0)
             console = true;
+        else if (_wcsicmp(argv[i], L"--pipe") == 0 && i + 1 < argc)
+            pipe_name = argv[++i];
+        else
+            bad_args = true;
     }
     if (argv)
         LocalFree(argv);
 
+    if (pipe_name.size() > 200)
+        bad_args = true;
+    for (wchar_t c : pipe_name) {
+        bool ok = (c >= L'0' && c <= L'9') || (c >= L'A' && c <= L'Z')
+               || (c >= L'a' && c <= L'z') || c == L'_' || c == L'-' || c == L'.';
+        if (! ok)
+            bad_args = true;
+    }
+
     Log_Init(console);
     Log(L"AsbxCtl %S starting in session %u, pid %u",
         MY_VERSION_STRING, Ctl_SessionId(), GetCurrentProcessId());
+
+    if (bad_args) {
+        Log(L"Usage: AsbxCtl.exe [--console] [--pipe <name>]");
+        return 6;
+    }
 
     Ctl_ShutdownEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
     if (! Ctl_ShutdownEvent)
@@ -103,7 +123,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     if (! health.service)
         Log(L"Warning: AsbxSvc isn't running; programs can't start in sandboxes");
 
-    if (! Journal::Init() || ! Server::Init())
+    if (! Journal::Init() || ! Server::Init(pipe_name))
         return 5;
 
     NTSTATUS status = Engine::BecomeLeader();

@@ -268,6 +268,16 @@ std::wstring Path_NtToDos(const std::wstring &nt_path)
 {
     if (nt_path.compare(0, 4, L"\\??\\") == 0)
         return nt_path.substr(4);
+
+    for (wchar_t letter = L'A'; letter <= L'Z'; ++letter) {
+        WCHAR drive[3] = { letter, L':', L'\0' };
+        WCHAR device[MAX_PATH];
+        if (! QueryDosDeviceW(drive, device, MAX_PATH))
+            continue;
+        size_t len = wcslen(device);
+        if (len && nt_path.size() > len && _wcsnicmp(nt_path.c_str(), device, len) == 0 && nt_path[len] == L'\\')
+            return std::wstring(drive) + nt_path.substr(len);
+    }
     return nt_path;
 }
 
@@ -297,9 +307,9 @@ bool Box_IsValidName(const std::wstring &name)
 
 bool Box_IsReservedName(const std::wstring &name)
 {
-    static const wchar_t *prefixes[] = {
-        L"GlobalSettings", L"UserSettings", L"Template", L"TemplateSettings",
-    };
+    if (_wcsicmp(name.c_str(), L"GlobalSettings") == 0 || _wcsicmp(name.c_str(), L"TemplateSettings") == 0)
+        return true;
+    static const wchar_t *prefixes[] = { L"Template_", L"UserSettings_" };
     for (const wchar_t *prefix : prefixes) {
         size_t len = wcslen(prefix);
         if (name.size() >= len && _wcsnicmp(name.c_str(), prefix, len) == 0)

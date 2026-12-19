@@ -179,7 +179,7 @@ namespace Closer {
 }
 
 namespace Server {
-    bool Init();
+    bool Init(const std::wstring &pipe_name);
     void Run(HANDLE shutdown_event);
 
     void SendEvent(const char *name, const Json &body);

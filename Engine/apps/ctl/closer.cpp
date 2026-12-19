@@ -52,7 +52,9 @@ static std::vector<Closer_Process> Closer_Snapshot(const std::wstring &box)
             p.image = Process_ImagePath(h);
             CloseHandle(h);
         }
-        p.engine = ! home.empty() && Path_StartsWith(p.image, home);
+        size_t slash = p.image.find_last_of(L'\\');
+        std::wstring name = slash == std::wstring::npos ? p.image : p.image.substr(slash + 1);
+        p.engine = (! home.empty() && Path_StartsWith(p.image, home)) || Str_IEquals(name, L"conhost.exe");
         out.push_back(p);
     }
     return out;
@@ -148,7 +150,7 @@ static void Closer_RestartManager(const std::vector<Closer_Process> &procs, ULON
             bool finished = WaitForSingleObject(thread, wait) == WAIT_OBJECT_0;
             if (! finished) {
                 RmCancelCurrentTask(session);
-                finished = WaitForSingleObject(thread, 5000) == WAIT_OBJECT_0;
+                finished = WaitForSingleObject(thread, 500) == WAIT_OBJECT_0;
             }
             CloseHandle(thread);
 

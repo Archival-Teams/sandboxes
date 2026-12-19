@@ -19,66 +19,145 @@
 #include "ctl.h"
 
 #include <sddl.h>
+#include <atomic>
+#include <condition_variable>
+#include <deque>
 #include <thread>
 
 namespace Server {
 
 static const DWORD Server_BufferSize = 64 * 1024;
 static const size_t Server_MaxLine = 4 * 1024 * 1024;
-static const DWORD Server_WriteTimeoutMs = 10000;
+static const LONG Server_MaxInstances = 4;
+static const ULONG64 Server_UnregisteredMs = 10000;
+static const size_t Server_MaxQueuedEvents = 10000;
+static const DWORD Server_DrainMs = 1000;
 
 struct Connection {
     HANDLE pipe = INVALID_HANDLE_VALUE;
     ULONG client_pid = 0;
     ULONG64 client_create_time = 0;
+    ULONG64 connected_at = 0;
+    std::atomic<bool> reject{ false };
 
-    std::mutex write_mutex;
-    HANDLE write_event = NULL;
-    bool broken = false;
+    std::mutex mutex;
+    std::condition_variable cv;
+    std::deque<std::pair<std::string, bool>> queue;
+    size_t queued_events = 0;
+    ULONG dropped = 0;
+    bool closing = false;
+    HANDLE close_event = NULL;
+    std::thread writer;
 
     ~Connection() {
-        if (write_event)
-            CloseHandle(write_event);
+        if (close_event)
+            CloseHandle(close_event);
     }
 
-    bool Send(const std::string &line);
+    bool Send(const std::string &line, bool is_event);
+    void Start();
+    void Close(bool drain);
+    void WriterLoop();
 };
 
-static HANDLE Server_Pipe = INVALID_HANDLE_VALUE;
+static std::wstring Server_Name;
+static HANDLE Server_NextPipe = INVALID_HANDLE_VALUE;
 static std::mutex Server_Mutex;
-static std::shared_ptr<Connection> Server_Current;
+static std::weak_ptr<Connection> Server_OwnerConn;
+static std::atomic<LONG> Server_Active{ 0 };
 
-bool Connection::Send(const std::string &line)
+bool Connection::Send(const std::string &line, bool is_event)
 {
-    std::lock_guard<std::mutex> lock(write_mutex);
-    if (broken)
+    std::lock_guard<std::mutex> lock(mutex);
+    if (closing)
         return false;
-
-    std::string data = line + "\n";
-
-    OVERLAPPED ov;
-    memset(&ov, 0, sizeof(ov));
-    ov.hEvent = write_event;
-    ResetEvent(write_event);
-
-    DWORD written = 0;
-    BOOL ok = WriteFile(pipe, data.data(), (DWORD)data.size(), &written, &ov);
-    if (! ok && GetLastError() == ERROR_IO_PENDING) {
-        if (WaitForSingleObject(write_event, Server_WriteTimeoutMs) != WAIT_OBJECT_0) {
-            CancelIoEx(pipe, &ov);
-            GetOverlappedResult(pipe, &ov, &written, TRUE);
-            broken = true;
-            Log(L"Server: a write to the client timed out; dropping the connection");
-            DisconnectNamedPipe(pipe);
-            return false;
-        }
-        ok = GetOverlappedResult(pipe, &ov, &written, FALSE);
-    }
-    if (! ok || written != data.size()) {
-        broken = true;
+    if (is_event && queued_events >= Server_MaxQueuedEvents) {
+        ++dropped;
         return false;
     }
+    queue.emplace_back(line, is_event);
+    if (is_event)
+        ++queued_events;
+    cv.notify_one();
     return true;
+}
+
+void Connection::Start()
+{
+    close_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    writer = std::thread([this]() { WriterLoop(); });
+}
+
+void Connection::Close(bool drain)
+{
+    {
+        std::unique_lock<std::mutex> lock(mutex);
+        if (drain)
+            cv.wait_for(lock, std::chrono::milliseconds(Server_DrainMs), [this]() { return queue.empty(); });
+        closing = true;
+    }
+    SetEvent(close_event);
+    cv.notify_all();
+    if (writer.joinable())
+        writer.join();
+}
+
+void Connection::WriterLoop()
+{
+    HANDLE write_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (! write_event)
+        return;
+
+    for (;;) {
+        std::string data;
+        {
+            std::unique_lock<std::mutex> lock(mutex);
+            cv.wait(lock, [this]() { return closing || ! queue.empty() || dropped; });
+            if (closing)
+                break;
+            if (dropped) {
+                Json body = Json::MakeObject();
+                body["count"] = dropped;
+                Json msg = Json::MakeObject();
+                msg["event"] = "events.dropped";
+                msg["data"] = body;
+                data = msg.Dump();
+                dropped = 0;
+            } else {
+                data = queue.front().first;
+                if (queue.front().second)
+                    --queued_events;
+                queue.pop_front();
+            }
+            cv.notify_all();
+        }
+        data += "\n";
+
+        OVERLAPPED ov;
+        memset(&ov, 0, sizeof(ov));
+        ov.hEvent = write_event;
+        ResetEvent(write_event);
+
+        DWORD written = 0;
+        BOOL ok = WriteFile(pipe, data.data(), (DWORD)data.size(), &written, &ov);
+        if (! ok && GetLastError() == ERROR_IO_PENDING) {
+            HANDLE handles[2] = { write_event, close_event };
+            if (WaitForMultipleObjects(2, handles, FALSE, INFINITE) != WAIT_OBJECT_0) {
+                CancelIoEx(pipe, &ov);
+                GetOverlappedResult(pipe, &ov, &written, TRUE);
+                break;
+            }
+            ok = GetOverlappedResult(pipe, &ov, &written, FALSE);
+        }
+        if (! ok || written != data.size()) {
+            std::lock_guard<std::mutex> lock(mutex);
+            closing = true;
+            reject = true;
+            break;
+        }
+    }
+
+    CloseHandle(write_event);
 }
 
 void SendEvent(const char *name, const Json &body)
@@ -86,7 +165,7 @@ void SendEvent(const char *name, const Json &body)
     std::shared_ptr<Connection> conn;
     {
         std::lock_guard<std::mutex> lock(Server_Mutex);
-        conn = Server_Current;
+        conn = Server_OwnerConn.lock();
     }
     if (! conn || ! Owner::IsOwner(conn->client_pid, conn->client_create_time))
         return;
@@ -94,7 +173,13 @@ void SendEvent(const char *name, const Json &body)
     Json msg = Json::MakeObject();
     msg["event"] = name;
     msg["data"] = body;
-    conn->Send(msg.Dump());
+    conn->Send(msg.Dump(), true);
+}
+
+static void Server_SetOwnerConnection(const std::shared_ptr<Connection> &conn)
+{
+    std::lock_guard<std::mutex> lock(Server_Mutex);
+    Server_OwnerConn = conn;
 }
 
 static void Server_Reply(
@@ -112,15 +197,25 @@ static void Server_Reply(
         error["message"] = message;
         reply["error"] = error;
     }
-    conn->Send(reply.Dump());
+    conn->Send(reply.Dump(), false);
 }
 
 static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std::string &line)
 {
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, line.data(), (int)line.size(), NULL, 0) == 0) {
+        Server_Reply(conn, Json(), false, Json(), "bad_request", "the message is not valid UTF-8");
+        return;
+    }
+
     Json request;
     std::string parse_error;
     if (! Json::Parse(line, request, parse_error) || ! request.IsObject()) {
         Server_Reply(conn, Json(), false, Json(), "bad_request", parse_error.empty() ? "not a JSON object" : parse_error);
+        return;
+    }
+
+    if (! request.Find("id")) {
+        Server_Reply(conn, Json(), false, Json(), "bad_request", "a request needs an \"id\"");
         return;
     }
 
@@ -143,6 +238,9 @@ static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std
     bool owner_ready = Owner::IsRegistered();
     bool is_owner = Owner::IsOwner(conn->client_pid, conn->client_create_time);
 
+    if (is_owner)
+        Server_SetOwnerConnection(conn);
+
     if (op != "hello" && op != "owner.register") {
         if (! owner_ready) {
             Server_Reply(conn, id, false, Json(), "no_owner", "register as the owner first (owner.register)");
@@ -150,6 +248,7 @@ static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std
         }
         if (! is_owner) {
             Server_Reply(conn, id, false, Json(), "not_owner", "this connection is not the owner's");
+            conn->reject = true;
             return;
         }
     }
@@ -163,12 +262,17 @@ static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std
             code = "internal_error";
             message = e.what();
         }
+        if (op == "owner.register") {
+            if (code.empty())
+                Server_SetOwnerConnection(conn);
+            else if (Owner::IsRegistered())
+                conn->reject = true;
+        }
         Server_Reply(conn, id, code.empty(), result, code, message);
-
     }).detach();
 }
 
-static bool Server_CreatePipe()
+static HANDLE Server_CreateInstance(bool first)
 {
     std::wstring sid_text;
     HANDLE token = NULL;
@@ -186,7 +290,7 @@ static bool Server_CreatePipe()
     }
     if (sid_text.empty()) {
         Log(L"Server: can't read this process's user");
-        return false;
+        return INVALID_HANDLE_VALUE;
     }
 
     std::wstring sddl = L"D:P(A;;GA;;;" + sid_text + L")";
@@ -194,7 +298,7 @@ static bool Server_CreatePipe()
     if (! ConvertStringSecurityDescriptorToSecurityDescriptorW(
                 sddl.c_str(), SDDL_REVISION_1, &sd, NULL)) {
         Log(L"Server: can't build the pipe's security descriptor (%u)", GetLastError());
-        return false;
+        return INVALID_HANDLE_VALUE;
     }
 
     SECURITY_ATTRIBUTES sa;
@@ -202,51 +306,54 @@ static bool Server_CreatePipe()
     sa.lpSecurityDescriptor = sd;
     sa.bInheritHandle = FALSE;
 
-    std::wstring name = CTL_PIPE_PREFIX + std::to_wstring(Ctl_SessionId());
+    DWORD open_mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED;
+    if (first)
+        open_mode |= FILE_FLAG_FIRST_PIPE_INSTANCE;
 
-    Server_Pipe = CreateNamedPipeW(name.c_str(),
-        PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+    HANDLE pipe = CreateNamedPipeW(Server_Name.c_str(), open_mode,
         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-        1, Server_BufferSize, Server_BufferSize, 0, &sa);
+        Server_MaxInstances, Server_BufferSize, Server_BufferSize, 0, &sa);
 
     LocalFree(sd);
 
-    if (Server_Pipe == INVALID_HANDLE_VALUE) {
-        Log(L"Server: can't create %s (%u)", name.c_str(), GetLastError());
-        return false;
-    }
+    if (pipe == INVALID_HANDLE_VALUE)
+        Log(L"Server: can't create %s (%u)", Server_Name.c_str(), GetLastError());
+    return pipe;
+}
 
-    Log(L"Server: listening on %s", name.c_str());
+bool Init(const std::wstring &pipe_name)
+{
+    if (pipe_name.empty())
+        Server_Name = CTL_PIPE_PREFIX + std::to_wstring(Ctl_SessionId());
+    else
+        Server_Name = L"\\\\.\\pipe\\" + pipe_name;
+
+    Server_NextPipe = Server_CreateInstance(true);
+    if (Server_NextPipe == INVALID_HANDLE_VALUE)
+        return false;
+
+    Log(L"Server: listening on %s", Server_Name.c_str());
     return true;
 }
 
-bool Init()
+static bool Server_ShouldDrop(const std::shared_ptr<Connection> &conn)
 {
-    return Server_CreatePipe();
-}
-
-static bool Server_Wait(HANDLE pipe, OVERLAPPED &ov, HANDLE shutdown_event, DWORD &bytes)
-{
-    HANDLE handles[2] = { ov.hEvent, shutdown_event };
-    DWORD wait = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
-    if (wait != WAIT_OBJECT_0) {
-        CancelIoEx(pipe, &ov);
-        GetOverlappedResult(pipe, &ov, &bytes, TRUE);
+    if (conn->reject)
+        return true;
+    if (Owner::IsOwner(conn->client_pid, conn->client_create_time))
         return false;
-    }
-    return GetOverlappedResult(pipe, &ov, &bytes, FALSE) != FALSE;
+    return Ctl_NowMs() - conn->connected_at > Server_UnregisteredMs;
 }
 
-static void Server_ServeClient(const std::shared_ptr<Connection> &conn, HANDLE shutdown_event)
+static void Server_ServeClient(std::shared_ptr<Connection> conn, HANDLE shutdown_event)
 {
     std::vector<char> buf(Server_BufferSize);
     std::string pending;
 
     HANDLE read_event = CreateEventW(NULL, TRUE, FALSE, NULL);
-    if (! read_event)
-        return;
 
-    for (;;) {
+    while (read_event && ! Server_ShouldDrop(conn)) {
+
         OVERLAPPED ov;
         memset(&ov, 0, sizeof(ov));
         ov.hEvent = read_event;
@@ -257,7 +364,22 @@ static void Server_ServeClient(const std::shared_ptr<Connection> &conn, HANDLE s
         if (! ok) {
             if (GetLastError() != ERROR_IO_PENDING)
                 break;
-            if (! Server_Wait(conn->pipe, ov, shutdown_event, bytes))
+            bool aborted = false;
+            for (;;) {
+                HANDLE handles[2] = { read_event, shutdown_event };
+                DWORD wait = WaitForMultipleObjects(2, handles, FALSE, 1000);
+                if (wait == WAIT_OBJECT_0) {
+                    ok = GetOverlappedResult(conn->pipe, &ov, &bytes, FALSE);
+                    break;
+                }
+                if (wait != WAIT_TIMEOUT || Server_ShouldDrop(conn)) {
+                    CancelIoEx(conn->pipe, &ov);
+                    GetOverlappedResult(conn->pipe, &ov, &bytes, TRUE);
+                    aborted = true;
+                    break;
+                }
+            }
+            if (aborted || ! ok)
                 break;
         }
         if (bytes == 0)
@@ -283,12 +405,26 @@ static void Server_ServeClient(const std::shared_ptr<Connection> &conn, HANDLE s
             Log(L"Server: a message longer than %u bytes; dropping the connection", (ULONG)Server_MaxLine);
             break;
         }
-
-        if (conn->broken)
-            break;
     }
 
-    CloseHandle(read_event);
+    if (read_event)
+        CloseHandle(read_event);
+}
+
+static void Server_Session(std::shared_ptr<Connection> conn, HANDLE shutdown_event)
+{
+    Log(L"Server: client pid %u connected", conn->client_pid);
+
+    Server_ServeClient(conn, shutdown_event);
+
+    conn->Close(true);
+    DisconnectNamedPipe(conn->pipe);
+    CloseHandle(conn->pipe);
+    conn->pipe = INVALID_HANDLE_VALUE;
+
+    Log(L"Server: client pid %u disconnected", conn->client_pid);
+
+    --Server_Active;
 }
 
 void Run(HANDLE shutdown_event)
@@ -296,58 +432,67 @@ void Run(HANDLE shutdown_event)
     HANDLE connect_event = CreateEventW(NULL, TRUE, FALSE, NULL);
 
     while (WaitForSingleObject(shutdown_event, 0) != WAIT_OBJECT_0) {
+
+        if (Server_Active >= Server_MaxInstances) {
+            WaitForSingleObject(shutdown_event, 200);
+            continue;
+        }
+
+        HANDLE pipe = Server_NextPipe;
+        Server_NextPipe = INVALID_HANDLE_VALUE;
+        if (pipe == INVALID_HANDLE_VALUE)
+            pipe = Server_CreateInstance(false);
+        if (pipe == INVALID_HANDLE_VALUE) {
+            WaitForSingleObject(shutdown_event, 1000);
+            continue;
+        }
+
         OVERLAPPED ov;
         memset(&ov, 0, sizeof(ov));
         ov.hEvent = connect_event;
         ResetEvent(connect_event);
 
-        BOOL connected = ConnectNamedPipe(Server_Pipe, &ov);
+        bool connected = ConnectNamedPipe(pipe, &ov) != FALSE;
         if (! connected) {
             DWORD err = GetLastError();
-            if (err == ERROR_IO_PENDING) {
-                DWORD bytes;
-                if (! Server_Wait(Server_Pipe, ov, shutdown_event, bytes))
-                    break;
-            } else if (err != ERROR_PIPE_CONNECTED) {
+            if (err == ERROR_PIPE_CONNECTED)
+                connected = true;
+            else if (err == ERROR_IO_PENDING) {
+                HANDLE handles[2] = { connect_event, shutdown_event };
+                if (WaitForMultipleObjects(2, handles, FALSE, INFINITE) == WAIT_OBJECT_0) {
+                    DWORD bytes;
+                    connected = GetOverlappedResult(pipe, &ov, &bytes, FALSE) != FALSE;
+                } else {
+                    CancelIoEx(pipe, &ov);
+                    DWORD bytes;
+                    GetOverlappedResult(pipe, &ov, &bytes, TRUE);
+                }
+            } else
                 Log(L"Server: ConnectNamedPipe failed (%u)", err);
-                DisconnectNamedPipe(Server_Pipe);
-                Sleep(200);
-                continue;
-            }
+        }
+
+        if (! connected) {
+            CloseHandle(pipe);
+            continue;
         }
 
         auto conn = std::make_shared<Connection>();
-        conn->pipe = Server_Pipe;
-        conn->write_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+        conn->pipe = pipe;
+        conn->connected_at = Ctl_NowMs();
 
         ULONG pid = 0;
-        GetNamedPipeClientProcessId(Server_Pipe, &pid);
+        GetNamedPipeClientProcessId(pipe, &pid);
         conn->client_pid = pid;
         conn->client_create_time = Process_CreateTimeByPid(pid);
+        conn->Start();
 
-        Log(L"Server: client pid %u connected", pid);
-
-        {
-            std::lock_guard<std::mutex> lock(Server_Mutex);
-            Server_Current = conn;
-        }
-
-        Server_ServeClient(conn, shutdown_event);
-
-        {
-            std::lock_guard<std::mutex> lock(Server_Mutex);
-            Server_Current.reset();
-        }
-        {
-            std::lock_guard<std::mutex> lock(conn->write_mutex);
-            conn->broken = true;
-        }
-
-        DisconnectNamedPipe(Server_Pipe);
-
-        Log(L"Server: client pid %u disconnected", pid);
+        ++Server_Active;
+        std::thread(Server_Session, conn, shutdown_event).detach();
     }
 
+    if (Server_NextPipe != INVALID_HANDLE_VALUE)
+        CloseHandle(Server_NextPipe);
     CloseHandle(connect_event);
 }
+
 }

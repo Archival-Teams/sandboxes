@@ -54,6 +54,8 @@ BOOLEAN Session_GetRoutedBox(
     ULONG SessionId, const WCHAR *ParentName, const WCHAR *ImageName,
     WCHAR *out_boxname);
 
+BOOLEAN Session_IsLauncherImage(HANDLE ProcessId, const WCHAR *ImageName);
+
 void Session_PostProcessEvent(
     ULONG SessionId, ULONG Type, HANDLE ProcessId, HANDLE ParentId,
     ULONG64 CreateTime, const WCHAR *BoxName);

@@ -1253,10 +1253,15 @@ _FX BOOLEAN Process_NotifyProcess_Create(
             // add the new process to that same list
             //
 
-            added_to_dfp_list = Process_DfpInsert(ParentId, ProcessId);
-
-            if (! added_to_dfp_list)
+            if (Session_IsLauncherImage(ProcessId, nptr1))
                 check_forced_program = TRUE;
+            else {
+
+                added_to_dfp_list = Process_DfpInsert(ParentId, ProcessId);
+
+                if (! added_to_dfp_list)
+                    check_forced_program = TRUE;
+            }
         }
 
         //

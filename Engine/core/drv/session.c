@@ -1476,7 +1476,7 @@ _FX NTSTATUS Session_Api_SetRouting(PROCESS *proc, ULONG64 *parms)
     KIRQL irql;
 
     if (proc)
-        return STATUS_NOT_IMPLEMENTED;
+        return STATUS_ACCESS_DENIED;
 
     session = Session_GetLeaderLocked(&irql);
     if (! session)
@@ -1577,16 +1577,22 @@ _FX NTSTATUS Session_Api_SetCurrentBox(PROCESS *proc, ULONG64 *parms)
     NTSTATUS status;
 
     if (proc)
-        return STATUS_NOT_IMPLEMENTED;
+        return STATUS_ACCESS_DENIED;
 
     wmemzero(boxname, BOXNAME_COUNT);
 
     if (args->box_name.val) {
 
         ProbeForRead(args->box_name.val,
-                     sizeof(WCHAR) * (BOXNAME_COUNT - 2), sizeof(UCHAR));
+                     sizeof(WCHAR) * (BOXNAME_COUNT - 1), sizeof(UCHAR));
 
         if (args->box_name.val[0]) {
+
+            ULONG i;
+            for (i = 0; i < BOXNAME_COUNT - 1 && args->box_name.val[i]; ++i)
+                ;
+            if (i == BOXNAME_COUNT - 1)
+                return STATUS_INVALID_PARAMETER;
 
             if (! Api_CopyBoxNameFromUser(boxname, args->box_name.val))
                 return STATUS_INVALID_PARAMETER;
@@ -1625,7 +1631,7 @@ _FX NTSTATUS Session_Api_QueryRouting(PROCESS *proc, ULONG64 *parms)
     KIRQL irql;
 
     if (proc)
-        return STATUS_NOT_IMPLEMENTED;
+        return STATUS_ACCESS_DENIED;
 
     wmemzero(boxname, BOXNAME_COUNT);
 
@@ -1678,7 +1684,7 @@ _FX NTSTATUS Session_Api_ExemptProcess(PROCESS *proc, ULONG64 *parms)
     NTSTATUS status;
 
     if (proc)
-        return STATUS_NOT_IMPLEMENTED;
+        return STATUS_ACCESS_DENIED;
 
     if (! ProcessId || ProcessId == (HANDLE)-1)
         return STATUS_INVALID_PARAMETER;
@@ -1727,7 +1733,7 @@ _FX NTSTATUS Session_Api_GetProcessEvents(PROCESS *proc, ULONG64 *parms)
     KIRQL irql;
 
     if (proc)
-        return STATUS_NOT_IMPLEMENTED;
+        return STATUS_ACCESS_DENIED;
 
     if (! user_events || ! user_count)
         return STATUS_INVALID_PARAMETER;
@@ -1783,8 +1789,16 @@ _FX NTSTATUS Session_Api_GetProcessEvents(PROCESS *proc, ULONG64 *parms)
 
     } __except (EXCEPTION_EXECUTE_HANDLER) {
 
+        NTSTATUS status = GetExceptionCode();
+
+        session = Session_GetLeaderLocked(&irql);
+        if (session) {
+            session->events_lost += num;
+            Session_Unlock(irql);
+        }
+
         Mem_Free(temp, sizeof(ASBX_PROCESS_EVENT) * capacity);
-        return GetExceptionCode();
+        return status;
     }
 
     Mem_Free(temp, sizeof(ASBX_PROCESS_EVENT) * capacity);
@@ -1825,6 +1839,37 @@ _FX BOOLEAN Session_GetRoutedBox(
     Session_Unlock(irql);
 
     return routed;
+}
+
+
+//---------------------------------------------------------------------------
+// Session_IsLauncherImage
+//---------------------------------------------------------------------------
+
+
+_FX BOOLEAN Session_IsLauncherImage(HANDLE ProcessId, const WCHAR *ImageName)
+{
+    PEPROCESS ProcessObject;
+    ULONG SessionId;
+    SESSION *session;
+    KIRQL irql;
+    BOOLEAN found = FALSE;
+
+    if (! ImageName || ! NT_SUCCESS(PsLookupProcessByProcessId(ProcessId, &ProcessObject)))
+        return FALSE;
+    SessionId = PsGetProcessSessionId(ProcessObject);
+    ObDereferenceObject(ProcessObject);
+
+    session = Session_Get(FALSE, SessionId, &irql);
+    if (! session)
+        return FALSE;
+
+    if (session->routing_active)
+        found = Session_ListContains(session->launchers, ImageName);
+
+    Session_Unlock(irql);
+
+    return found;
 }
 
 

@@ -2209,6 +2209,7 @@ _FX NTSTATUS Conf_Api_Update(PROCESS *proc, ULONG64 *parms)
     }
 
     BOOLEAN done = FALSE;
+    status = STATUS_SUCCESS;
     while (! done) {
 
         KIRQL irql;

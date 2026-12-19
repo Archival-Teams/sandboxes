@@ -363,8 +363,8 @@ _FX BOX *Process_GetForcedStartBox(
                 }
 
                 if (box && (! Conf_Get_Boolean(NULL, L"AllowForceImmersive", 0, FALSE)) &&
-                            Process_IsImmersiveProcess(
-                                            ProcessObject, ParentId, SessionId)) {
+                            (Process_IsImmersiveProcess(ProcessObject, ParentId, SessionId)
+                                || Process_IsInAppPkg(ProcessId))) {
                     if (routed_box_owned) {
                         Box_Free(box);
                         routed_box_owned = FALSE;

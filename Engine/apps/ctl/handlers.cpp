@@ -19,6 +19,7 @@
 #include "ctl.h"
 
 #include <algorithm>
+#include <cwctype>
 
 namespace Handlers {
 
@@ -44,10 +45,9 @@ static ULONG Param_Number(const Json &params, const char *name, ULONG def, ULONG
     const Json &v = params.Get(name);
     if (v.IsNull())
         return def;
-    if (! v.IsNumber() || v.AsInt(-1) < 0)
-        FAIL("bad_request", std::string("\"") + name + "\" must be a non-negative number");
-    long long n = v.AsInt();
-    return (ULONG)(n > (long long)max ? max : n);
+    if (! v.IsInt() || v.AsInt(-1) < 0 || v.AsInt() > (long long)max)
+        FAIL("bad_request", std::string("\"") + name + "\" must be a whole number from 0 to " + std::to_string(max));
+    return (ULONG)v.AsInt();
 }
 
 static bool Param_Bool(const Json &params, const char *name, bool def)
@@ -83,6 +83,9 @@ static std::wstring Param_Box(const Json &params, const char *name)
         FAIL("bad_sandbox_name", "a sandbox name is 1 to 38 letters, digits or '_'");
     if (Box_IsReservedName(box))
         FAIL("bad_sandbox_name", "that name is reserved for engine settings");
+    std::wstring first_setting;
+    if (! Engine::SectionExists(box) && Engine::QueryConf(box, L"", 0, first_setting, false) && ! first_setting.empty())
+        FAIL("bad_sandbox_name", "that name is a section of Templates.ini");
     return box;
 }
 
@@ -119,7 +122,7 @@ static Json Health_Json()
 static Json Op_Hello(const Json &params)
 {
     const Json &protocol = params.Get("protocol");
-    if (! protocol.IsNumber())
+    if (! protocol.IsInt())
         FAIL("bad_request", "\"protocol\" must be the client's protocol version");
 
     if (protocol.AsInt() != CTL_PROTOCOL_VERSION) {
@@ -216,6 +219,15 @@ static Json Op_SandboxEnsure(const Json &params)
         FAIL("bad_request", "\"profile\" is \"compartment\" or \"none\"");
     }
 
+    bool has_force_setting = false;
+    for (const std::wstring &line : lines) {
+        if (_wcsnicmp(line.c_str(), L"Force", 5) == 0 || _wcsnicmp(line.c_str(), L"DisableForceRules=", 18) == 0)
+            has_force_setting = true;
+    }
+    if (! has_force_setting) {
+        lines.push_back(L"DisableForceRules=y");
+    }
+
     bool exists = Engine::SectionExists(box);
     std::wstring is_virtual;
     if (exists) {
@@ -293,10 +305,17 @@ static Json Op_SandboxDelete(const Json &params)
     if (! pids.empty())
         FAIL("sandbox_busy", "the sandbox still has running programs; close it first");
 
+    bool existed = Engine::SectionExists(box);
+    if (existed) {
+        std::wstring is_virtual;
+        Engine::QueryConf(box, L"IsVirtual", CONF_GET_PROPERTY, is_virtual, false);
+        if (is_virtual.empty() || is_virtual[0] == L'n' || is_virtual[0] == L'N')
+            FAIL("sandbox_in_ini", "this sandbox is defined in ArchivalSandboxes.ini, so AsbxCtl doesn't delete it");
+    }
+
     std::wstring root;
     bool have_root = Engine::QueryBoxFilePath(box, root);
 
-    bool existed = Engine::SectionExists(box);
     if (existed)
         Check(Engine::UpdateConf(CONF_REMOVE_SECTION, box, L"", NULL), "removing the sandbox");
 
@@ -369,7 +388,8 @@ static std::vector<std::wstring> Routing_Names(const Json &params, const char *n
     std::vector<std::wstring> names = Param_StringList(params, name);
     for (const std::wstring &n : names) {
         if (n.empty() || n.size() > 260 || n.find(L'|') != std::wstring::npos
-                || n.find(L'\\') != std::wstring::npos)
+                || n.find(L'\\') != std::wstring::npos
+                || iswspace(n.front()) || iswspace(n.back()))
             FAIL("bad_request", std::string("\"") + name + "\" holds program file names, such as \"explorer.exe\"");
     }
     return names;
@@ -379,6 +399,14 @@ static Json Op_RoutingConfigure(const Json &params)
 {
     std::vector<std::wstring> launchers = Routing_Names(params, "launchers");
     std::vector<std::wstring> never = Routing_Names(params, "never");
+
+    for (const std::vector<std::wstring> *list : { &launchers, &never }) {
+        size_t chars = 0;
+        for (const std::wstring &n : *list)
+            chars += n.size() + 1;
+        if (chars * sizeof(WCHAR) > ASBX_ROUTING_LIST_MAX_LEN)
+            FAIL("bad_request", "a routing list holds at most " + std::to_string(ASBX_ROUTING_LIST_MAX_LEN / sizeof(WCHAR)) + " characters");
+    }
 
     Check(Engine::SetRouting(launchers, never, Journal::EventHandle()), "setting up routing");
 
@@ -499,9 +527,12 @@ static Json Op_ProcessWho(const Json &params)
         j["sandbox"] = box;
         j["createTime"] = create_time;
     } else if (status == STATUS_INVALID_CID) {
-        ULONG64 t = Process_CreateTimeByPid(pid);
-        if (! t)
+        HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (! h && GetLastError() != ERROR_ACCESS_DENIED)
             FAIL("not_found", "no process with that id");
+        ULONG64 t = h ? Process_CreateTime(h) : 0;
+        if (h)
+            CloseHandle(h);
         j["sandbox"] = Json();
         j["createTime"] = t;
     } else
@@ -550,12 +581,12 @@ Json Dispatch(
         if (op == "process.list")           return Op_ProcessList(params);
         if (op == "templates.describe")     return Op_TemplatesDescribe(params);
 
-        FAIL("unknown_op", "no operation named \"" + op + "\"");
+        FAIL("unknown_op", "no operation named \"" + op.substr(0, 64) + "\"");
 
     } catch (const Error &e) {
         error_code = e.code;
         error_message = e.message;
-        Log(L"Request %S failed: %S: %S", op.c_str(), e.code.c_str(), e.message.c_str());
+        Log(L"Request %.64S failed: %S: %.256S", op.c_str(), e.code.c_str(), e.message.c_str());
         return Json();
     }
 }

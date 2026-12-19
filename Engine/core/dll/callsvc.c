@@ -660,8 +660,6 @@ _FX ULONG AsbxDll_QueuePutReqImpl(const WCHAR *QueueName,
         }
     }
 
-    Dll_Free(req);
-
     if (! NT_SUCCESS(status)) {
 
         if(req->event_handle)
@@ -672,6 +670,8 @@ _FX ULONG AsbxDll_QueuePutReqImpl(const WCHAR *QueueName,
         if (out_EventHandle)
             *out_EventHandle = NULL;
     }
+
+    Dll_Free(req);
 
     return status;
 }
