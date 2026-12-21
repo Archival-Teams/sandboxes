@@ -113,10 +113,23 @@ namespace Engine {
 
     bool RunSandboxed(
         const std::wstring &box, const std::wstring &cmdline,
-        const std::wstring &dir, PROCESS_INFORMATION &pi, DWORD &error);
+        const std::wstring &dir, ULONG flags, PROCESS_INFORMATION &pi, DWORD &error);
 
     bool KillAll(const std::wstring &box);
     bool KillOne(ULONG pid);
+}
+
+struct PackageInfo {
+    std::wstring family;
+    std::wstring app_id;
+};
+
+namespace Package {
+    bool ForExe(const std::wstring &exe, PackageInfo &info);
+    bool ForTarget(const std::wstring &target, const std::wstring &verb, PackageInfo &info);
+    bool ForProcess(HANDLE hProcess, PackageInfo &info);
+
+    bool IsOwners(const std::wstring &family);
 }
 
 namespace Templates {
@@ -135,6 +148,7 @@ struct ProcessRecord {
     std::wstring image;
     std::wstring command_line;
     std::wstring cwd;
+    std::wstring package;
     bool root = false;
     bool engine = false;
 };

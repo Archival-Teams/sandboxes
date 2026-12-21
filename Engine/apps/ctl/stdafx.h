@@ -19,8 +19,10 @@
 
 #undef WINVER
 #undef _WIN32_WINNT
+#undef _WIN32_IE
 #define WINVER          0x0A00
 #define _WIN32_WINNT    0x0A00
+#define _WIN32_IE       0x0A00
 
 #include <ntstatus.h>
 #define WIN32_NO_STATUS

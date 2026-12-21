@@ -28,6 +28,7 @@
 #include "conf.h"
 #include "file.h"
 #include "token.h"
+#include "api.h"
 #include "common/pattern.h"
 #include "common/my_version.h"
 
@@ -373,6 +374,9 @@ _FX BOX *Process_GetForcedStartBox(
                     alert = 1;
                     same_image_name = TRUE;
                     Process_DfpInsert(PROCESS_TERMINATED, ProcessId);
+
+                    Session_PostProcessEvent(SessionId, ASBX_PROCESS_EVENT_NOT_ROUTED,
+                        ProcessId, ParentId, PsGetProcessCreateTimeQuadPart(ProcessObject), boxname);
                 }
             }
         }

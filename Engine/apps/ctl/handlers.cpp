@@ -95,6 +95,12 @@ static void Check(NTSTATUS status, const char *what)
         FAIL(Status_Name(status), std::string(what) + " failed: " + Status_Name(status));
 }
 
+static void Refuse_Packaged(const PackageInfo &pkg)
+{
+    FAIL("packaged_app", "this is a packaged app (" + Utf16ToUtf8(pkg.family)
+        + "), and a packaged app can't run in a sandbox or as more than one instance");
+}
+
 static Json Health_Json()
 {
     Engine::Health h = Engine::GetHealth();
@@ -482,6 +488,10 @@ static Json Op_ProcessRun(const Json &params)
     if (! Engine::IsBoxEnabled(box))
         FAIL("sandbox_not_enabled", "the sandbox doesn't exist or isn't enabled");
 
+    PackageInfo pkg;
+    if (Package::ForExe(exe, pkg) && ! Package::IsOwners(pkg.family))
+        Refuse_Packaged(pkg);
+
     std::wstring cmdline = exe;
     if (exe.find(L' ') != std::wstring::npos && exe[0] != L'"')
         cmdline = L"\"" + exe + L"\"";
@@ -498,14 +508,27 @@ static Json Op_ProcessRun(const Json &params)
 
     PROCESS_INFORMATION pi;
     DWORD error = 0;
-    if (! Engine::RunSandboxed(box, cmdline, cwd, pi, error))
+    if (! Engine::RunSandboxed(box, cmdline, cwd, CREATE_SUSPENDED, pi, error))
         FAIL("run_failed", "starting the program failed with error " + std::to_string(error));
+
+    bool refused = Package::ForProcess(pi.hProcess, pkg) && ! Package::IsOwners(pkg.family);
+    bool resumed = ! refused && ResumeThread(pi.hThread) != (DWORD)-1;
+    if (! resumed) {
+        error = GetLastError();
+        if (! TerminateProcess(pi.hProcess, ERROR_NOT_SUPPORTED))
+            Engine::KillOne(pi.dwProcessId);
+    }
 
     ULONG64 create_time = Process_CreateTime(pi.hProcess);
     if (pi.hThread)
         CloseHandle(pi.hThread);
     if (pi.hProcess)
         CloseHandle(pi.hProcess);
+
+    if (refused)
+        Refuse_Packaged(pkg);
+    if (! resumed)
+        FAIL("run_failed", "starting the program failed with error " + std::to_string(error));
 
 
     Json j = Json::MakeObject();
@@ -548,6 +571,10 @@ static Json Op_ProcessOpen(const Json &params)
     if (! Engine::IsBoxEnabled(box))
         FAIL("sandbox_not_enabled", "the sandbox doesn't exist or isn't enabled");
 
+    PackageInfo pkg;
+    if (Package::ForTarget(target, verb, pkg) && ! Package::IsOwners(pkg.family))
+        Refuse_Packaged(pkg);
+
     WCHAR self[MAX_PATH];
     DWORD len = GetModuleFileNameW(NULL, self, MAX_PATH);
     if (! len || len >= MAX_PATH)
@@ -569,7 +596,7 @@ static Json Op_ProcessOpen(const Json &params)
 
     PROCESS_INFORMATION pi;
     DWORD error = 0;
-    if (! Engine::RunSandboxed(box, cmdline, cwd, pi, error))
+    if (! Engine::RunSandboxed(box, cmdline, cwd, 0, pi, error))
         FAIL("open_failed", "starting the opener in the sandbox failed with error " + std::to_string(error));
     if (pi.hThread)
         CloseHandle(pi.hThread);
@@ -601,6 +628,7 @@ static Json Op_ProcessOpen(const Json &params)
         j["pid"] = code;
         HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, code);
         j["createTime"] = h ? Process_CreateTime(h) : 0;
+        j["package"] = h && Package::ForProcess(h, pkg) ? Json(pkg.family) : Json();
         if (h)
             CloseHandle(h);
         std::wstring where;
@@ -612,6 +640,25 @@ static Json Op_ProcessOpen(const Json &params)
     } else
         j["result"] = "handedOff";
 
+    return j;
+}
+
+static Json Op_ProcessCheck(const Json &params)
+{
+    std::wstring exe = Param_String(params, "exe", false);
+    std::wstring target = Param_String(params, "target", false);
+    std::wstring verb = Param_String(params, "verb", false);
+
+    if (exe.empty() == target.empty())
+        FAIL("bad_request", "give either \"exe\" or \"target\"");
+
+    PackageInfo pkg;
+    bool packaged = exe.empty() ? Package::ForTarget(target, verb, pkg) : Package::ForExe(exe, pkg);
+
+    Json j = Json::MakeObject();
+    j["packaged"] = packaged;
+    j["package"] = packaged ? Json(pkg.family) : Json();
+    j["appId"] = packaged && ! pkg.app_id.empty() ? Json(pkg.app_id) : Json();
     return j;
 }
 
@@ -739,6 +786,7 @@ Json Dispatch(
         if (op == "routing.get")            return Op_RoutingGet(params);
         if (op == "process.run")            return Op_ProcessRun(params);
         if (op == "process.open")           return Op_ProcessOpen(params);
+        if (op == "process.check")          return Op_ProcessCheck(params);
         if (op == "process.who")            return Op_ProcessWho(params);
         if (op == "process.list")           return Op_ProcessList(params);
         if (op == "templates.describe")     return Op_TemplatesDescribe(params);

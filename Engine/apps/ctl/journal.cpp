@@ -50,6 +50,9 @@ static void Journal_Enrich(ProcessRecord &rec)
         rec.image = Process_ImagePath(h);
     if (! rec.parent_pid)
         rec.parent_pid = Process_ParentId(h);
+    PackageInfo pkg;
+    if (rec.package.empty() && Package::ForProcess(h, pkg))
+        rec.package = pkg.family;
 
     std::wstring text;
     if (Process_CommandLine(h, text))
@@ -85,6 +88,7 @@ static Json Journal_EventJson(const ProcessRecord &rec)
     ev["sandbox"] = rec.box;
     ev["parentPid"] = rec.parent_pid;
     ev["image"] = rec.image;
+    ev["package"] = rec.package.empty() ? Json() : Json(rec.package);
     ev["root"] = rec.root;
     ev["engine"] = rec.engine;
     return ev;
@@ -117,6 +121,31 @@ static void Journal_Started(ProcessRecord rec)
     if (! old.IsNull())
         Server::SendEvent("process.exited", old);
     Server::SendEvent("process.started", ev);
+}
+
+static void Journal_NotRouted(const ASBX_PROCESS_EVENT &ev, const WCHAR *box)
+{
+    std::wstring image;
+    PackageInfo pkg;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, ev.process_id);
+    if (h) {
+        if (Process_CreateTime(h) == ev.create_time) {
+            image = Process_ImagePath(h);
+            Package::ForProcess(h, pkg);
+        }
+        CloseHandle(h);
+    }
+
+    Json j = Json::MakeObject();
+    j["pid"] = ev.process_id;
+    j["createTime"] = ev.create_time;
+    j["sandbox"] = box;
+    j["parentPid"] = ev.parent_id;
+    j["image"] = image;
+    j["reason"] = "packaged";
+    j["package"] = pkg.family.empty() ? Json() : Json(pkg.family);
+    j["appId"] = pkg.app_id.empty() ? Json() : Json(pkg.app_id);
+    Server::SendEvent("routing.skipped", j);
 }
 
 static void Journal_Exited(ULONG pid, ULONG64 create_time)
@@ -214,6 +243,9 @@ static void Journal_Drain()
 
             } else if (ev.type == ASBX_PROCESS_EVENT_EXITED) {
                 Journal_Exited(ev.process_id, ev.create_time);
+
+            } else if (ev.type == ASBX_PROCESS_EVENT_NOT_ROUTED) {
+                Journal_NotRouted(ev, box);
             }
         }
 

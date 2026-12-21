@@ -420,7 +420,7 @@ const std::wstring &HomeDosPath()
 
 bool RunSandboxed(
     const std::wstring &box, const std::wstring &cmdline,
-    const std::wstring &dir, PROCESS_INFORMATION &pi, DWORD &error)
+    const std::wstring &dir, ULONG flags, PROCESS_INFORMATION &pi, DWORD &error)
 {
     WCHAR boxname[BOXNAME_COUNT] = { 0 };
     wcsncpy_s(boxname, _countof(boxname), box.c_str(), _TRUNCATE);
@@ -432,7 +432,7 @@ bool RunSandboxed(
     memset(&pi, 0, sizeof(pi));
 
     BOOL ok = AsbxDll_RunSandboxed(
-        boxname, cmdline.c_str(), dir.c_str(), 0, &si, &pi);
+        boxname, cmdline.c_str(), dir.c_str(), flags, &si, &pi);
     error = ok ? 0 : GetLastError();
     return ok != FALSE;
 }
