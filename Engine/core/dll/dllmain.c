@@ -559,6 +559,20 @@ _FX void Dll_InitInjected(void)
             NtSetInformationProcess(GetCurrentProcess(), ProcessAffinityMask, &AffinityMask, sizeof(KAFFINITY));
     }
 
+    //
+    // set the environment variables given as EnvVar=name=value
+    //
+
+    WCHAR *env = Dll_AllocTemp(CONF_LINE_LEN * sizeof(WCHAR));
+    for (ULONG index = 0; AsbxApi_QueryConfAsIs(NULL, L"EnvVar", index, env, (CONF_LINE_LEN - 1) * sizeof(WCHAR)) == 0; ++index) {
+        WCHAR *eq = wcschr(env, L'=');
+        if (eq && eq != env) {
+            *eq = L'\0';
+            SetEnvironmentVariable(env, eq + 1);
+        }
+    }
+    Dll_Free(env);
+
     Dll_InitComplete = TRUE;
 
     if (!Dll_RestrictedToken && !Dll_AppContainerToken)
