@@ -451,6 +451,9 @@ _FX ULONG AsbxDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckO
     if (path_code == L'f')
         LeaveCriticalSection(&Dll_FilePathListCritSec);
 
+    if (path && monflag == MONITOR_FILE && PATH_IS_OPEN(mp_flags) && File_IsPrivatePath(path))
+        mp_flags = 0;
+
     //
     // make sure that Archival Sandboxes resources marked "always in box"
     // will not match any OpenIpcPath or ClosedIpcPath settings

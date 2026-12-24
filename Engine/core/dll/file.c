@@ -502,6 +502,7 @@ BOOLEAN Dll_UseChromeSecurePreferencesHack = FALSE;
 #include "file_link.c"
 #include "file_pipe.c"
 #include "file_del.c"
+#include "file_private.c"
 #include "file_snapshots.c"
 #include "file_dir.c"
 #include "file_recovery.c"
@@ -3605,7 +3606,11 @@ ReparseLoop:
         // An upstream Sandboxie user pointed out that currently folders in an open path are being created in the sandbox.
 
         //if (status != STATUS_OBJECT_PATH_NOT_FOUND)
+        if (status != STATUS_SHARING_VIOLATION || ! File_MakeLockedFolderPrivate(TruePath))
             __leave;
+
+        mp_flags = 0;
+        objattrs.SecurityDescriptor = pSecurityDescriptor ? pSecurityDescriptor : Secure_NormalSD;
 
         //else
             //mp_flags &= ~PATH_OPEN_FLAG;

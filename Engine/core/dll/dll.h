@@ -423,6 +423,8 @@ BOOLEAN Dll_InitPathList(void);
 
 void Dll_RefreshPathList(void);
 
+BOOLEAN File_IsPrivatePath(const WCHAR *path);
+
 ULONG AsbxDll_MatchPath(WCHAR path_code, const WCHAR *path);
 
 ULONG AsbxDll_MatchPath2(WCHAR path_code, const WCHAR *path, BOOLEAN bCheckObjectExists, BOOLEAN bMonitorLog);

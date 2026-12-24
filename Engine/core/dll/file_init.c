@@ -154,6 +154,8 @@ _FX BOOLEAN File_Init(void)
     if (File_Delete_v2)
         File_InitDelete_v2();
 
+    File_InitPrivateFolders();
+
     // this is here as it requirers file stuff to be set up
     extern BOOLEAN Key_Delete_v2;
     BOOLEAN Key_InitDelete_v2();

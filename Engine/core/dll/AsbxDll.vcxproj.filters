@@ -216,6 +216,9 @@
     <ClCompile Include="file_del.c">
       <Filter>file</Filter>
     </ClCompile>
+    <ClCompile Include="file_private.c">
+      <Filter>file</Filter>
+    </ClCompile>
     <ClCompile Include="key_del.c">
       <Filter>key</Filter>
     </ClCompile>
