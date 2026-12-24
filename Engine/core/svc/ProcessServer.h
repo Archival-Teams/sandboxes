@@ -55,8 +55,6 @@ protected:
 
 public:
 
-    static NTSTATUS KillSession(ULONG SessionId);
-
 protected:
 
     MSG_HEADER *SetDeviceMap(MSG_HEADER *msg);

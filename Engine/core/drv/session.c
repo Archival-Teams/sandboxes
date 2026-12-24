@@ -284,8 +284,6 @@ _FX void Session_Cancel(HANDLE ProcessId)
 {
     KIRQL irql;
     SESSION *session;
-    BOOLEAN orphaned = FALSE;
-    ULONG orphaned_session_id = 0;
 
     //
     // find an existing SESSION block with leader_pid == ProcessId
@@ -304,11 +302,6 @@ _FX void Session_Cancel(HANDLE ProcessId)
                 InterlockedDecrement(&Session_MonitorCount);
             }
 
-            if (session->routing_active && ProcessId) {
-                orphaned = TRUE;
-                orphaned_session_id = session->session_id;
-            }
-
             Session_FreeRouting(session);
 
             List_Remove(&Session_List, session);
@@ -322,13 +315,6 @@ _FX void Session_Cancel(HANDLE ProcessId)
     }
 
     Session_Unlock(irql);
-
-    if (orphaned) {
-
-        SVC_SESSION_MSG msg;
-        msg.session_id = orphaned_session_id;
-        Api_SendServiceMessage(SVC_SESSION_ORPHANED, sizeof(msg), &msg);
-    }
 }
 
 
@@ -1823,7 +1809,7 @@ _FX BOOLEAN Session_GetRoutedBox(
     KIRQL irql;
     BOOLEAN routed = FALSE;
 
-    if (! ParentName || ! ImageName)
+    if (! ParentName || ! ImageName || ! Api_ServiceProcessId)
         return FALSE;
 
     session = Session_Get(FALSE, SessionId, &irql);

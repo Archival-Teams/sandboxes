@@ -601,8 +601,6 @@ _FX NTSTATUS Api_LogMessage(PROCESS *proc, ULONG64 *parms)
         msgid = msgid - 2101 + MSG_2101;
     else if (msgid >= 2201 && msgid <= 2299)
         msgid = msgid - 2201 + MSG_2201;
-    else if (msgid == 2341)
-        msgid = MSG_2341;
     else if (msgid >= 2301 && msgid <= 2399)
         msgid = msgid - 2301 + MSG_2301;
     else if (msgid == 1314)

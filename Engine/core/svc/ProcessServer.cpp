@@ -373,17 +373,6 @@ NTSTATUS ProcessServer::KillAllHelper(const WCHAR *BoxName, ULONG SessionId, BOO
 
 
 //---------------------------------------------------------------------------
-// KillSession
-//---------------------------------------------------------------------------
-
-
-NTSTATUS ProcessServer::KillSession(ULONG SessionId)
-{
-    return KillAllHelper(L"", SessionId, FALSE);
-}
-
-
-//---------------------------------------------------------------------------
 // SetDeviceMap
 //---------------------------------------------------------------------------
 

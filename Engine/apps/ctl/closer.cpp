@@ -19,7 +19,6 @@
 #include "ctl.h"
 
 #include <RestartManager.h>
-#include <thread>
 
 namespace Closer {
 
@@ -41,8 +40,6 @@ static std::vector<Closer_Process> Closer_Snapshot(const std::wstring &box)
     if (! NT_SUCCESS(Engine::EnumProcesses(box, pids)))
         return out;
 
-    const std::wstring &home = Engine::HomeDosPath();
-
     for (ULONG pid : pids) {
         Closer_Process p;
         p.pid = pid;
@@ -52,9 +49,7 @@ static std::vector<Closer_Process> Closer_Snapshot(const std::wstring &box)
             p.image = Process_ImagePath(h);
             CloseHandle(h);
         }
-        size_t slash = p.image.find_last_of(L'\\');
-        std::wstring name = slash == std::wstring::npos ? p.image : p.image.substr(slash + 1);
-        p.engine = (! home.empty() && Path_StartsWith(p.image, home)) || Str_IEquals(name, L"conhost.exe");
+        p.engine = Engine::IsHelper(p.image);
         out.push_back(p);
     }
     return out;
@@ -231,26 +226,6 @@ CloseResult CloseBox(const std::wstring &box, ULONG grace_ms, bool force)
 
 
     return result;
-}
-
-std::map<std::wstring, CloseResult> CloseAll(ULONG grace_ms, bool force)
-{
-    std::map<std::wstring, CloseResult> results;
-    std::mutex results_mutex;
-    std::vector<std::thread> threads;
-
-    for (const std::wstring &box : Journal::BoxesWithProcesses()) {
-        threads.emplace_back([&results, &results_mutex, box, grace_ms, force]() {
-            CloseResult r = CloseBox(box, grace_ms, force);
-            std::lock_guard<std::mutex> lock(results_mutex);
-            results[box] = r;
-        });
-    }
-
-    for (std::thread &t : threads)
-        t.join();
-
-    return results;
 }
 
 Json ToJson(const CloseResult &result)

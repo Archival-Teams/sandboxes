@@ -189,7 +189,6 @@ enum {
     SVC_LOG_MESSAGE,
     SVC_CONFIG_UPDATED,
     SVC_MOUNTED_HIVE,
-    SVC_SESSION_ORPHANED,
 
     SVC_LAST
 };
@@ -591,13 +590,6 @@ typedef struct _SVC_PROCESS_MSG {
     WCHAR process_name[64];
 
 } SVC_PROCESS_MSG;
-
-
-typedef struct _SVC_SESSION_MSG {
-
-    ULONG session_id;
-
-} SVC_SESSION_MSG;
 
 
 typedef struct _SVC_REGHIVE_MSG {

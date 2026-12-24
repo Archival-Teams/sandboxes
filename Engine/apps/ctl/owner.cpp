@@ -34,7 +34,6 @@ static ULONG64 Owner_CreateTime = 0;
 static HANDLE Owner_Process = NULL;
 static HANDLE Owner_Wait = NULL;
 static ULONG Owner_GraceMs = CTL_GRACE_DEFAULT_MS;
-static volatile LONG Owner_TearingDown = 0;
 
 static bool Owner_MatchPackage(HANDLE hProcess)
 {
@@ -160,32 +159,27 @@ bool Verify(ULONG pid, std::string &reason)
     return ok;
 }
 
-static void Owner_Teardown()
-{
-    ULONG grace_ms;
-    {
-        std::lock_guard<std::mutex> lock(Owner_Mutex);
-        grace_ms = Owner_GraceMs;
-    }
-
-    InterlockedExchange(&Owner_TearingDown, 1);
-
-    Log(L"Owner: the owner (pid %u) exited; stopping routing and closing every box", Owner_Pid);
-
-    Engine::SetCurrentBox(L"");
-
-    Closer::CloseAll(grace_ms, true);
-
-    Handlers::RemoveOwnedSandboxes();
-
-    Ctl_Shutdown(L"the owner exited");
-}
-
 static VOID CALLBACK Owner_OnExit(PVOID context, BOOLEAN timed_out)
 {
     UNREFERENCED_PARAMETER(context);
     UNREFERENCED_PARAMETER(timed_out);
-    Owner_Teardown();
+
+    {
+        std::lock_guard<std::mutex> lock(Owner_Mutex);
+
+        Log(L"Owner: the owner (pid %u) exited; stopping routing", Owner_Pid);
+
+        Engine::SetCurrentBox(L"");
+
+        UnregisterWaitEx(Owner_Wait, NULL);
+        CloseHandle(Owner_Process);
+        Owner_Registered = false;
+    }
+
+    Handlers::RemoveOwnedSandboxes();
+
+    if (! Journal::HasPrograms())
+        Ctl_Shutdown(L"the owner exited and no programs are open");
 }
 
 NTSTATUS Register(ULONG pid, ULONG grace_ms, std::string &error)
@@ -244,11 +238,6 @@ NTSTATUS Register(ULONG pid, ULONG grace_ms, std::string &error)
     Log(L"Owner: registered pid %u, grace %u ms", pid, grace_ms);
 
     return STATUS_SUCCESS;
-}
-
-bool IsTearingDown()
-{
-    return InterlockedCompareExchange(&Owner_TearingDown, 0, 0) != 0;
 }
 
 bool IsRegistered()

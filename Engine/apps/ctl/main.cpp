@@ -64,8 +64,10 @@ static void Ctl_HealthThread()
 
 static void Ctl_OwnerWaitThread(ULONG wait_ms)
 {
-    if (WaitForSingleObject(Ctl_ShutdownEvent, wait_ms) == WAIT_TIMEOUT && ! Owner::IsRegistered())
-        Ctl_Shutdown(L"no owner registered in time");
+    while (WaitForSingleObject(Ctl_ShutdownEvent, wait_ms) == WAIT_TIMEOUT) {
+        if (! Owner::IsRegistered() && ! Server::HasClients() && ! Journal::HasPrograms())
+            Ctl_Shutdown(L"no owner registered and no programs are open");
+    }
 }
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow)

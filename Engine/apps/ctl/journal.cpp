@@ -65,10 +65,7 @@ static void Journal_Enrich(ProcessRecord &rec)
 
 static void Journal_Classify(ProcessRecord &rec)
 {
-    const std::wstring &home = Engine::HomeDosPath();
-    size_t slash = rec.image.find_last_of(L'\\');
-    std::wstring name = slash == std::wstring::npos ? rec.image : rec.image.substr(slash + 1);
-    rec.engine = (! home.empty() && Path_StartsWith(rec.image, home)) || Str_IEquals(name, L"conhost.exe");
+    rec.engine = Engine::IsHelper(rec.image);
 
     rec.root = ! rec.engine;
     if (rec.root && rec.parent_pid) {
@@ -269,9 +266,6 @@ static void Journal_Thread()
         if (wait == WAIT_OBJECT_0 + 1)
             break;
 
-        if (! Owner::IsRegistered())
-            continue;
-
         Journal_Drain();
 
         if (Ctl_NowMs() - last_reconcile >= Journal_ReconcileMs) {
@@ -318,19 +312,16 @@ bool Find(ULONG pid, ProcessRecord &out)
     return true;
 }
 
-std::set<std::wstring> BoxesWithProcesses()
+bool HasPrograms()
 {
-    std::set<std::wstring> boxes;
-    std::vector<ULONG> pids;
-    if (NT_SUCCESS(Engine::EnumProcesses(L"", pids))) {
-        for (ULONG pid : pids) {
-            std::wstring box;
-            ULONG64 create_time;
-            if (Engine::QueryProcess(pid, box, create_time) == STATUS_SUCCESS)
-                boxes.insert(box);
-        }
+    Reconcile();
+
+    std::lock_guard<std::mutex> lock(Journal_Mutex);
+    for (const auto &entry : Journal_Records) {
+        if (! entry.second.engine)
+            return true;
     }
-    return boxes;
+    return false;
 }
 
 Json ToJson(const ProcessRecord &rec_in, bool refresh)

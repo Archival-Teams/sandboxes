@@ -86,6 +86,10 @@ static std::wstring Param_Box(const Json &params, const char *name)
     std::wstring first_setting;
     if (! Engine::SectionExists(box) && Engine::QueryConf(box, L"", 0, first_setting, false) && ! first_setting.empty())
         FAIL("bad_sandbox_name", "that name is a section of Templates.ini");
+    for (const std::wstring &section : Engine::EnumSections()) {
+        if (Str_IEquals(section, box))
+            return section;
+    }
     return box;
 }
 
@@ -447,9 +451,6 @@ static Json Op_RoutingSetCurrent(const Json &params)
         if (! Engine::IsBoxEnabled(box))
             FAIL("sandbox_not_enabled", "the sandbox doesn't exist or isn't enabled");
     }
-
-    if (Owner::IsTearingDown())
-        FAIL("shutting_down", "the owner exited; AsbxCtl is closing the sandboxes");
 
     Check(Engine::SetCurrentBox(box), "setting the current sandbox");
 

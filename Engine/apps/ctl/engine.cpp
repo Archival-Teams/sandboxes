@@ -418,6 +418,13 @@ const std::wstring &HomeDosPath()
     return home;
 }
 
+bool IsHelper(const std::wstring &image)
+{
+    std::wstring name = image.substr(image.find_last_of(L'\\') + 1);
+    return (! HomeDosPath().empty() && Path_StartsWith(image, HomeDosPath()))
+        || Str_IEquals(name, L"conhost.exe") || Str_IEquals(name, L"splwow64.exe");
+}
+
 bool RunSandboxed(
     const std::wstring &box, const std::wstring &cmdline,
     const std::wstring &dir, ULONG flags, PROCESS_INFORMATION &pi, DWORD &error)

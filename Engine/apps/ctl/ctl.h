@@ -110,6 +110,7 @@ namespace Engine {
 
     bool QueryBoxFilePath(const std::wstring &box, std::wstring &dos_path);
     const std::wstring &HomeDosPath();
+    bool IsHelper(const std::wstring &image);
 
     bool RunSandboxed(
         const std::wstring &box, const std::wstring &cmdline,
@@ -162,7 +163,7 @@ namespace Journal {
 
     std::vector<ProcessRecord> List(const std::wstring &box);
     bool Find(ULONG pid, ProcessRecord &out);
-    std::set<std::wstring> BoxesWithProcesses();
+    bool HasPrograms();
 
     Json ToJson(const ProcessRecord &rec, bool refresh);
 }
@@ -173,7 +174,6 @@ namespace Owner {
     NTSTATUS Register(ULONG pid, ULONG grace_ms, std::string &error);
 
     bool IsRegistered();
-    bool IsTearingDown();
     bool IsOwner(ULONG pid, ULONG64 create_time);
     ULONG Pid();
     ULONG GraceMs();
@@ -188,14 +188,13 @@ struct CloseResult {
 namespace Closer {
     CloseResult CloseBox(const std::wstring &box, ULONG grace_ms, bool force);
 
-    std::map<std::wstring, CloseResult> CloseAll(ULONG grace_ms, bool force);
-
     Json ToJson(const CloseResult &result);
 }
 
 namespace Server {
     bool Init(const std::wstring &pipe_name);
     void Run(HANDLE shutdown_event);
+    bool HasClients();
 
     void SendEvent(const char *name, const Json &body);
 }

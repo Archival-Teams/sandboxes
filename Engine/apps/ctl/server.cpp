@@ -244,11 +244,6 @@ static void Server_HandleLine(const std::shared_ptr<Connection> &conn, const std
         return;
     }
 
-    if (Owner::IsTearingDown()) {
-        Server_Reply(conn, id, false, Json(), "shutting_down", "the owner exited; AsbxCtl is closing the sandboxes");
-        return;
-    }
-
     bool owner_ready = Owner::IsRegistered();
     bool is_owner = Owner::IsOwner(conn->client_pid, conn->client_create_time);
 
@@ -432,6 +427,11 @@ static void Server_Session(std::shared_ptr<Connection> conn, HANDLE shutdown_eve
     conn->pipe = INVALID_HANDLE_VALUE;
 
     --Server_Active;
+}
+
+bool HasClients()
+{
+    return Server_Active > 0;
 }
 
 void Run(HANDLE shutdown_event)
