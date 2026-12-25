@@ -1289,6 +1289,15 @@ MSG_HEADER *PipeServer::Call(MSG_HEADER *msg)
 }
 
 
+static bool IsLocalSystem(HANDLE hToken)
+{
+    BYTE buffer[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+    DWORD length;
+    return GetTokenInformation(hToken, TokenUser, buffer, sizeof(buffer), &length)
+        && IsWellKnownSid(((TOKEN_USER *)buffer)->User.Sid, WinLocalSystemSid);
+}
+
+
 //---------------------------------------------------------------------------
 // IsCallerAdmin
 //---------------------------------------------------------------------------
@@ -1306,7 +1315,7 @@ bool PipeServer::IsCallerAdmin()
     if (processHandle != NULL) {
         HANDLE hToken;
         if (OpenProcessToken(processHandle, TOKEN_QUERY, &hToken)) {
-            IsAdmin = AsbxIniServer::TokenIsAdmin(hToken, true);
+            IsAdmin = IsLocalSystem(hToken) || AsbxIniServer::TokenIsAdmin(hToken, true);
 
             CloseHandle(hToken);
         }

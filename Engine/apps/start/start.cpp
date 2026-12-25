@@ -889,6 +889,33 @@ void List_Process_Ids(void)
 }
 
 
+static void Enable_Privilege(const WCHAR *name)
+{
+    HANDLE token;
+    if (! OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &token))
+        return;
+    TOKEN_PRIVILEGES privileges = { 1 };
+    privileges.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+    if (LookupPrivilegeValue(NULL, name, &privileges.Privileges[0].Luid))
+        AdjustTokenPrivileges(token, FALSE, &privileges, 0, NULL, NULL);
+    CloseHandle(token);
+}
+
+
+static bool Unload_All_Hives()
+{
+    WCHAR name[256];
+    for (DWORD i = 0; RegEnumKey(HKEY_USERS, i, name, ARRAYSIZE(name)) == ERROR_SUCCESS; ++i) {
+        if (_wcsnicmp(name, L"Asbx_", 5) != 0)
+            continue;
+        if (RegUnLoadKey(HKEY_USERS, name) != ERROR_SUCCESS)
+            return false;
+        --i;
+    }
+    return true;
+}
+
+
 //---------------------------------------------------------------------------
 // Terminate_All_Processes
 //---------------------------------------------------------------------------
@@ -898,12 +925,25 @@ int Terminate_All_Processes(BOOL all_boxes)
 {
     if (all_boxes) {
 
-        int index = -1;
-        while (1) {
-            index = AsbxApi_EnumBoxes(index, BoxName);
-            if (index == -1)
+        Enable_Privilege(SE_BACKUP_NAME);
+        Enable_Privilege(SE_RESTORE_NAME);
+
+        for (int retries = 0; retries < 50; ++retries) {
+
+            ULONG pids[512];
+            ULONG count = ARRAYSIZE(pids);
+            if (AsbxApi_EnumProcessEx(NULL, TRUE, -1, pids, &count) != STATUS_SUCCESS)
+                count = 0;
+            if (count == 0 && Unload_All_Hives())
                 break;
-            AsbxDll_KillAll(-1, BoxName);
+
+            for (ULONG i = 0; i < count; ++i) {
+                ULONG session_id;
+                if (AsbxApi_QueryProcess((HANDLE)(ULONG_PTR)pids[i], BoxName, NULL, NULL, &session_id) == STATUS_SUCCESS)
+                    AsbxDll_KillAll(session_id, BoxName);
+            }
+
+            Sleep(200);
         }
 
     } else {
