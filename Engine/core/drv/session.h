@@ -52,7 +52,7 @@ void Session_MonitorPutEx(ULONG type, const WCHAR** strings, ULONG* lengths, HAN
 
 BOOLEAN Session_GetRoutedBox(
     ULONG SessionId, const WCHAR *ParentName, const WCHAR *ImageName,
-    WCHAR *out_boxname);
+    WCHAR *out_boxname, BOOLEAN *out_never);
 
 BOOLEAN Session_IsLauncherImage(HANDLE ProcessId, const WCHAR *ImageName);
 

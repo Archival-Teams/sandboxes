@@ -139,7 +139,7 @@ static void Journal_NotRouted(const ASBX_PROCESS_EVENT &ev, const WCHAR *box)
     j["sandbox"] = box;
     j["parentPid"] = ev.parent_id;
     j["image"] = image;
-    j["reason"] = "packaged";
+    j["reason"] = ev.type == ASBX_PROCESS_EVENT_NEVER_ROUTED ? "never" : "packaged";
     j["package"] = pkg.family.empty() ? Json() : Json(pkg.family);
     j["appId"] = pkg.app_id.empty() ? Json() : Json(pkg.app_id);
     Server::SendEvent("routing.skipped", j);
@@ -241,7 +241,7 @@ static void Journal_Drain()
             } else if (ev.type == ASBX_PROCESS_EVENT_EXITED) {
                 Journal_Exited(ev.process_id, ev.create_time);
 
-            } else if (ev.type == ASBX_PROCESS_EVENT_NOT_ROUTED) {
+            } else if (ev.type == ASBX_PROCESS_EVENT_NOT_ROUTED || ev.type == ASBX_PROCESS_EVENT_NEVER_ROUTED) {
                 Journal_NotRouted(ev, box);
             }
         }

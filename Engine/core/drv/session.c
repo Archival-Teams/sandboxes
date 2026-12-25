@@ -1803,7 +1803,7 @@ _FX NTSTATUS Session_Api_GetProcessEvents(PROCESS *proc, ULONG64 *parms)
 
 _FX BOOLEAN Session_GetRoutedBox(
     ULONG SessionId, const WCHAR *ParentName, const WCHAR *ImageName,
-    WCHAR *out_boxname)
+    WCHAR *out_boxname, BOOLEAN *out_never)
 {
     SESSION *session;
     KIRQL irql;
@@ -1818,9 +1818,9 @@ _FX BOOLEAN Session_GetRoutedBox(
 
     if (session->routing_active
             && session->current_box[0]
-            && Session_ListContains(session->launchers, ParentName)
-            && ! Session_ListContains(session->never, ImageName)) {
+            && Session_ListContains(session->launchers, ParentName)) {
 
+        *out_never = Session_ListContains(session->never, ImageName);
         wmemcpy(out_boxname, session->current_box, BOXNAME_COUNT);
         routed = TRUE;
     }

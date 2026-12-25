@@ -335,8 +335,15 @@ _FX BOX *Process_GetForcedStartBox(
                 && _wcsicmp(ImageName, L"conhost.exe") != 0) {
 
             WCHAR boxname[BOXNAME_COUNT];
+            BOOLEAN never = FALSE;
+            BOOLEAN routed = Session_GetRoutedBox(SessionId, ParentName, ImageName, boxname, &never);
 
-            if (Session_GetRoutedBox(SessionId, ParentName, ImageName, boxname)) {
+            if (routed && never) {
+
+                Session_PostProcessEvent(SessionId, ASBX_PROCESS_EVENT_NEVER_ROUTED,
+                    ProcessId, ParentId, PsGetProcessCreateTimeQuadPart(ProcessObject), boxname);
+
+            } else if (routed) {
 
                 ULONG boxname_len = (wcslen(boxname) + 1) * sizeof(WCHAR);
                 for (FORCE_BOX* cur_box = List_Head(&boxes); cur_box; cur_box = List_Next(cur_box)) {
@@ -2131,4 +2138,4 @@ finish:
         Mem_Free(adsPath, adsPath_len);
 
     return NT_SUCCESS(status);
-}
+}
