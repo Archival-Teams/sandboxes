@@ -48,6 +48,8 @@ static HKEY AsbxDll_AssocQueryKeyWow64(const WCHAR *subj);
 
 static BOOL SH32_ShellExecuteExW(SHELLEXECUTEINFOW *lpExecInfo);
 
+static BOOLEAN SH32_OpensPackagedApp(const WCHAR *target);
+
 static BOOL SH32_Shell_NotifyIconW(
     DWORD dwMessage, PNOTIFYICONDATAW lpData);
 
@@ -278,11 +280,13 @@ _FX BOOLEAN AsbxDll_IsDirectory(const WCHAR *PathW)
 _FX BOOL SH_OpenFolder(const WCHAR *PathW, WCHAR verb, HANDLE *hProcess)
 {
     const WCHAR *ErrorText = NULL;
-    WCHAR cmd[512];
+    WCHAR *cmd;
+    BOOL ok;
     STARTUPINFO si;
     PROCESS_INFORMATION pi;
 
     *hProcess = NULL;
+    cmd = Dll_Alloc((MAX_PATH + 64 + wcslen(PathW)) * sizeof(WCHAR));
 
     //
     // set up command line to invoke Windows Explorer
@@ -305,8 +309,10 @@ _FX BOOL SH_OpenFolder(const WCHAR *PathW, WCHAR verb, HANDLE *hProcess)
         cmd[wcslen(cmd) - 1] = L'\0';
     wcscat(cmd, L"\"");
 
-    if (! CreateProcess(
-                NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+    ok = CreateProcess(
+                NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi);
+    Dll_Free(cmd);
+    if (! ok) {
 
         ULONG err = GetLastError();
         AsbxApi_Log(2210, L"%S (%d)", PathW, err);
@@ -417,6 +423,53 @@ _FX BOOL SH32_BreakoutDocument(const WCHAR* path, ULONG len)
 
 
 //---------------------------------------------------------------------------
+// SH32_OpensPackagedApp
+//---------------------------------------------------------------------------
+
+
+_FX BOOLEAN SH32_OpensPackagedApp(const WCHAR *target)
+{
+    typedef HRESULT (WINAPI *P_AssocQueryString)(
+        ULONG flags, ULONG str, const WCHAR *assoc, const WCHAR *extra,
+        WCHAR *out, ULONG *len);
+
+    static const ULONG AssocAppId = 21;
+
+    WCHAR assoc[64], app[256];
+    ULONG len = ARRAYSIZE(app);
+    const WCHAR *colon = wcschr(target, L':');
+    const WCHAR *start = target;
+    const WCHAR *end;
+    P_AssocQueryString AssocQueryString;
+
+    if (wcschr(target, L'\"'))
+        return FALSE;
+
+    if (colon && colon - target > 1)
+        end = colon;
+    else {
+        start = wcsrchr(target, L'.');
+        if (! start || wcschr(start, L'\\'))
+            return FALSE;
+        end = start + wcslen(start);
+    }
+
+    if (end == start || end - start >= ARRAYSIZE(assoc))
+        return FALSE;
+    wmemcpy(assoc, start, end - start);
+    assoc[end - start] = L'\0';
+
+    AssocQueryString = (P_AssocQueryString)GetProcAddress(
+        LoadLibraryW(L"shlwapi.dll"), "AssocQueryStringW");
+
+    return AssocQueryString
+        && SUCCEEDED(AssocQueryString(
+                0, AssocAppId, assoc, NULL, app, &len))
+        && wcschr(app, L'!');
+}
+
+
+//---------------------------------------------------------------------------
 // SH32_ShellExecuteExW
 //---------------------------------------------------------------------------
 
@@ -468,7 +521,9 @@ _FX BOOL SH32_ShellExecuteExW(SHELLEXECUTEINFOW *lpExecInfo)
                 FreePath = TRUE;
         }
 
-        if (path && AsbxDll_IsDirectory(path))
+        if (path && (AsbxDll_IsDirectory(path) ||
+                (! (lpExecInfo->fMask & SEE_MASK_CLASSKEY) &&
+                    SH32_OpensPackagedApp(path))))
             CallSystem = FALSE;
     }
 
