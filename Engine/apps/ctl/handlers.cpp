@@ -663,6 +663,19 @@ static Json Op_ProcessCheck(const Json &params)
     return j;
 }
 
+static Json Op_ProcessExempt(const Json &params)
+{
+    ULONG pid = Param_Number(params, "pid", 0, 0xFFFFFFFF);
+    if (! pid)
+        FAIL("bad_request", "\"pid\" is required");
+
+    Check(Engine::ExemptProcess(pid), "exempting the process");
+
+    Json j = Json::MakeObject();
+    j["pid"] = pid;
+    return j;
+}
+
 static Json Op_ProcessWho(const Json &params)
 {
     ULONG pid = Param_Number(params, "pid", 0, 0xFFFFFFFF);
@@ -788,6 +801,7 @@ Json Dispatch(
         if (op == "process.run")            return Op_ProcessRun(params);
         if (op == "process.open")           return Op_ProcessOpen(params);
         if (op == "process.check")          return Op_ProcessCheck(params);
+        if (op == "process.exempt")         return Op_ProcessExempt(params);
         if (op == "process.who")            return Op_ProcessWho(params);
         if (op == "process.list")           return Op_ProcessList(params);
         if (op == "templates.describe")     return Op_TemplatesDescribe(params);
